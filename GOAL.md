@@ -80,8 +80,7 @@ relevant staff for approval → generates a digitally verifiable certificate onc
 
 ## Hard rules (DQ risks — do not violate)
 - Functional end-to-end working **live web app** (URL). No static mockups / slide-only concepts.
-  This is the opposite of the offline Tkinter semester project — do NOT reuse that approach.
-- Real GenAI as the **core** engine, with structured prompts, reasoning, hallucination
+ - Real GenAI as the **core** engine, with structured prompts, reasoning, hallucination
   mitigation, confidence/limitations shown. A generic chatbot wrapper, or hardcoded/fake
   simulated AI responses, = penalised / disqualified.
 - Disclose all models/APIs/open-source/third-party services. Label all demo data
@@ -111,7 +110,7 @@ relevant staff for approval → generates a digitally verifiable certificate onc
   3 Core app & end-to-end workflow, 4 Meaningful AI/GenAI pipeline, 5 Security/privacy/
   input-validation audit, 6 Final testing, 3-min demo video & deliverables.
 
-## Proposed build (to confirm with user)
+## Proposed build (confirmed by participant)
 - Stack: Next.js (App Router) + TypeScript, deployed on Vercel; SQLite/Postgres via Prisma
   (start SQLite for local dev, Postgres for live); server-side Gemini API (free tier) for
   the assistant + forecasting explanations; deterministic rules/ML (regression + conflict
