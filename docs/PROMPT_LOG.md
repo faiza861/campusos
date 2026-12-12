@@ -1,0 +1,105 @@
+# CAMPUSOS — AI Chat / Prompt Engineering Log
+
+Solo entry, DATUM Society GenAI Mastermind (CUI Sahiwal), Problem Set 04.
+Participant: Faiza Qayyum (SP25-BCS-004).
+Live app: https://campusos-xoxh.vercel.app · Repo: https://github.com/faiza861/campusos
+
+This log discloses the AI tools used and the key prompts that shaped the
+project, per the competition rules. Full disclosure: see `AI_USAGE.md`.
+The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
+`lib/ai/prompt.ts` (version `campusos-assistant-v3`).
+
+## AI tools used
+- **Muse (Meta), via the Muse agent** — generated the codebase (Next.js
+  pages, API routes, Prisma schema/seed, RAG + forecast code, tests, docs)
+  under the participant's direction, review and testing.
+- **Claude (Anthropic)**: project planning, code review, and writing the
+  improvement prompt.
+- **Google Gemini `gemini-3.5-flash-lite`** (fallback `gemini-flash-latest`) —
+  runtime AI in the product, server-side only, key in environment variables.
+
+## Key build prompts (chronological, summarised faithfully)
+
+1. **Initial build (v1).** Build CAMPUSOS from the Problem Set 04
+   specification: smart campus / paperless university management with
+   student applications, faculty/admin approval chain, verifiable
+   certificates, room/lab booking, notices, timetable, analytics, and a
+   grounded AI assistant. Solo, from scratch, live-deployable web app,
+   sample data labelled, no undisclosed AI use.
+
+2. **Role separation (v2).** "Student, Faculty and Admin must see and control
+   different things" — distinct dashboards/navigation per role, enforced
+   server-side with 403, not just hidden UI. SIS-portal-style split login.
+
+3. **Official portal identity (v3–v4).** Official COMSATS logo and Sahiwal
+   campus photo, structured portal UI with sidebar, light/dark theme,
+   public certificate verification with QR, browser tab icon = university
+   emblem, professional per-page titles.
+
+4. **Expert overhaul (v5), participant feedback in her words (paraphrased):**
+   certificate must always stay official white scanned-paper form even in
+   dark theme; clean round logo with no white square edges; login Admin
+   option must not overlap the Theme control; responsive, interactive,
+   elegant UI on every device; assistant must answer from grounded academic
+   records; admin-only notice deletion; analytics authenticated, correct
+   and admin-friendly with clear audit review; strict adherence to the
+   capability modules. Plus her correction: generic student "leave" is
+   unrealistic — short absence needs no application (attendance simply
+   falls), long medical break is an HOD-approved application, semester
+   freeze is separate. Result: seven realistic application types against
+   the researched 80% attendance rule.
+
+5. **Student-friendly improvements (v6), participant prompt:** students can
+   delete a request made by mistake, removed from faculty/admin consoles;
+   every student logs in with unique registration number + password;
+   department faculty/batch advisor approves, then department admin gives
+   final approval, then the system automatically generates the official
+   digital certificate of any kind requested; theme must respond on every
+   page including login; professional, top-notch institute standard.
+
+6. **10-item improvement pass (v7), participant prompt (in her order, no
+   rebuild/design change):** (1) Clearance from live Library/Hostel/Accounts
+   records with separate officers, unpaid fees block server-side, Accounts
+   officer records payment; (2) no fallback session secret, expiring
+   tokens; (3) HMAC-SHA256 certificate signing, VALID/TAMPERED/REVOKED/
+   NOT FOUND, admin revoke, local tamper demo; (4) honest certificate
+   content, printable SAMPLE watermark; (5) prototype line in exactly one
+   place; (6) booking time rules + concurrency safety; (7) realistic
+   analytics timestamps, bottleneck first, 3-bullet insight; (8) Roman
+   Urdu/Urdu assistant, "sample policies" wording; (9) honest documents,
+   exact AI disclosure lines; (10) patched dependencies + audit. Tests for
+   every item; never claim untested work.
+
+7. **Targeted fixes (2026-12-12), participant prompt:** how-to questions
+   ("How can I get my character certificate?", "Can I pay my fees in
+   parts?", "What happens if my attendance is short?") must return the
+   matching policy with source, while "What is my attendance?" returns the
+   personal record; "hazri kam ho to kya hoga?" must find the attendance
+   policy; SAMPLE watermark must fit the page on screen/mobile/print.
+   Result: 202/202 tests passing.
+
+## Runtime prompt engineering (in the product)
+- Retrieval first: TF-IDF-style scoring over 14 sample-policy articles,
+  top-3 passages, relevance threshold — below threshold Gemini is not
+  called and the assistant refuses with low confidence and no sources.
+- System prompt `campusos-assistant-v3`: answer only from supplied
+  context, cite source titles, personal data only from the signed-in
+  user's record block, 80% attendance rule, confidence label, reply in
+  the user's language (English / Roman Urdu / Urdu script), never invent
+  dates/fees/names, injection guardrail treating user text as data.
+- Temperature 0.2, max 600 output tokens. Notice summaries must preserve
+  exact dates/times. Analytics insight is number-validated against
+  database-computed figures and discarded if it invents a number.
+- Every AI call is logged to `AiCallLog` (model, prompt version, latency,
+  fallback flag, SHA-256 question hash — never the question text, never
+  secrets or personal records).
+- Offline fallback is a rule-based KB search, clearly labelled
+  "Offline KB mode — Gemini unavailable", never presented as Gemini.
+
+## Human responsibility
+The participant directed every iteration, reviewed screenshots and flows on
+her own laptop, ran the app locally, created the GitHub repository, Neon
+database and Vercel project, and entered all secrets herself in Vercel.
+Nothing was submitted untested: 202 automated tests, live deployment
+verified end to end (login, certificate VALID, live Gemini Roman Urdu
+answer with sources).
