@@ -18,6 +18,19 @@ appear only in this README and the project docs, not in the product UI.
 > footer carries the single prototype line, and every certificate carries a large diagonal
 > **SAMPLE, NOT VALID** watermark (including in print).
 
+## Screenshots
+
+Captured from the live deployment at <https://campusos-xoxh.vercel.app> (sample data).
+
+| | |
+|---|---|
+| **Login — light theme**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/01-login-light.png" alt="CAMPUSOS login, light theme" width="420"> | **Login — dark theme**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/02-login-dark.png" alt="CAMPUSOS login, dark theme" width="420"> |
+| **Student dashboard**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/03-student-dashboard.png" alt="Student dashboard" width="420"> | **My Requests — applications & verification checklist**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/04-my-requests.png" alt="My Requests" width="420"> |
+| **AI Assistant — Roman Urdu answer with sources**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/05-ai-assistant-roman-urdu.png" alt="AI Assistant answering in Roman Urdu" width="420"> | **Clearance — per-office status (Library / Hostel / Accounts)**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/06-clearance-detail.png" alt="Clearance detail with per-office status" width="420"> |
+| **Officer clearance queue — Accounts**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/07-officer-clearance-queue.png" alt="Accounts officer clearance queue" width="420"> | **Admin analytics — bottleneck & suggested action first**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/08-admin-analytics.png" alt="Admin analytics" width="420"> |
+| **Certificate — white paper, SAMPLE watermark, QR**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/09-certificate-cmp-demo26.png" alt="Sample certificate CMP-DEMO26" width="420"> | **Public verification — VALID**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/10-verify-valid.png" alt="Certificate verification showing VALID" width="420"> |
+| **Mobile login**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/11-mobile-login.png" alt="Mobile login" width="220"> | |
+
 ## Quick start (local)
 
 ```bash
