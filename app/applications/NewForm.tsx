@@ -1,0 +1,323 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "../components/Toast";
+import {
+  ATTENDANCE_THRESHOLD,
+  PROCEDURE_META,
+  PROCEDURE_TYPES,
+  type ProcedureType,
+} from "@/lib/procedures";
+
+export interface ChecklistItemView {
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface ClearanceRecordView {
+  accounts: string;
+  accountsRecordClear: boolean;
+  library: string;
+  libraryRecordClear: boolean;
+  hostel: string;
+  hostelRecordClear: boolean;
+}
+
+export default function NewForm({
+  attendancePct,
+  semester,
+  checklist,
+  clearance,
+}: {
+  attendancePct: number | null;
+  semester: number;
+  checklist: ChecklistItemView[];
+  clearance: ClearanceRecordView;
+}) {
+  const router = useRouter();
+  const [type, setType] = useState<ProcedureType>("CHARACTER_CERTIFICATE");
+  const [fields, setFields] = useState<Record<string, string | boolean>>({});
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const meta = PROCEDURE_META[type];
+  const set = (k: string, v: string | boolean) => setFields((f) => ({ ...f, [k]: v }));
+  const val = (k: string) => (typeof fields[k] === "string" ? (fields[k] as string) : "");
+  const checked = (k: string) => fields[k] === true;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (
+      type === "SEMESTER_WITHDRAWAL" &&
+      !window.confirm(
+        "Withdraw from this semester?\n\n• A “WD” (withdrawn) grade will appear on your transcript for every course this semester.\n• The semester fee will NOT be rolled over or refunded.\n• This is different from a semester freeze, which holds your seat and rolls dues over.\n\nContinue with withdrawal?",
+      )
+    ) {
+      return;
+    }
+    setMsg(null);
+    setBusy(true);
+    try {
+      const details: Record<string, string | number | boolean> = { ...fields };
+      for (const k of ["amount", "installments", "copies", "semesterToFreeze"]) {
+        if (details[k] !== undefined && details[k] !== "") details[k] = Number(details[k]);
+      }
+      if (type === "SEMESTER_WITHDRAWAL") details.confirmWithdrawal = true;
+      const r = await fetch("/api/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type,
+          reason: val("reason") || val("purpose"),
+          startDate: val("startDate") || undefined,
+          endDate: val("endDate") || undefined,
+          details,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const text =
+          type === "CLEARANCE_CERTIFICATE"
+            ? `Submitted — Clearance certificate application #${d.id}. The Library, Hostel and Accounts officers now decide their own parts in parallel from their records; open it below to see each office's status.`
+            : `Submitted — ${meta.label} application #${d.id}. It is now with ${meta.chain[0]} (step 1 of 2); track it below.`;
+        setMsg({ kind: "success", text });
+        toast(text);
+        setFields({});
+        router.refresh();
+      } else {
+        const text = d.error || "Submission failed. Please try again.";
+        setMsg({ kind: "error", text });
+        toast(text, "error");
+      }
+    } catch {
+      const text = "Could not reach the server. Please try again.";
+      setMsg({ kind: "error", text });
+      toast(text, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const text = (
+    k: string,
+    label: string,
+    opts: { required?: boolean; placeholder?: string; type?: string; min?: number; max?: number } = {},
+  ) => (
+    <div>
+      <label className="label" htmlFor={`req-${k}`}>{label}</label>
+      <input
+        id={`req-${k}`}
+        className="input"
+        type={opts.type ?? "text"}
+        min={opts.min}
+        max={opts.max}
+        value={val(k)}
+        onChange={(e) => set(k, e.target.value)}
+        required={opts.required}
+        disabled={busy}
+        placeholder={opts.placeholder}
+      />
+    </div>
+  );
+  const area = (k: string, label: string, placeholder: string) => (
+    <div>
+      <label className="label" htmlFor={`req-${k}`}>{label}</label>
+      <textarea
+        id={`req-${k}`}
+        className="input"
+        rows={3}
+        value={val(k)}
+        onChange={(e) => set(k, e.target.value)}
+        required
+        disabled={busy}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+  const check = (k: string, label: string) => (
+    <label className="flex items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="mt-0.5"
+        checked={checked(k)}
+        onChange={(e) => set(k, e.target.checked)}
+        required
+        disabled={busy}
+      />
+      <span>{label}</span>
+    </label>
+  );
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <div>
+        <label className="label" htmlFor="req-type">Application type</label>
+        <select
+          id="req-type"
+          className="input"
+          value={type}
+          onChange={(e) => { setType(e.target.value as ProcedureType); setFields({}); setMsg(null); }}
+          disabled={busy}
+        >
+          {PROCEDURE_TYPES.map((t) => (
+            <option key={t} value={t}>{PROCEDURE_META[t].label}</option>
+          ))}
+        </select>
+        <p className="muted mt-1.5 text-sm">{meta.description}</p>
+        <p className="faint mt-1 text-xs">
+          Approval chain: You submit → {meta.chain[0]} → {meta.chain[1]}. Decision deadline: {meta.deadlineDays} working days.
+        </p>
+        <ul className="muted mt-1 list-disc space-y-0.5 pl-5 text-xs">
+          {meta.guidance.map((g) => <li key={g}>{g}</li>)}
+        </ul>
+      </div>
+
+      {type === "CHARACTER_CERTIFICATE" && (
+        <>
+          <div className="card space-y-1.5 text-sm" aria-label="Required information verification checklist">
+            <p className="font-medium">Required-information verification (checked from your record)</p>
+            {checklist.map((c) => (
+              <p key={c.label}>
+                <span aria-hidden="true">{c.ok ? "✓" : "✕"}</span> <b>{c.label}:</b>{" "}
+                <span className="muted">{c.detail}</span>
+              </p>
+            ))}
+          </div>
+          {area("purpose", "Purpose of the certificate", "e.g. Job application at a software house")}
+          {text("copies", "Copies requested (1–5)", { type: "number", min: 1, max: 5, placeholder: "1" })}
+        </>
+      )}
+
+      {type === "MEDICAL_LEAVE_CONDONATION" && (
+        <>
+          {attendancePct !== null && (
+            <p className={attendancePct < ATTENDANCE_THRESHOLD ? "alert-error" : "alert-info"} role="status">
+              Your current attendance is <b>{attendancePct}%</b>.{" "}
+              {attendancePct < ATTENDANCE_THRESHOLD
+                ? `That is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the final exam — this application asks the HOD to condone the shortfall on medical grounds.`
+                : `You are at or above the ${ATTENDANCE_THRESHOLD}% credit threshold; this application records a long medical break as authorised absence.`}
+            </p>
+          )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {text("startDate", "Medical break starts", { type: "date", required: true })}
+            {text("endDate", "Medical break ends", { type: "date", required: true })}
+          </div>
+          {area("reason", "Medical reason", "e.g. Hospitalised with dengue fever; advised two weeks' rest")}
+          {text("medicalCertificateRef", "Medical certificate reference", {
+            required: true,
+            placeholder: "e.g. DHQ Hospital Sahiwal, cert. no. 1234, dated 10 Dec 2026",
+          })}
+          {text("coursesAffected", "Course(s) affected (optional)", { placeholder: "e.g. CS-201, CS-203" })}
+          <p className="faint text-xs">A short absence of a day or two needs no application — attendance simply drops. Bring the original medical certificate to the department office.</p>
+        </>
+      )}
+
+      {type === "SEMESTER_FREEZE" && (
+        <>
+          {semester < 2 ? (
+            <p className="alert-error" role="alert">
+              Your record shows semester {semester}. Semester freeze is available from the 2nd semester onwards, so you
+              are not eligible yet — please contact your Batch Advisor / Department Faculty if this record is wrong.
+            </p>
+          ) : (
+            <p className="alert-info" role="status">Your record shows semester {semester} — you meet the “2nd semester onwards” eligibility rule.</p>
+          )}
+          {area("reason", "Reason for freezing", "e.g. Family circumstances; will rejoin next semester")}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {text("semesterToFreeze", "Semester to freeze", { type: "number", min: 2, max: 12, placeholder: String(semester) })}
+            {text("intendedReturnSemester", "Intended return (optional)", { placeholder: "e.g. Fall 2027" })}
+          </div>
+          {check("beforeCommencementDeclared", "I am applying before the commencement of the semester I want to freeze.")}
+          {check("duesRolloverAcknowledged", "I understand dues already paid will be rolled over to my returning semester, not refunded.")}
+        </>
+      )}
+
+      {type === "SEMESTER_WITHDRAWAL" && (
+        <>
+          <p className="alert-error" role="alert">
+            <b>Warning:</b> withdrawal records a “WD” grade on your transcript for every course this semester and the
+            semester fee is <b>not</b> rolled over or refunded. If you only need to pause, a semester freeze holds your
+            seat and rolls dues over instead.
+          </p>
+          {area("reason", "Reason for withdrawal", "e.g. Unable to continue this semester due to a family emergency")}
+          {check("beforeMidtermDeclared", "I am applying before the midterm examinations (the last date for withdrawal).")}
+          {check("wdAcknowledged", "I understand the WD transcript grade and that the fee will not be rolled over or refunded.")}
+        </>
+      )}
+
+      {type === "FEE_INSTALLMENT" && (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {text("amount", "Amount to spread (PKR)", { type: "number", min: 1, required: true, placeholder: "e.g. 42500" })}
+            {text("installments", "Installments requested (2–4)", { type: "number", min: 2, max: 4, placeholder: "2" })}
+          </div>
+          {area("reason", "Reason", "e.g. Father's salary delayed; request two installments")}
+          {text("proposedPaymentDate", "Proposed first payment date (optional)", { type: "date" })}
+        </>
+      )}
+
+      {type === "CLEARANCE_CERTIFICATE" && (
+        <>
+          {area("purpose", "Purpose", "e.g. Degree issuance on completion of BCS")}
+          <div className="card space-y-1.5 text-sm" aria-label="Clearance records checked by each office">
+            <p className="font-medium">Decided from office records — nothing to self-declare</p>
+            <p className="muted text-xs">
+              There are no library/hostel/accounts checkboxes. Each officer checks their own records
+              and approves or returns only their part; the Registrar then gives final approval.
+            </p>
+            <p>
+              <span aria-hidden="true">{clearance.libraryRecordClear ? "✓" : "✕"}</span> <b>Library record:</b>{" "}
+              <span className="muted">{clearance.library}</span>
+            </p>
+            <p>
+              <span aria-hidden="true">{clearance.hostelRecordClear ? "✓" : "✕"}</span> <b>Hostel record:</b>{" "}
+              <span className="muted">{clearance.hostel}</span>
+            </p>
+            <p>
+              <span aria-hidden="true">{clearance.accountsRecordClear ? "✓" : "✕"}</span> <b>Accounts record:</b>{" "}
+              <span className="muted">{clearance.accounts}</span>
+            </p>
+            {!clearance.accountsRecordClear && (
+              <p className="alert-error" role="alert">
+                Your Accounts part will show <b>BLOCKED</b> while a fee balance is unpaid, and no
+                clearance certificate can be issued until the Accounts officer records the payment.
+                You can still submit now and track each office&apos;s status.
+              </p>
+            )}
+          </div>
+        </>
+      )}
+
+      {type === "BONAFIDE_TRANSCRIPT" && (
+        <>
+          <div>
+            <label className="label" htmlFor="req-documentKind">Document requested</label>
+            <select
+              id="req-documentKind"
+              className="input"
+              value={val("documentKind") || "BONAFIDE"}
+              onChange={(e) => set("documentKind", e.target.value)}
+              disabled={busy}
+            >
+              <option value="BONAFIDE">Bonafide certificate (proof of enrolment)</option>
+              <option value="TRANSCRIPT">Official transcript</option>
+              <option value="BOTH">Both</option>
+            </select>
+          </div>
+          {area("purpose", "Purpose", "e.g. Scholarship application / bank account opening")}
+          {text("copies", "Copies requested (1–5)", { type: "number", min: 1, max: 5, placeholder: "1" })}
+        </>
+      )}
+
+      <button className="btn" type="submit" disabled={busy || (type === "SEMESTER_FREEZE" && semester < 2)}>
+        {busy ? "Submitting…" : `Submit ${meta.short.toLowerCase()} application`}
+      </button>
+      {msg && (
+        <p role={msg.kind === "error" ? "alert" : "status"} className={msg.kind === "success" ? "alert-success" : "alert-error"}>
+          {msg.text}
+        </p>
+      )}
+    </form>
+  );
+}

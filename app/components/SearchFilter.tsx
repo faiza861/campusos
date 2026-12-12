@@ -1,0 +1,171 @@
+"use client";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { StatusBadge, STATUS_LABEL, TYPE_LABEL } from "../ui";
+import DeleteRequestButton from "../applications/DeleteRequestButton";
+
+export type ApplicationRow = {
+  id: number;
+  type: string;
+  status: string;
+  reason: string;
+  deadline: string | null; // pre-formatted on the server
+  applicantName: string;
+  applicantRef: string; // registration no. or email
+  certificateCode: string | null;
+  documentTitle?: string | null;
+  department?: string;
+  canDelete?: boolean;
+};
+
+/**
+ * Client-side search + status filter over the applications table.
+ * Filtering only narrows rows the server already authorised for this role.
+ */
+export default function SearchFilter({
+  rows: initialRows,
+  showApplicant,
+  emptyText,
+}: {
+  rows: ApplicationRow[];
+  showApplicant: boolean;
+  emptyText: string;
+}) {
+  const [rows, setRows] = useState<ApplicationRow[]>(initialRows);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("ALL");
+
+  const statuses = useMemo(() => Array.from(new Set(rows.map((r) => r.status))), [rows]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (status !== "ALL" && r.status !== status) return false;
+      if (!q) return true;
+      const haystack = [
+        `#${r.id}`,
+        String(r.id),
+        TYPE_LABEL[r.type] || r.type,
+        STATUS_LABEL[r.status] || r.status,
+        r.reason,
+        r.applicantName,
+        r.applicantRef,
+        r.certificateCode || "",
+        r.department || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [rows, query, status]);
+
+  if (rows.length === 0) return <p className="muted text-sm">{emptyText}</p>;
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <span aria-hidden="true" className="faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm">
+            ⌕
+          </span>
+          <input
+            className="input pl-8"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={showApplicant ? "Search by ID, type, student, registration no…" : "Search by ID, type or reason…"}
+            aria-label="Search requests"
+          />
+        </div>
+        <select
+          className="input sm:w-56"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          aria-label="Filter by status"
+        >
+          <option value="ALL">All statuses</option>
+          {statuses.map((s) => (
+            <option key={s} value={s}>
+              {STATUS_LABEL[s] || s}
+            </option>
+          ))}
+        </select>
+        {(query || status !== "ALL") && (
+          <button
+            type="button"
+            className="btn-secondary shrink-0"
+            onClick={() => {
+              setQuery("");
+              setStatus("ALL");
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      <p className="faint mb-2 text-xs" aria-live="polite">
+        Showing {filtered.length} of {rows.length} request{rows.length === 1 ? "" : "s"}
+        {status !== "ALL" ? ` · ${STATUS_LABEL[status] || status}` : ""}
+        {query.trim() ? ` · matching “${query.trim()}”` : ""}
+      </p>
+
+      {filtered.length === 0 ? (
+        <p className="muted py-3 text-sm">No requests match your search. Try a different term or clear the filter.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="tbl min-w-[560px]">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Type</th>
+                {showApplicant && <th>Student</th>}
+                <th>Status</th>
+                <th>Decision deadline</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((a) => (
+                <tr key={a.id}>
+                  <td className="whitespace-nowrap font-medium">#{a.id}</td>
+                  <td>{TYPE_LABEL[a.type] || a.type}</td>
+                  {showApplicant && (
+                    <td>
+                      {a.applicantName}
+                      <span className="faint block text-xs">{a.applicantRef}{a.department ? ` · Department of ${a.department}` : ""}</span>
+                    </td>
+                  )}
+                  <td>
+                    <StatusBadge status={a.status} />
+                  </td>
+                  <td className="whitespace-nowrap">{a.deadline || "—"}</td>
+                  <td className="whitespace-nowrap">
+                    <Link className="link" href={`/applications/${a.id}`}>
+                      Open
+                    </Link>
+                    {a.certificateCode ? (
+                      <>
+                        {" · "}
+                        <Link className="link" href={`/documents/${a.certificateCode}`}>
+                          View / download document
+                        </Link>
+                      </>
+                    ) : null}
+                    {a.canDelete ? (
+                      <span className="ml-2 inline-block align-middle">
+                        <DeleteRequestButton id={a.id} label={TYPE_LABEL[a.type] || a.type}
+                          onDeleted={(id) => setRows((prev) => prev.filter((x) => x.id !== id))} />
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

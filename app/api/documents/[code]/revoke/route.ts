@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { audit, getSessionUser } from "@/lib/auth";
+import { isWellFormedCode, normalizeVerificationCode } from "@/lib/certificate";
+
+// Admin-only certificate/document revocation. A revoked document
+// verifies as REVOKED (public page + API) even though its signature
+// still recomputes. Audit-logged with code + reason.
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request, { params }: { params: { code: string } }) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "ADMIN")
+    return NextResponse.json({ error: "Only an administrator can revoke a document." }, { status: 403 });
+  const code = normalizeVerificationCode(decodeURIComponent(params.code || ""));
+  if (!isWellFormedCode(code))
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const doc = await prisma.document.findUnique({ where: { verificationCode: code } });
+  if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (doc.revokedAt)
+    return NextResponse.json({ error: "This document is already revoked.", status: "REVOKED" }, { status: 409 });
+  const { reason } = await req.json().catch(() => ({}));
+  const revokeReason = String(reason || "Revoked by administrator").slice(0, 500);
+  const updated = await prisma.document.update({
+    where: { id: doc.id },
+    data: { revokedAt: new Date(), revokedBy: `${user.name} (#${user.id})`, revokeReason },
+  });
+  await audit(user.id, user.name, "REVOKE_DOCUMENT", "Document", doc.id,
+    `code=${doc.verificationCode} revoked: ${revokeReason}`);
+  return NextResponse.json({
+    ok: true,
+    status: "REVOKED",
+    code: updated.verificationCode,
+    revokedAt: updated.revokedAt,
+    revokedBy: updated.revokedBy,
+    revokeReason: updated.revokeReason,
+  });
+}

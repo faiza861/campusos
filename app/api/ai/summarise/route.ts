@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
+import { PROMPT_VERSION } from "@/lib/ai/prompt";
+import { summariseNotice } from "@/lib/ai/summarise";
+
+/**
+ * Summarise a notice.
+ * - { noticeId }        — any logged-in user; summarises a published notice.
+ * - { title, body } or { text } — Admin Office only; this is the publish
+ *   preview, so students/faculty cannot use it as a general summariser.
+ * Response keeps the old fields (summary / mode / offlineLabel) and adds
+ * summaryMode + label so the UI can show how the summary was produced.
+ */
+export async function POST(req: Request) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const b = await req.json().catch(() => ({}));
+
+  let title = "";
+  let body = "";
+  if (b.noticeId !== undefined && b.noticeId !== null && b.noticeId !== "") {
+    const notice = await prisma.notice.findUnique({ where: { id: Number(b.noticeId) } });
+    if (!notice) return NextResponse.json({ error: "Notice not found." }, { status: 404 });
+    title = notice.title;
+    body = notice.body;
+  } else {
+    if (user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Only the Admin Office can preview a summary before publishing." },
+        { status: 403 },
+      );
+    }
+    title = String(b.title || "").trim().slice(0, 160);
+    body = String(b.body || b.text || "").trim().slice(0, 2000);
+  }
+  if (body.length < 10) {
+    return NextResponse.json(
+      { error: "A notice body (at least 10 characters) or a noticeId is required." },
+      { status: 400 },
+    );
+  }
+
+  const { summary, summaryMode, model, label } = await summariseNotice(title, body);
+  return NextResponse.json({
+    summary,
+    summaryMode,
+    // Back-compat with the previous response shape.
+    mode: summaryMode === "gemini" ? "gemini" : "kb-fallback",
+    model,
+    label,
+    promptVersion: PROMPT_VERSION,
+    offlineLabel: summaryMode === "auto-offline" ? label : null,
+  });
+}

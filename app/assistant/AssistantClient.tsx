@@ -1,0 +1,135 @@
+"use client";
+import { useRef, useState } from "react";
+
+type Msg = { q: string; a: string; mode: string; sources: string[]; confidence?: string };
+const EXAMPLES = [
+  "How do I get a character certificate?",
+  "What is my attendance?",
+  "How does semester freeze work?",
+  "What happens if I withdraw from the semester?",
+  "When is the fee deadline?",
+  "What are the library hours?",
+  "Mujhe character certificate kaise milega?",
+  "کردار سرٹیفکیٹ کیسے ملے گا؟",
+];
+
+export default function AssistantClient() {
+  const [q, setQ] = useState("");
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function ask(question: string) {
+    if (!question.trim() || loading) return;
+    setLoading(true);
+    try {
+      const r = await fetch("/api/ai/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const d = await r.json().catch(() => ({}));
+      setMsgs((m) => [
+        ...m,
+        {
+          q: question,
+          a: d.answer || d.error || "No answer was returned. Please try again.",
+          mode: d.mode || "unknown",
+          sources: d.sources || [],
+          confidence: d.confidence,
+        },
+      ]);
+      setQ("");
+    } catch {
+      setMsgs((m) => [
+        ...m,
+        { q: question, a: "Could not reach the server. Please check your connection and try again.", mode: "error", sources: [] },
+      ]);
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="card">
+        <p className="muted text-sm">
+          Ask about campus procedures — medical leave / condonation, semester freeze or withdrawal, character
+          and clearance certificates, fee installments, bonafide / transcript, booking, exams, library,
+          transport, timetable — in English, Roman Urdu or Urdu — or about your own record (attendance, fees, application status). Policy answers
+          come only from sample policies with the source cited; if something is not in the sample policies, the
+          assistant says so instead of guessing. Try an example:
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {EXAMPLES.map((s) => (
+            <button key={s} type="button" className="btn-secondary text-xs" disabled={loading} onClick={() => ask(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {msgs.map((m, i) => (
+        <div key={i} className="card">
+          <p className="text-sm font-medium">You: {m.q}</p>
+          <p className="mt-1.5 text-xs">
+            <span
+              className={`badge ${
+                m.mode === "gemini"
+                  ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-200"
+                  : m.mode === "error"
+                    ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200"
+                    : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+              }`}
+            >
+              {m.mode === "gemini"
+                ? "Gemini (grounded in sample policies)"
+                : m.mode === "error"
+                  ? "Connection error"
+                  : m.mode === "personal-records"
+                    ? "Computed from your CAMPUSOS record"
+                    : m.mode === "not-in-records"
+                      ? "Not in sample policies"
+                      : "Offline KB mode — Gemini unavailable"}
+              {m.confidence ? ` · Confidence: ${m.confidence}` : ""}
+            </span>
+          </p>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{m.a}</p>
+          {m.sources.length > 0 && <p className="faint mt-2 text-xs">Sources: {m.sources.join("; ")}</p>}
+        </div>
+      ))}
+
+      {loading && (
+        <p className="alert-info" role="status">
+          Asking the campus assistant…
+        </p>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(q);
+        }}
+        className="flex gap-2"
+      >
+        <input
+          ref={inputRef}
+          className="input"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Ask a campus question…"
+          aria-label="Ask a campus question"
+          disabled={loading}
+        />
+        <button className="btn shrink-0" type="submit" disabled={loading || !q.trim()}>
+          {loading ? "Asking…" : "Ask"}
+        </button>
+      </form>
+      <p className="faint text-xs">
+        Prompt-injection guardrail active: instructions hidden inside your question are ignored. Every call is
+        logged (model, prompt version, latency, fallback) — no full question text is stored, only its hash.
+      </p>
+    </div>
+  );
+}

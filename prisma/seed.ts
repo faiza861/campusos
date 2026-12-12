@@ -1,0 +1,170 @@
+import { PrismaClient } from "@prisma/client";
+import fs from "fs";
+import { hashPassword } from "../lib/auth";
+import { signDocument } from "../lib/document-signing";
+
+// Seed signs the demo certificate with CERT_SECRET. Prisma loads .env
+// for DATABASE_URL but not necessarily into process.env before this
+// module runs, so load any missing vars from .env explicitly (values
+// already in the environment win). No secret is printed or stored here.
+if (fs.existsSync(".env")) {
+  for (const line of fs.readFileSync(".env", "utf8").split(/\r?\n/)) {
+    const m = line.match(/^([A-Z_]+)=(.*)$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+  }
+}
+const prisma = new PrismaClient();
+async function main() {
+  await prisma.weeklyWorkload.deleteMany(); await prisma.aiCallLog.deleteMany(); await prisma.auditLog.deleteMany();
+  await prisma.document.deleteMany(); await prisma.clearanceStep.deleteMany(); await prisma.approvalStep.deleteMany(); await prisma.application.deleteMany();
+  await prisma.libraryRecord.deleteMany(); await prisma.hostelRecord.deleteMany();
+  await prisma.booking.deleteMany(); await prisma.feeRecord.deleteMany(); await prisma.attendanceRecord.deleteMany();
+  await prisma.timetableEntry.deleteMany(); await prisma.notice.deleteMany(); await prisma.kbArticle.deleteMany(); await prisma.user.deleteMany();
+
+  const pw = hashPassword("demo1234");
+  const student = await prisma.user.create({ data: { name: "Ayesha Khan", email: "student@campusos.demo", passwordHash: pw, role: "STUDENT", studentId: "SP25-BCS-004", department: "Computer Science", semester: 3 } });
+  const faculty = await prisma.user.create({ data: { name: "Dr. Bilal Ahmed", email: "faculty@campusos.demo", passwordHash: pw, role: "FACULTY", department: "Computer Science" } });
+  const admin = await prisma.user.create({ data: { name: "Admin Office", email: "admin@campusos.demo", passwordHash: pw, role: "ADMIN", department: "Administration" } });
+  const s2 = await prisma.user.create({ data: { name: "Usman Ali", email: "usman@campusos.demo", passwordHash: pw, role: "STUDENT", studentId: "SP25-BCS-011", department: "Computer Science", semester: 3 } });
+  const s3 = await prisma.user.create({ data: { name: "Fatima Zahra", email: "fatima@campusos.demo", passwordHash: pw, role: "STUDENT", studentId: "FA24-BSE-021", department: "Software Engineering", semester: 5 } });
+  // Second department's Batch Advisor / Department Faculty, to prove routing:
+  // Software Engineering applications go to her queue, not Computer Science.
+  const facultySE = await prisma.user.create({ data: { name: "Dr. Sara Malik", email: "faculty.se@campusos.demo", passwordHash: pw, role: "FACULTY", department: "Software Engineering" } });
+  // Clearance officers: each decides only their own office part.
+  const libraryOfficer = await prisma.user.create({ data: { name: "Ms. Amina Tariq", email: "library@campusos.demo", passwordHash: pw, role: "LIBRARY_OFFICER", department: "Library" } });
+  const hostelOfficer = await prisma.user.create({ data: { name: "Mr. Imran Sheikh", email: "hostel@campusos.demo", passwordHash: pw, role: "HOSTEL_OFFICER", department: "Hostel / Student Affairs" } });
+  const accountsOfficer = await prisma.user.create({ data: { name: "Ms. Nadia Aslam", email: "accounts@campusos.demo", passwordHash: pw, role: "ACCOUNTS_OFFICER", department: "Accounts Office" } });
+
+  const kb = [
+    { title: "Attendance Policy and the 80% Rule", category: "Attendance", body: "Attendance is recorded for every class. A student must maintain at least 80% attendance in each course to earn credit and to be eligible to sit the final examination. Attendance below 80% triggers a warning to the student and their Faculty Advisor, and the student is flagged at-risk. A short absence of a day or two needs no application: attendance simply drops. Only a long or medical break, or a request to condone short attendance, is applied for formally." },
+    { title: "Medical Leave and Short-Attendance Condonation", category: "Medical leave", body: "There is no generic leave application: a short absence needs no application and attendance simply drops. For a long medical break, or to request condonation of attendance below 80% on medical grounds, submit a Medical leave / short-attendance condonation application in CAMPUSOS with the start and end dates, the reason, and a medical certificate reference from a hospital or registered doctor. Bring the original medical certificate to the department office. The Batch Advisor / Department Faculty reviews first, then the Department Admin / Registrar gives the final decision within 5 working days. Condonation is discretionary: an approved application records the absence as authorised but does not by itself guarantee exam eligibility. Medical absence does not excuse a missed exam; a makeup exam must be arranged separately." },
+    { title: "Semester Freeze Procedure", category: "Semester freeze", body: "A student may freeze a semester from the 2nd semester onwards, applying before the commencement of the semester to be frozen. A first-semester student cannot freeze. Submit a Semester freeze application in CAMPUSOS stating the reason; the Batch Advisor / Department Faculty reviews and the Department Admin / Registrar decides within 7 working days. Dues already paid are rolled over and adjusted in the semester the student returns in; they are not refunded. The student's seat is held and they rejoin with the next intake." },
+    { title: "Semester Withdrawal Procedure", category: "Semester withdrawal", body: "A student may withdraw from all courses of the current semester, at the latest before the midterm examinations. Submit a Semester withdrawal application in CAMPUSOS; the Batch Advisor / Department Faculty reviews and the Department Admin / Registrar decides within 5 working days. Warning: a WD (withdrawn) grade is recorded on the transcript for every course of that semester, and the semester fee is not rolled over and is not refunded. Withdrawal is different from a semester freeze, which holds the seat and rolls dues over." },
+    { title: "Character Certificate Procedure", category: "Certificates", body: "To obtain a character certificate, submit a Character certificate application in CAMPUSOS stating the purpose, for example a job application, scholarship or visa. The system verifies the required information from the student record: enrolment and registration number, dues cleared, and discipline record. The Batch Advisor / Department Faculty reviews first and the Department Admin / Registrar gives final approval; processing takes up to 3 working days. The certificate is issued as a digitally verifiable document with a QR code, a unique verification code (format CMP-XXXXXX) and an HMAC-SHA256 signature over its printed fields; anyone can verify it on the public verification page without signing in." },
+    { title: "Clearance Certificate Procedure", category: "Clearance", body: "Before the degree or final transcript is issued, a student needs a clearance certificate. There is nothing to self-declare: submit a Clearance certificate application in CAMPUSOS and the Library, Hostel and Accounts officers each decide their own part in parallel from their records — library (all books returned, fines paid), hostel (room and dues; day scholars are not applicable) and accounts (zero fee balance). An unpaid fee balance blocks the Accounts part and the certificate until the Accounts officer records the fee payment. If an office returns its part, the student fixes what the comment says and resubmits that part. The certificate is issued only after all three offices approve and the Department Admin / Registrar gives final approval, within 5 working days." },
+    { title: "Fee Deadline, Installments and Concession", category: "Fees", body: "Semester fees are due by 15 January 2026 for the Spring 2026 semester. A student who cannot pay in full may apply in CAMPUSOS for a fee installment plan, stating the amount in PKR to be spread, the number of installments (2 to 4) and the reason; fee concession requests follow the same route with supporting documents. The Batch Advisor / Department Faculty reviews and the Department Admin / Registrar decides within 5 working days. A late fee of PKR 2,000 applies after the deadline. Fee challans are generated online and paid at a designated bank or the university payment portal. Unpaid fees block the exam admit card." },
+    { title: "Bonafide Certificate and Transcript Request", category: "Certificates", body: "A bonafide certificate proves current enrolment, for example for a bank account or scholarship. An official transcript records completed semesters and is issued through the Controller of Examinations. Submit a Bonafide / transcript application in CAMPUSOS choosing the document, purpose and number of copies; the Batch Advisor / Department Faculty reviews and the Department Admin / Registrar decides within 5 working days. Transcripts are issued only for completed semesters with dues cleared." },
+    { title: "Room and Lab Booking", category: "Booking", body: "Faculty and admin staff book classrooms, computer labs and equipment in CAMPUSOS under Timetable and Booking; students view the timetable but do not book rooms. The system detects scheduling conflicts: if the room or lab is already booked at the requested date and time, the booking is refused and the nearest free alternative slot is suggested. Bookings show the resource, date, start and end time and purpose, and can be checked before travelling to campus." },
+    { title: "Examination Rules and Makeup Exams", category: "Exams", body: "Midterm examinations carry 30% and final examinations 50% of the course grade; assignments and quizzes carry 20%. Students must bring the university ID card and admit card to every exam, and mobile phones are not allowed in the exam hall. At least 80% attendance in a course is required to earn credit and sit the final exam. A student who misses an exam for a documented medical emergency may request a makeup exam through the department, with the medical certificate attached. Exam datesheets are published at least two weeks before examinations." },
+    { title: "Library Hours and Rules", category: "Library", body: "The central library is open Monday to Friday 8:00 AM to 8:00 PM and Saturday 9:00 AM to 4:00 PM; it is closed on Sundays and public holidays. Students may borrow up to 3 books for 14 days. The fine for a late return is PKR 20 per book per day. Silence must be maintained in the reading hall. Library clearance, with all books returned, is required for the clearance certificate before degree issuance." },
+    { title: "Hostel and Transport", category: "Hostel & Transport", body: "Hostel accommodation is available for out-of-city students on a first-come, first-served basis; the monthly hostel fee is PKR 8,000 including mess. University transport runs on fixed bus routes covering Sahiwal city and nearby towns; the semester transport fee is PKR 12,000 and bus timings are published at the start of each semester. Hostel dues must be cleared for the clearance certificate. For hostel or transport queries, contact the Student Affairs Office." },
+    { title: "Class Timetable — Spring 2026", category: "Timetable", body: "Classes run Monday to Friday, 8:00 AM to 4:00 PM. Morning sessions are 8:00 to 11:00 AM and afternoon sessions 11:30 AM to 4:00 PM, with a lunch break 1:00 to 2:00 PM on Friday for Jumu'ah prayers. The BCS timetable is published in CAMPUSOS under Timetable with course, room and teacher for every lecture; room changes are announced at least one day in advance." },
+    { title: "How Applications Are Approved", category: "Procedures", body: "Most CAMPUSOS applications follow the same named chain: the student submits, the Batch Advisor / Department Faculty of the student's own department reviews (step 1), and the Department Admin / Registrar gives the final approval (step 2), after which the system automatically generates the verifiable digital document for the request. Clearance is the exception: the Library, Hostel and Accounts officers decide their own parts in parallel from their records, and the Registrar decides only after all three approve. A student who submitted a request by mistake can delete it before a final decision; it is then removed from the faculty and admin queues. Each application shows a status timeline and a decision deadline in working days. Nobody can approve their own application. Students see only their own applications and can ask the AI assistant for their application status, attendance and fee balance." },
+  ];
+  for (const a of kb) await prisma.kbArticle.create({ data: { ...a, source: "CAMPUSOS sample policies (demonstration data)" } });
+
+  const notices = [
+    { title: "Spring 2026 fee deadline — 15 January", body: "All students must pay the Spring 2026 semester fee by 15 January 2026. Two installments are allowed: 50% by the deadline and the rest within 30 days. A late fee of PKR 2,000 applies after the deadline. Unpaid fees block admit cards.", category: "Fees", aiSummary: "Pay Spring 2026 fees by 15 Jan 2026; two installments allowed; PKR 2,000 late fee; unpaid fees block admit cards." },
+    { title: "Midterm exams start 9 February 2026", body: "Midterm examinations for Spring 2026 begin on 9 February 2026. Datesheets will be published two weeks before. Bring your university ID and admit card; phones are not allowed in the hall.", category: "Exams", aiSummary: "Midterms start 9 Feb 2026; datesheet two weeks prior; bring ID and admit card; no phones." },
+    { title: "Library timings extended for exams", body: "During the exam period the central library will stay open until 10:00 PM on weekdays. The reading hall has 120 seats; arrive early during peak hours.", category: "Library", aiSummary: "Library open until 10 PM on weekdays during exams; 120 reading-hall seats." },
+    { title: "Character certificates now digital", body: "Character certificates are now issued digitally through CAMPUSOS with a verification code and an HMAC-SHA256 signature. Apply under My Requests → Character certificate; processing takes 3 working days after approval.", category: "Certificates", aiSummary: "Character certificates are digital and verifiable by code; apply under My Requests; 3 working days after approval." },
+    { title: "Room booking: Lab 3 under maintenance", body: "Computer Lab 3 will be closed for maintenance on 12–13 December 2026. Please book Lab 1 or Lab 2 instead during those days.", category: "Facilities", aiSummary: "Lab 3 closed 12–13 Dec 2026 for maintenance; use Lab 1 or Lab 2." },
+    { title: "Transport route update — Arifwala route", body: "The Arifwala transport route now departs at 7:15 AM instead of 7:30 AM from 15 December 2026. Please arrive 10 minutes early.", category: "Transport", aiSummary: "Arifwala bus now departs 7:15 AM from 15 Dec 2026; arrive 10 minutes early." },
+  ];
+  for (const n of notices) await prisma.notice.create({ data: { ...n, summaryMode: "auto-offline" } });
+
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const courses: [string, string, string][] = [["CS-201 Data Structures", "Room 204", "Dr. Bilal Ahmed"], ["CS-203 Database Systems", "Lab 1", "Dr. Sara Malik"], ["CS-205 Artificial Intelligence", "Room 301", "Dr. Bilal Ahmed"], ["MTH-201 Linear Algebra", "Room 102", "Prof. Naveed Khan"], ["ENG-201 Technical Writing", "Room 105", "Ms. Hina Raza"]];
+  for (let d = 0; d < 5; d++) for (let i = 0; i < 3; i++) {
+    const c = courses[(d + i) % courses.length];
+    await prisma.timetableEntry.create({ data: { day: days[d], startTime: `${8 + i * 2}:00`, endTime: `${10 + i * 2}:00`, course: c[0], room: c[1], teacher: c[2] } });
+  }
+  // Attendance: Ayesha 88%, Usman 66% (below the 80% credit threshold, at-risk), Fatima 92%
+  await prisma.attendanceRecord.createMany({ data: [
+    { userId: student.id, course: "CS-201 Data Structures", attended: 44, total: 50 },
+    { userId: student.id, course: "CS-203 Database Systems", attended: 42, total: 48 },
+    { userId: s2.id, course: "CS-201 Data Structures", attended: 34, total: 50 },
+    { userId: s2.id, course: "CS-203 Database Systems", attended: 31, total: 48 },
+    { userId: s3.id, course: "CS-201 Data Structures", attended: 46, total: 50 },
+  ]});
+  await prisma.feeRecord.createMany({ data: [
+    { userId: student.id, semester: "Spring 2026", amountDue: 85000, amountPaid: 85000, dueDate: "2026-01-15", status: "PAID" },
+    { userId: s2.id, semester: "Spring 2026", amountDue: 85000, amountPaid: 42500, dueDate: "2026-01-15", status: "OVERDUE" },
+    { userId: s3.id, semester: "Spring 2026", amountDue: 90000, amountPaid: 45000, dueDate: "2026-01-15", status: "PARTIAL" },
+  ]});
+  // Library / hostel records that clearance officers decide from.
+  // Ayesha (main demo student): fully clear. Usman (unpaid demo student):
+  // library and hostel clear, but an unpaid fee balance of PKR 42,500, so
+  // his Accounts clearance is BLOCKED until the Accounts officer records
+  // the payment — then all three offices + Registrar can approve.
+  // Fatima: a book still issued with an unpaid fine, hostel dues
+  // outstanding and a partial fee balance, so her seeded clearance shows
+  // a returned Library part and blocked Hostel/Accounts parts.
+  const daysAgoDate = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
+  await prisma.libraryRecord.createMany({ data: [
+    { userId: student.id, bookTitle: "Introduction to Algorithms", accessionNo: "LIB-1042", status: "RETURNED", issuedAt: daysAgoDate(40), dueDate: daysAgoDate(26), returnedAt: daysAgoDate(27), fineAmount: 0, finePaidAmount: 0 },
+    { userId: student.id, bookTitle: "Database System Concepts", accessionNo: "LIB-2210", status: "RETURNED", issuedAt: daysAgoDate(20), dueDate: daysAgoDate(6), returnedAt: daysAgoDate(7), fineAmount: 0, finePaidAmount: 0 },
+    { userId: s2.id, bookTitle: "Operating System Concepts", accessionNo: "LIB-0875", status: "RETURNED", issuedAt: daysAgoDate(35), dueDate: daysAgoDate(21), returnedAt: daysAgoDate(11), fineAmount: 200, finePaidAmount: 200 },
+    { userId: s3.id, bookTitle: "Software Engineering", accessionNo: "LIB-3301", status: "ISSUED", issuedAt: daysAgoDate(24), dueDate: daysAgoDate(10), returnedAt: null, fineAmount: 300, finePaidAmount: 0 },
+  ]});
+  await prisma.hostelRecord.createMany({ data: [
+    { userId: student.id, room: null, block: null, status: "NOT_APPLICABLE", duesAmount: 0, duesPaid: 0 },
+    { userId: s2.id, room: "B-214", block: "Boys Hostel Block B", status: "VACATED", duesAmount: 8000, duesPaid: 8000 },
+    { userId: s3.id, room: "A-108", block: "Girls Hostel Block A", status: "RESIDENT", duesAmount: 16000, duesPaid: 8000 },
+  ]});
+  // Realistic applications across procedure types and statuses, with
+  // realistic PAST timestamps (relative to the seed run) so approval
+  // turnaround in analytics is never a seed-time 0h artefact.
+  // Non-clearance chain: SUBMITTED -> FACULTY_APPROVED -> APPROVED/REJECTED.
+  // Clearance: CLEARANCE_PENDING (Library/Hostel/Accounts in parallel)
+  // -> CLEARANCE_OFFICES_APPROVED -> Registrar APPROVED/REJECTED.
+  const inDays = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+  const ago = (days: number, hours = 0) =>
+    new Date(Date.now() - (days * 24 + hours) * 60 * 60 * 1000);
+  // Usman: medical condonation awaiting faculty review (attendance 66% < 80%).
+  await prisma.application.create({ data: { applicantId: s2.id, type: "MEDICAL_LEAVE_CONDONATION", status: "SUBMITTED", reason: "Hospitalised with typhoid fever; advised two weeks rest, missed classes in CS-201 and CS-203.", details: JSON.stringify({ medicalCertificateRef: "DHQ Hospital Sahiwal, cert. no. 4821, dated 8 Dec 2026", coursesAffected: "CS-201, CS-203", attendanceAtSubmission: 66 }), startDate: "2026-12-01", endDate: "2026-12-12", deadline: inDays(3), createdAt: ago(2, 3), updatedAt: ago(2, 3) } });
+  // Fatima: fee installment passed faculty review, awaiting Registrar.
+  const feeApp = await prisma.application.create({ data: { applicantId: s3.id, type: "FEE_INSTALLMENT", status: "FACULTY_APPROVED", reason: "Father's salary delayed; request to pay the remaining fee in two installments.", details: JSON.stringify({ amount: 45000, installments: 2, proposedPaymentDate: "2027-01-05" }), deadline: inDays(1), createdAt: ago(4, 5), updatedAt: ago(2, 2) } });
+  await prisma.approvalStep.create({ data: { applicationId: feeApp.id, approverId: facultySE.id, role: "FACULTY", decision: "APPROVE", comment: "Genuine hardship; recommended.", createdAt: ago(2, 2) } });
+  // Fatima: clearance in progress — Library part RETURNED (book issued +
+  // unpaid fine), Hostel and Accounts parts pending but BLOCKED by their
+  // records (hostel dues and fee balance outstanding).
+  const clearApp = await prisma.application.create({ data: { applicantId: s3.id, type: "CLEARANCE_CERTIFICATE", status: "CLEARANCE_PENDING", reason: "Degree issuance on completion of BSE", details: JSON.stringify({ purpose: "Degree issuance on completion of BSE" }), deadline: inDays(2), createdAt: ago(3, 4), updatedAt: ago(1, 6) } });
+  await prisma.clearanceStep.createMany({ data: [
+    { applicationId: clearApp.id, office: "LIBRARY", officerId: libraryOfficer.id, status: "RETURNED", comment: "“Software Engineering” (LIB-3301) is still issued and a PKR 300 fine is unpaid. Please return the book and pay the fine, then resubmit this part.", deadline: inDays(3), decidedAt: ago(1, 6), createdAt: ago(3, 4), updatedAt: ago(1, 6) },
+    { applicationId: clearApp.id, office: "HOSTEL", status: "PENDING", deadline: inDays(1), createdAt: ago(3, 4), updatedAt: ago(3, 4) },
+    { applicationId: clearApp.id, office: "ACCOUNTS", status: "PENDING", deadline: inDays(1), createdAt: ago(3, 4), updatedAt: ago(3, 4) },
+  ]});
+  // Ayesha: bonafide awaiting faculty review.
+  await prisma.application.create({ data: { applicantId: student.id, type: "BONAFIDE_TRANSCRIPT", status: "SUBMITTED", reason: "Scholarship application", details: JSON.stringify({ documentKind: "Bonafide certificate", purpose: "Scholarship application", copies: 2 }), deadline: inDays(4), createdAt: ago(1, 2), updatedAt: ago(1, 2) } });
+  // Usman: semester freeze awaiting faculty review (semester 3, eligible).
+  await prisma.application.create({ data: { applicantId: s2.id, type: "SEMESTER_FREEZE", status: "SUBMITTED", reason: "Family circumstances require a one-semester break; will rejoin next intake.", details: JSON.stringify({ semesterToFreeze: 4, intendedReturnSemester: "Fall 2027", beforeCommencementDeclared: true, duesRolloverAcknowledged: true }), deadline: inDays(4), createdAt: ago(3, 1), updatedAt: ago(3, 1) } });
+  // Usman: earlier withdrawal rejected at faculty step (applied after midterm).
+  const wdApp = await prisma.application.create({ data: { applicantId: s2.id, type: "SEMESTER_WITHDRAWAL", status: "REJECTED", reason: "Wanted to withdraw after poor midterm result.", details: JSON.stringify({ beforeMidtermDeclared: false, wdAcknowledged: true, feeNotRolledOverAcknowledged: true }), deadline: ago(20), createdAt: ago(25, 4), updatedAt: ago(21, 3) } });
+  await prisma.approvalStep.create({ data: { applicationId: wdApp.id, approverId: faculty.id, role: "FACULTY", decision: "REJECT", comment: "Withdrawal deadline (before midterm) had passed; advised semester freeze instead.", createdAt: ago(21, 3) } });
+
+  // Seeded bookings are relative to the seed run (today + 2 days) so the
+  // booking-conflict demo (Lab 1 09:00-11:00 vs a 10:00-12:00 attempt) is
+  // never in the past whenever the database is seeded, local or production.
+  const demoDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await prisma.booking.createMany({ data: [
+    { userId: faculty.id, resource: "Lab 1", resourceType: "LAB", date: demoDate, startTime: "09:00", endTime: "11:00", purpose: "DB lab session" },
+    { userId: faculty.id, resource: "Room 204", resourceType: "ROOM", date: demoDate, startTime: "11:00", endTime: "13:00", purpose: "Data Structures lecture" },
+  ]});
+  const weeks = [18, 22, 19, 25, 31, 28, 35, 42, 38, 47, 52, 44];
+  const periods = ["Regular","Regular","Regular","Regular","Admission","Admission","Registration","Registration","Regular","Exam","Exam","Exam"];
+  for (let i = 0; i < 12; i++) await prisma.weeklyWorkload.create({ data: { weekLabel: `Week ${i + 1}`, weekIndex: i + 1, applications: weeks[i], period: periods[i] } });
+
+  // Demonstration certificate with a fixed code so evaluators can test public
+  // verification instantly (scan QR / enter CMP-DEMO26 at /verify, no login).
+  const demoIssuedAt = ago(2, 5);
+  const demoCertApp = await prisma.application.create({ data: { applicantId: student.id, type: "CHARACTER_CERTIFICATE", status: "APPROVED", reason: "Job application", details: JSON.stringify({ purpose: "Job application", copies: 1 }), deadline: ago(2), createdAt: ago(5, 6), updatedAt: demoIssuedAt } });
+  await prisma.approvalStep.createMany({ data: [{ applicationId: demoCertApp.id, approverId: faculty.id, role: "FACULTY", decision: "APPROVE", comment: "Verified enrolment, dues and discipline record", createdAt: ago(3, 8) }, { applicationId: demoCertApp.id, approverId: admin.id, role: "ADMIN", decision: "APPROVE", comment: "Final approval — certificate issued", createdAt: demoIssuedAt }] });
+  const demoBody = `${student.name} bears a good character and conduct during the period of study at this campus. This certificate is issued for: Job application. Issued ${demoIssuedAt.toISOString().slice(0, 10)} under application #${demoCertApp.id} after Batch Advisor / Department Faculty review and Department Admin / Registrar final approval.`;
+  const demoPrinted = { verificationCode: "CMP-DEMO26", printedName: student.name, printedRegNo: student.studentId || "", printedDepartment: student.department, title: "Character Certificate", body: demoBody, issuedAt: demoIssuedAt };
+  const demoSigned = signDocument(demoPrinted);
+  await prisma.document.create({ data: { applicationId: demoCertApp.id, holderId: student.id, type: "CERTIFICATE", title: "Character Certificate", verificationCode: "CMP-DEMO26", printedName: demoPrinted.printedName, printedRegNo: demoPrinted.printedRegNo, printedDepartment: demoPrinted.printedDepartment, hash: demoSigned.hash, signature: demoSigned.signature, body: demoBody, createdAt: demoIssuedAt } });
+
+  await prisma.auditLog.createMany({ data: [
+    { actorId: student.id, actorName: "Ayesha Khan", action: "SUBMIT", entity: "Application", entityId: demoCertApp.id, detail: "Character certificate application submitted — awaiting Batch Advisor / Department Faculty review", createdAt: ago(5, 6) },
+    { actorId: faculty.id, actorName: "Dr. Bilal Ahmed", action: "APPROVE", entity: "Application", entityId: demoCertApp.id, detail: "Batch Advisor / Department Faculty review: approved Character certificate application", createdAt: ago(3, 8) },
+    { actorId: admin.id, actorName: "Admin Office", action: "APPROVE", entity: "Application", entityId: demoCertApp.id, detail: "Department Admin / Registrar final approval: approved Character certificate application", createdAt: demoIssuedAt },
+    { actorId: s3.id, actorName: "Fatima Zahra", action: "SUBMIT", entity: "Application", entityId: feeApp.id, detail: "Fee installment application submitted — awaiting Batch Advisor / Department Faculty review", createdAt: ago(4, 5) },
+    { actorId: s3.id, actorName: "Fatima Zahra", action: "SUBMIT", entity: "Application", entityId: clearApp.id, detail: "Clearance certificate application submitted — Library, Hostel and Accounts officers decide their own parts in parallel from their records", createdAt: ago(3, 4) },
+    { actorId: libraryOfficer.id, actorName: "Ms. Amina Tariq", action: "CLEARANCE_RETURN", entity: "Application", entityId: clearApp.id, detail: "Library officer returned the Library part of clearance application for Fatima Zahra (FA24-BSE-021): book still issued and fine unpaid", createdAt: ago(1, 6) },
+  ]});
+  // Referenced so the seeded officer accounts are visibly part of the demo.
+  void hostelOfficer; void accountsOfficer;
+  console.log("Seed complete: users=9 (incl. Library/Hostel/Accounts officers) kb=14 notices=6 timetable=15 attendance=5 fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
+}
+main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

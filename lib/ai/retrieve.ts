@@ -1,0 +1,330 @@
+// CAMPUSOS — relevance-gated retrieval over the sample policies KB.
+// The KB articles are SAMPLE policies written for this demonstration,
+// not official university records, and are labelled that way everywhere.
+//
+// The v4 retriever matched any single shared word (and, on no match, returned
+// the first articles anyway), so "how many blocks exist in cui sahiwal" got a
+// confident medical-policy answer. This version tokenises, drops stopwords
+// (including the institution's own name, which appears in every record),
+// stems lightly, expands a small synonym set, and scores with TF-IDF-style
+// weights plus title/category boosts. A passage is only returned when it
+// clears BOTH a minimum score and a query-coverage ratio; otherwise the
+// caller must say the answer is not in the sample policies.
+import { prisma } from "../prisma";
+
+const STOP = new Set(
+  (
+    "what when where how much many the a an is are was were do does did can could i my me mine to of in on for and or please tell about " +
+    "exist exists there any get got give know want need should would will shall if it its this that these those with from by at as be been " +
+    "you your we our they them he she his her who whom which into per via cui comsats sahiwal campus university islamabad happen happens happened " +
+    // Roman Urdu function words AND the source words that expandQuestion maps
+    // to English policy terms: the English expansions carry the meaning, so
+    // the originals must not count against query coverage ("hazri kam ho to
+    // kya hoga?" -> attendance short below, nothing else left to match).
+    "mujhe mujhay kaise kesay kaisay kaisa chahiye chahye milega milegi milay hai hain kya kab kahan kyun mera meri mere aap batao batayen bataye karna karoon karun ka ki ke ko se mein me par aur bhi nahi ho hoga hogi wala wali liye lye " +
+    "hazri haazri kam zyada kitni kitna sakta sakti sakte parega chutti bimari bimar qist qisten kirdar kitab kitabein imtihan darkhwast tareeqa tariqa dastaveez rukna wapis jama kliyarans sarteeficate sartificate cirtificate"
+  ).split(" "),
+);
+
+/** Light stemming, applied identically to query and documents. */
+export function stem(w: string): string {
+  let s = w.toLowerCase();
+  if (s.length > 4 && s.endsWith("ies")) s = s.slice(0, -3) + "y";
+  else if (s.length > 5 && s.endsWith("ing")) s = s.slice(0, -3);
+  else if (s.length > 4 && s.endsWith("ed")) s = s.slice(0, -2);
+  if (s.length > 3 && s.endsWith("es")) s = s.slice(0, -2);
+  else if (s.length > 3 && s.endsWith("s") && !s.endsWith("ss")) s = s.slice(0, -1);
+  if (s.length > 4 && s.endsWith("e")) s = s.slice(0, -1);
+  return s;
+}
+
+export function tokenize(q: string): string[] {
+  return q
+    .toLowerCase()
+    .replace(/[^a-z0-9%\s-]/g, " ")
+    .split(/[\s-]+/)
+    .filter((w) => (w.length > 2 || w === "wd") && !STOP.has(w))
+    .map(stem);
+}
+
+
+// --- Language: English / Roman Urdu / Urdu script ---------------------------
+// Retrieval stays over the English sample-policy articles; Roman Urdu and
+// Urdu-script questions are expanded with the English procedure terms they
+// refer to (synonym/keyword mapping below), so "mujhe character certificate
+// kaise milega?" and "کردار سرٹیفکیٹ کیسے ملے گا؟" both retrieve the
+// Character Certificate Procedure article. Unrelated questions in any
+// language still fall below the relevance gate and are refused.
+export type AssistantLanguage = "en" | "roman-urdu" | "urdu";
+
+const ROMAN_URDU_MARKERS = new Set(
+  "mujhe mujhay kaise kesay kaisay chahiye chahye milega milegi batao batayen kahan kyun karna hai hain kya mera meri hazri haazri kam chutti darkhwast tareeqa tariqa qist qisten kirdar bimari bimar jama".split(" "),
+);
+
+export function detectLanguage(question: string): AssistantLanguage {
+  if (/[؀-ۿ]/.test(question)) return "urdu";
+  const words = question.toLowerCase().replace(/[^a-z\s-]/g, " ").split(/[\s-]+/);
+  return words.some((w) => ROMAN_URDU_MARKERS.has(w)) ? "roman-urdu" : "en";
+}
+
+/** Roman Urdu word -> English sample-policy terms it refers to. */
+const ROMAN_URDU_TERMS: Record<string, string> = {
+  kirdar: "character certificate",
+  sarteeficate: "certificate",
+  sartificate: "certificate",
+  cirtificate: "certificate",
+  kliyarans: "clearance certificate",
+  chutti: "medical leave condonation",
+  bimari: "medical leave",
+  bimar: "medical leave",
+  hazri: "attendance",
+  haazri: "attendance",
+  kam: "short below",
+  zyada: "above",
+  qist: "fee installment",
+  qisten: "fee installments",
+  jama: "fee payment",
+  kitab: "library book",
+  kitabein: "library books",
+  imtihan: "exam",
+  darkhwast: "application apply",
+  tareeqa: "procedure",
+  tariqa: "procedure",
+  dastaveez: "document certificate",
+  rukna: "semester freeze",
+  wapis: "withdrawal",
+};
+
+/** Urdu-script phrase/word -> English sample-policy terms it refers to. */
+const URDU_TERMS: [string, string][] = [
+  ["کردار سرٹیفکیٹ", "character certificate"],
+  ["کلیئرنس سرٹیفکیٹ", "clearance certificate"],
+  ["طبی چھٹی", "medical leave condonation"],
+  ["سیمسٹر فریز", "semester freeze"],
+  ["ٹائم ٹیبل", "timetable"],
+  ["کردار", "character certificate"],
+  ["سرٹیفکیٹ", "certificate"],
+  ["کلیئرنس", "clearance certificate"],
+  ["چھٹی", "medical leave condonation"],
+  ["بیماری", "medical leave"],
+  ["ہسپتال", "hospital medical"],
+  ["فریز", "semester freeze"],
+  ["فیس", "fee"],
+  ["قسط", "fee installment"],
+  ["حاضری", "attendance"],
+  ["بونافائیڈ", "bonafide certificate"],
+  ["ٹرانسکرپٹ", "transcript"],
+  ["ہاسٹل", "hostel"],
+  ["لائبریری", "library"],
+  ["کتاب", "library book"],
+  ["امتحان", "exam"],
+  ["درخواست", "application apply"],
+  ["طریقہ", "procedure"],
+  ["سیمسٹر", "semester"],
+];
+
+/** Original question plus the English terms its Roman Urdu / Urdu words map to. */
+export function expandQuestion(question: string): string {
+  const additions: string[] = [];
+  for (const [urdu, english] of URDU_TERMS) {
+    if (question.includes(urdu)) additions.push(english);
+  }
+  for (const word of question.toLowerCase().replace(/[^a-z\s-]/g, " ").split(/[\s-]+/)) {
+    if (ROMAN_URDU_TERMS[word]) additions.push(ROMAN_URDU_TERMS[word]);
+  }
+  return additions.length ? `${question} ${additions.join(" ")}` : question;
+}
+
+// Synonym groups (stemmed forms). A query term also matches its group-mates
+// at reduced weight, so "dues" finds the fee article and "condonation"
+// finds the attendance article without loosening the threshold for junk.
+const SYNONYM_GROUPS: string[][] = [
+  ["fee", "due", "challan", "tuition", "installment", "instalment", "concession", "pay", "paid", "part"],
+  ["exam", "examination", "midterm", "final", "datesheet", "admit"],
+  ["attendanc", "condonation", "short", "absent", "absenc"],
+  ["medical", "sick", "ill", "hospital", "doctor"],
+  ["freez", "frozen", "paus", "defer"],
+  ["withdraw", "withdrawal", "wd", "drop"],
+  ["certificat", "bonafid", "transcript", "character", "clearanc"],
+  ["library", "book", "borrow"],
+  ["transport", "bus", "route"],
+  ["hostel", "mess"],
+  ["book", "reserv", "lab", "classroom"],
+  ["timetabl", "schedul", "class", "lectur"],
+  ["deadline", "last", "date"],
+  ["apply", "application", "request", "procedur", "process"],
+  ["approv", "approval", "hod", "advisor", "registrar"],
+];
+const SYNONYMS = new Map<string, string[]>();
+for (const group of SYNONYM_GROUPS)
+  for (const w of group) SYNONYMS.set(w, [...(SYNONYMS.get(w) ?? []), ...group.filter((x) => x !== w)]);
+
+export interface ScoredPassage {
+  article: { id: number; title: string; body: string; category: string; source: string };
+  score: number;
+  coverage: number; // fraction of distinct query terms matched (incl. synonyms)
+  matchedTerms: string[];
+  /** Title/category hit, 2+ matched terms, or repeated body evidence.
+   *  A single incidental body word (e.g. "block" in "fees block the admit
+   *  card") must never qualify a passage on its own. */
+  strong: boolean;
+}
+
+export interface Retrieval {
+  language: AssistantLanguage;
+  passages: ScoredPassage[]; // only passages clearing the threshold
+  best: ScoredPassage | null;
+  coverage: number;
+  queryTerms: string[];
+  belowThreshold: boolean;
+}
+
+const MIN_SCORE = 1.6;
+const MIN_COVERAGE = 0.5;
+
+function termCounts(text: string): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const t of tokenize(text)) m.set(t, (m.get(t) ?? 0) + 1);
+  return m;
+}
+
+export async function retrieveKb(question: string, topN = 3): Promise<Retrieval> {
+  const language = detectLanguage(question);
+  const queryTerms = [...new Set(tokenize(expandQuestion(question)))];
+  const all = await prisma.kbArticle.findMany();
+  if (queryTerms.length === 0 || all.length === 0) {
+    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true };
+  }
+  const docs = all.map((a) => ({
+    article: a,
+    title: termCounts(a.title),
+    category: termCounts(a.category),
+    body: termCounts(a.body),
+  }));
+  // Document frequency for IDF: terms in nearly every article (e.g. "student")
+  // carry little weight; rare procedure terms carry a lot.
+  const df = new Map<string, number>();
+  for (const d of docs) {
+    const seen = new Set([...d.title.keys(), ...d.category.keys(), ...d.body.keys()]);
+    for (const t of seen) df.set(t, (df.get(t) ?? 0) + 1);
+  }
+  const idf = (t: string) => Math.log(1 + docs.length / (1 + (df.get(t) ?? 0))) + 0.25;
+
+  const scored: ScoredPassage[] = docs.map((d) => {
+    let score = 0;
+    const matched: string[] = [];
+    let titleOrCategoryHit = false;
+    let bodyHits = 0;
+    for (const term of queryTerms) {
+      const variants: [string, number][] = [
+        [term, 1],
+        ...(SYNONYMS.get(term) ?? []).map((s): [string, number] => [s, 0.55]),
+      ];
+      let bestForTerm = 0;
+      for (const [v, weight] of variants) {
+        if ((d.title.get(v) ?? 0) + (d.category.get(v) ?? 0) > 0) titleOrCategoryHit = true;
+        bodyHits += d.body.get(v) ?? 0;
+        const tf =
+          (d.title.get(v) ?? 0) * 3 + (d.category.get(v) ?? 0) * 2 + Math.log1p(d.body.get(v) ?? 0) * 1.4;
+        if (tf > 0) bestForTerm = Math.max(bestForTerm, weight * idf(v) * Math.min(tf, 6));
+      }
+      if (bestForTerm > 0) {
+        matched.push(term);
+        score += bestForTerm;
+      }
+    }
+    // Normalise by query length so long questions are not auto-"High".
+    score = score / Math.sqrt(queryTerms.length);
+    return {
+      article: d.article,
+      score,
+      coverage: matched.length / queryTerms.length,
+      matchedTerms: matched,
+      strong: titleOrCategoryHit || matched.length >= 2 || bodyHits >= 3,
+    };
+  });
+
+  scored.sort((x, y) => y.score - x.score);
+  const best = scored[0] ?? null;
+  const passages = scored.filter((s) => s.strong && s.score >= MIN_SCORE && s.coverage >= MIN_COVERAGE).slice(0, topN);
+  return {
+    language,
+    passages,
+    best,
+    coverage: passages[0]?.coverage ?? 0,
+    queryTerms,
+    belowThreshold: passages.length === 0,
+  };
+}
+
+export type Confidence = "High" | "Medium" | "Low";
+
+export function confidenceFor(r: Retrieval): Confidence {
+  if (r.belowThreshold || !r.best) return "Low";
+  if (r.best.coverage >= 0.75 && r.best.score >= 6) return "High";
+  if (r.best.coverage >= MIN_COVERAGE && r.best.score >= MIN_SCORE) return "Medium";
+  return "Low";
+}
+
+export const SUGGESTED_TOPICS =
+  "medical leave / short-attendance condonation (80% rule), semester freeze, semester withdrawal, character certificate, clearance certificate, fee installments, bonafide / transcript, room & lab booking, exams, library, transport, or the timetable";
+
+export function notInRecordsAnswer(
+  language: AssistantLanguage = "en",
+): { answer: string; confidence: Confidence; sources: string[] } {
+  const lead =
+    language === "urdu"
+      ? "یہ نمونہ پالیسیوں (sample policies) میں نہیں ہے۔ مجھے اس سوال سے ملتی جلتی کوئی نمونہ پالیسی نہیں ملی، اس لیے میں اندازہ نہیں لگاؤں گا۔"
+      : language === "roman-urdu"
+        ? "Ye sample policies mein nahi hai. Mujhe is sawal se milti julti koi sample policy nahi mili, is liye mein andaza nahi lagaon ga."
+        : "This is not in the sample policies. I could not find a matching sample policy in the knowledge base, so I will not guess.";
+  return {
+    answer:
+      `${lead}\n\n` +
+      `You can ask me about: ${SUGGESTED_TOPICS}. For anything else, please contact the relevant campus office (Student Affairs / Academics / Admin Office).\n\nConfidence: Low`,
+    confidence: "Low",
+    sources: [],
+  };
+}
+
+/** Offline extractive answer: the best-matching sentences, clearly labelled.
+ *  The prefix is in the user's language; the quoted text is the matched
+ *  sample-policy article itself (English), labelled offline — never faked
+ *  as a generated translation. */
+export function kbFallbackAnswer(
+  _question: string,
+  retrieval: Retrieval,
+): { answer: string; confidence: Confidence; sources: string[] } {
+  if (retrieval.belowThreshold || retrieval.passages.length === 0)
+    return notInRecordsAnswer(retrieval.language);
+  const best = retrieval.passages[0];
+  const queryTerms = new Set(retrieval.queryTerms);
+  const sentences = best.article.body.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const ranked = sentences
+    .map((s, i) => {
+      const terms = new Set(tokenize(s));
+      let hits = 0;
+      for (const t of queryTerms) {
+        if (terms.has(t) || (SYNONYMS.get(t) ?? []).some((syn) => terms.has(syn))) hits++;
+      }
+      return { s, i, hits };
+    })
+    .sort((x, y) => y.hits - x.hits || x.i - y.i)
+    .slice(0, 3)
+    .sort((x, y) => x.i - y.i)
+    .map((x) => x.s);
+  const confidence = confidenceFor(retrieval);
+  const prefix =
+    retrieval.language === "urdu"
+      ? "نمونہ پالیسیوں (sample policies) سے — آف لائن جواب (Gemini دستیاب نہیں، یہ AI سے تیار کردہ نہیں؛ نیچے متعلقہ نمونہ پالیسی کا متن ہے)"
+      : retrieval.language === "roman-urdu"
+        ? "Sample policies se — offline jawab (Gemini available nahi hai, ye AI-generated nahi hai; neeche mutaliqa sample policy ka text hai)"
+        : "From sample policies (offline extractive answer — Gemini unavailable, not AI-generated)";
+  return {
+    answer:
+      `${prefix}\n\n` +
+      `${ranked.join(" ")}\n\nSource: ${best.article.title}\n\nConfidence: ${confidence}`,
+    confidence,
+    sources: retrieval.passages.map((p) => p.article.title),
+  };
+}

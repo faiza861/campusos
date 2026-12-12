@@ -1,0 +1,231 @@
+// CAMPUSOS — Prisma schema. SQLite locally (DATABASE_URL=file:./dev.db);
+// Production uses prisma/schema.production.prisma (identical models,
+// provider = "postgresql", Neon DATABASE_URL on Vercel). Keep in sync.
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id Int @id @default(autoincrement())
+  name String
+  email String @unique
+  passwordHash String
+  role String
+  studentId String?
+  department String @default("Computer Science")
+  semester Int @default(3)
+  createdAt DateTime @default(now())
+  applications Application[] @relation("Applicant")
+  approvals ApprovalStep[] @relation("Approver")
+  documents Document[]
+  bookings Booking[]
+  attendance AttendanceRecord[]
+  fees FeeRecord[]
+  libraryRecords LibraryRecord[]
+  hostelRecords HostelRecord[]
+  clearanceDecisions ClearanceStep[] @relation("ClearanceOfficer")
+  auditLogs AuditLog[] @relation("Actor")
+}
+
+model Application {
+  id Int @id @default(autoincrement())
+  applicantId Int
+  applicant User @relation("Applicant", fields: [applicantId], references: [id])
+  type String
+  status String @default("SUBMITTED")
+  reason String
+  details String @default("")
+  startDate String?
+  endDate String?
+  deadline DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  steps ApprovalStep[]
+  clearanceSteps ClearanceStep[]
+  documents Document[]
+}
+
+model ApprovalStep {
+  id Int @id @default(autoincrement())
+  applicationId Int
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  approverId Int
+  approver User @relation("Approver", fields: [approverId], references: [id])
+  role String
+  decision String
+  comment String?
+  createdAt DateTime @default(now())
+}
+
+// Parallel office clearance for CLEARANCE_CERTIFICATE applications only:
+// one row per office (LIBRARY / HOSTEL / ACCOUNTS), decided independently
+// by that office's officer. All three APPROVED -> Registrar final approval.
+model ClearanceStep {
+  id Int @id @default(autoincrement())
+  applicationId Int
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  office String
+  officerId Int?
+  officer User? @relation("ClearanceOfficer", fields: [officerId], references: [id])
+  status String @default("PENDING")
+  comment String?
+  deadline DateTime?
+  decidedAt DateTime?
+  resubmittedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([applicationId, office])
+}
+
+model LibraryRecord {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  bookTitle String
+  accessionNo String?
+  status String @default("ISSUED")
+  issuedAt DateTime?
+  dueDate DateTime?
+  returnedAt DateTime?
+  fineAmount Int @default(0)
+  finePaidAmount Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HostelRecord {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  room String?
+  block String?
+  status String @default("NOT_APPLICABLE")
+  duesAmount Int @default(0)
+  duesPaid Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Document {
+  id Int @id @default(autoincrement())
+  applicationId Int?
+  application Application? @relation(fields: [applicationId], references: [id])
+  holderId Int
+  holder User @relation(fields: [holderId], references: [id])
+  type String
+  title String
+  verificationCode String @unique
+  // Printed fields exactly as shown on the document, stored at issue
+  // time so verification recomputes over what was printed (not over
+  // the holder's current profile). hash = SHA-256 fingerprint of the
+  // canonical printed fields; signature = HMAC-SHA256(CERT_SECRET,
+  // canonical) — see lib/document-signing.ts. createdAt is the signed
+  // issue date. Revocation is admin-only and audit-logged.
+  printedName String @default("")
+  printedRegNo String @default("")
+  printedDepartment String @default("")
+  hash String
+  signature String @default("")
+  body String @default("")
+  revokedAt DateTime?
+  revokedBy String?
+  revokeReason String?
+  createdAt DateTime @default(now())
+}
+
+model Booking {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  resource String
+  resourceType String @default("ROOM")
+  date String
+  startTime String
+  endTime String
+  purpose String @default("")
+  status String @default("CONFIRMED")
+  createdAt DateTime @default(now())
+}
+
+model Notice {
+  id Int @id @default(autoincrement())
+  title String
+  body String
+  category String @default("General")
+  aiSummary String?
+  summaryMode String @default("auto-offline")
+  createdAt DateTime @default(now())
+}
+
+model TimetableEntry {
+  id Int @id @default(autoincrement())
+  day String
+  startTime String
+  endTime String
+  course String
+  room String
+  teacher String @default("")
+}
+
+model AttendanceRecord {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  course String
+  attended Int
+  total Int
+  createdAt DateTime @default(now())
+}
+
+model FeeRecord {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  semester String
+  amountDue Int
+  amountPaid Int
+  dueDate String
+  status String @default("PENDING")
+}
+
+model AuditLog {
+  id Int @id @default(autoincrement())
+  actorId Int?
+  actor User? @relation("Actor", fields: [actorId], references: [id])
+  actorName String @default("system")
+  action String
+  entity String
+  entityId Int?
+  detail String @default("")
+  createdAt DateTime @default(now())
+}
+
+model AiCallLog {
+  id Int @id @default(autoincrement())
+  model String
+  promptVersion String
+  latencyMs Int
+  fallbackUsed Boolean @default(false)
+  questionHash String
+  createdAt DateTime @default(now())
+}
+
+model KbArticle {
+  id Int @id @default(autoincrement())
+  title String
+  body String
+  category String @default("Policy")
+  source String @default("CAMPUSOS sample policies (demonstration data)")
+}
+
+model WeeklyWorkload {
+  id Int @id @default(autoincrement())
+  weekLabel String
+  weekIndex Int
+  applications Int
+  period String @default("Regular")
+}

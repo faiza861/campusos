@@ -1,0 +1,292 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+
+/* ---- Theme tokens -------------------------------------------------------
+   Light is the default; `.dark` on <html> (set by the inline script in
+   layout.tsx before first paint, toggled by ThemeToggle) flips every token.
+   Component classes below use these variables so all pages — including
+   notices / verify / documents — theme consistently. */
+:root {
+  --bg: #eef0f7;
+  --surface: #ffffff;
+  --surface-2: #f4f6fd;
+  --text: #0f172a;
+  --heading: #0b1035;
+  --muted: #475569;
+  --faint: #64748b;
+  --border: #e0e4f5;
+  --border-strong: #cbd5e1;
+  --input-bg: #ffffff;
+  --link: #2e3a9e;
+  --link-hover: #11164a;
+  --row-border: #eef1f8;
+  --row-hover: #f6f8ff;
+  --success-bg: #f0fdf4; --success-border: #bbf7d0; --success-text: #14532d;
+  --error-bg: #fef2f2;   --error-border: #fecaca;   --error-text: #7f1d1d;
+  --warn-bg: #fffbeb;    --warn-border: #fde68a;    --warn-text: #78350f;
+  --info-bg: #eef0fb;    --info-border: #dfe4f8;    --info-text: #232e7d;
+  color-scheme: light;
+}
+.dark {
+  --bg: #070b24;
+  --surface: #12173d;
+  --surface-2: #1a2050;
+  --text: #e6e9fb;
+  --heading: #ffffff;
+  --muted: #b9c1e8;
+  --faint: #8f99c9;
+  --border: #2a3170;
+  --border-strong: #3a4185;
+  --input-bg: #0d1233;
+  --link: #a5b4fc;
+  --link-hover: #ffffff;
+  --row-border: #232a63;
+  --row-hover: #1a2050;
+  --success-bg: #0c2b1a; --success-border: #1d5c38; --success-text: #a7f3c5;
+  --error-bg: #33131a;   --error-border: #7a2434;   --error-text: #fecdd3;
+  --warn-bg: #33270a;    --warn-border: #7a5c14;    --warn-text: #fde68a;
+  --info-bg: #1a2050;    --info-border: #2a3170;    --info-text: #c7d0fb;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--text); @apply antialiased; }
+
+/* ---- Shared components (variable-driven, both themes) ---- */
+.card {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border);
+  @apply rounded-2xl shadow-sm p-4 sm:p-5;
+}
+.btn { @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#2e3a9e] text-white px-4 py-2 text-sm font-semibold transition-colors hover:bg-[#232e7d] active:bg-[#1b2260] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400; }
+.dark .btn { @apply bg-[#3b4cc0] hover:bg-[#4a5ad4] active:bg-[#2e3a9e]; }
+.btn-secondary {
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--text);
+  @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400;
+}
+.btn-secondary:hover { background: var(--info-bg); border-color: var(--link); }
+.btn-danger {
+  background: var(--surface); border: 1px solid rgba(122,30,43,.45); color: #7a1e2b;
+  @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400;
+}
+.btn-danger:hover { background: #7a1e2b; color: #fff; }
+.dark .btn-danger { border-color: rgba(254,205,211,.4); color: #fda4af; }
+.dark .btn-danger:hover { background: #7a1e2b; color: #fff; }
+.input {
+  background: var(--input-bg); border: 1px solid var(--border-strong); color: var(--text);
+  @apply min-h-[40px] w-full rounded-lg px-3 py-2 text-sm outline-none transition-shadow focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300/60 disabled:opacity-60;
+}
+.input::placeholder { color: var(--faint); }
+.label { color: var(--muted); @apply block text-sm font-semibold mb-1; }
+.badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap; }
+.link { color: var(--link); text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent); @apply font-medium underline underline-offset-2; }
+.link:hover { color: var(--link-hover); }
+.navlink { @apply text-indigo-100/90 hover:text-white font-medium whitespace-nowrap; }
+.stat { @apply card text-center transition-shadow hover:shadow-md; }
+
+/* Headings / text helpers for interior pages */
+.h-page { color: var(--heading); @apply text-2xl font-bold tracking-tight; }
+.h-card { color: var(--heading); @apply font-semibold; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.crumb { color: var(--faint); @apply text-xs font-medium; }
+.crumb a { color: var(--link); }
+.crumb a:hover { color: var(--link-hover); text-decoration: underline; }
+
+/* Tables */
+.tbl { @apply w-full text-sm; border-collapse: collapse; }
+.tbl thead th { color: var(--faint); border-bottom: 1px solid var(--border-strong); @apply py-2 pr-2 text-left font-semibold whitespace-nowrap; }
+.tbl tbody td { border-bottom: 1px solid var(--row-border); @apply py-2 pr-2 align-top; }
+.tbl tbody tr { transition: background-color .12s ease; }
+.tbl tbody tr:hover { background: var(--row-hover); }
+.rowline { border-bottom: 1px solid var(--row-border); }
+.rowline:last-child { border-bottom: 0; }
+
+/* Inline feedback boxes */
+.alert-success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); @apply rounded-lg px-3 py-2 text-sm; }
+.alert-error   { background: var(--error-bg);   border: 1px solid var(--error-border);   color: var(--error-text);   @apply rounded-lg px-3 py-2 text-sm; }
+.alert-warn    { background: var(--warn-bg);    border: 1px solid var(--warn-border);    color: var(--warn-text);    @apply rounded-lg px-3 py-2 text-sm; }
+.alert-info    { background: var(--info-bg);    border: 1px solid var(--info-border);    color: var(--info-text);    @apply rounded-lg px-3 py-2 text-sm; }
+
+/* Analytics chart axis labels follow the theme */
+.chart text { fill: var(--faint); }
+
+/* ---- Dark-mode rescue for hard-coded light utilities --------------------
+   Pages outside the shell rework (notices, verify, documents) still use
+   light-only Tailwind colours; remap the common ones under .dark so they
+   stay readable. Specificity (.dark .x) beats the single-class utility. */
+.dark .text-navy-900, .dark .text-navy-800 { color: var(--heading); }
+.dark .text-slate-900, .dark .text-slate-800 { color: var(--text); }
+.dark .text-slate-700, .dark .text-slate-600 { color: var(--muted); }
+.dark .text-slate-500, .dark .text-slate-400 { color: var(--faint); }
+.dark .text-indigo-900, .dark .text-indigo-800 { color: #c7d0fb; }
+.dark .text-green-900, .dark .text-green-800 { color: #a7f3c5; }
+.dark .text-red-900, .dark .text-red-800 { color: #fda4af; }
+.dark .text-amber-900, .dark .text-amber-800 { color: #fcd34d; }
+.dark .text-sky-900, .dark .text-sky-800 { color: #7dd3fc; }
+.dark .bg-white { background-color: var(--surface); }
+.dark .bg-brand-50, .dark .bg-indigo-50, .dark .bg-indigo-100 { background-color: var(--info-bg); }
+.dark .bg-green-50, .dark .bg-green-100 { background-color: var(--success-bg); }
+.dark .bg-red-50, .dark .bg-red-100 { background-color: var(--error-bg); }
+.dark .bg-amber-50, .dark .bg-amber-100 { background-color: var(--warn-bg); }
+.dark .bg-sky-100 { background-color: #0c2a3d; }
+.dark .bg-slate-100 { background-color: var(--surface-2); }
+.dark .border-indigo-100, .dark .border-slate-100, .dark .border-slate-200 { border-color: var(--border); }
+.dark .border-slate-300 { border-color: var(--border-strong); }
+.dark .border-green-200, .dark .border-green-300 { border-color: var(--success-border); }
+.dark .border-red-200, .dark .border-red-300 { border-color: var(--error-border); }
+.dark .border-navy-800 { border-color: var(--border-strong); }
+.dark table .border-b, .dark tr.border-b, .dark li.border-b { border-color: var(--row-border); }
+
+/* Interior page headings follow the theme even without a colour class */
+main h1, main h2, main h3 { color: var(--heading); }
+
+/* ---- V4 frontend excellence pass -----------------------------------------
+   Elegant official-portal polish: depth, typography, motion, focus.
+   Overrides only — v3 tokens/components above remain the base. */
+:root {
+  --shadow-sm: 0 1px 2px rgba(11,16,53,.06), 0 1px 3px rgba(11,16,53,.08);
+  --shadow-md: 0 4px 14px rgba(11,16,53,.10), 0 2px 4px rgba(11,16,53,.06);
+  --shadow-lg: 0 12px 32px rgba(11,16,53,.16), 0 4px 10px rgba(11,16,53,.08);
+  --accent-grad: linear-gradient(90deg, #7a1e2b 0%, #2e3a9e 55%, #3b4cc0 100%);
+}
+.dark {
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.35);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.45);
+  --shadow-lg: 0 14px 36px rgba(0,0,0,.55);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: #2e3a9e; color: #fff; }
+:focus-visible { outline: 2px solid #3b4cc0; outline-offset: 2px; border-radius: 4px; }
+
+/* Page entrance + smooth theme switch (disabled for reduced motion) */
+@keyframes campusos-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main > * { animation: campusos-rise .35s ease both; }
+main > *:nth-child(2) { animation-delay: .04s; }
+main > *:nth-child(3) { animation-delay: .08s; }
+body, .card, .stat, header, aside, .input, .btn-secondary, .tbl tbody tr {
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease;
+}
+
+/* Cards & stats: depth, accent edge, tabular figures */
+.card { box-shadow: var(--shadow-sm); border-radius: 1rem; }
+.card:hover { box-shadow: var(--shadow-md); }
+.stat { position: relative; overflow: hidden; text-align: left; }
+.stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--accent-grad); }
+.stat .h-page { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.tbl, .badge { font-variant-numeric: tabular-nums; }
+
+/* Headings & labels */
+.h-page { letter-spacing: -.015em; }
+.h-card { letter-spacing: -.005em; }
+.label { font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
+.crumb { letter-spacing: .02em; }
+
+/* Buttons: gradient primary, lift on hover, press feedback */
+.btn { background-image: linear-gradient(135deg, #3b4cc0, #232e7d); box-shadow: var(--shadow-sm); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+.btn:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn-secondary, .btn-danger { transition: transform .15s ease, background-color .15s ease, border-color .15s ease; }
+.btn-secondary:hover:not(:disabled), .btn-danger:hover:not(:disabled) { transform: translateY(-1px); }
+
+/* Inputs */
+.input { border-radius: .65rem; }
+.input:focus { box-shadow: 0 0 0 3px rgba(59,76,192,.22); }
+
+/* Tables: sticky header, uppercase micro-labels */
+.tbl thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--surface);
+  font-size: .72rem; letter-spacing: .06em; text-transform: uppercase;
+}
+.tbl tbody td { padding-top: .65rem; padding-bottom: .65rem; }
+
+/* Status pills */
+.badge { letter-spacing: .02em; box-shadow: inset 0 0 0 1px rgba(11,16,53,.08); }
+
+/* Skeleton shimmer for loading states */
+@keyframes campusos-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skeleton {
+  border-radius: .75rem; min-height: 1rem;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%; animation: campusos-shimmer 1.4s infinite linear;
+}
+
+/* Slim elegant scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+
+/* No horizontal overflow on small screens */
+html, body { overflow-x: clip; }
+img { max-width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ---- V5: official white certificate paper -------------------------------
+   The certificate is a scanned-paper document: ALWAYS white with dark
+   navy/black text, whatever the portal theme. This guard beats the
+   .dark utility remaps above (.dark .bg-white etc.) and resets the
+   theme tokens inside the paper, so headings/name stay fully readable
+   in dark theme and on the public verify result. */
+.certificate-paper,
+.dark .certificate-paper,
+[data-certificate-paper="white"],
+.dark [data-certificate-paper="white"] {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  color-scheme: light;
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f4f6fd;
+  --text: #0f172a; --heading: #0b1035; --muted: #475569; --faint: #64748b;
+  --border: #e0e4f5; --border-strong: #cbd5e1; --input-bg: #ffffff;
+  --link: #2e3a9e; --link-hover: #11164a;
+}
+.dark [data-certificate-paper="white"] h1,
+.dark [data-certificate-paper="white"] h2,
+.dark [data-certificate-paper="white"] h3 { color: #0b1035; }
+
+/* ---- V5: responsive / interactive audit ---------------------------------
+   Breakpoints in use: 420/480px (header label collapse), sm 640px,
+   lg 1024px (sidebar <-> mobile drawer). No horizontal overflow at
+   360px; wide tables scroll inside .table-scroll wrappers. */
+img, svg, video { max-width: 100%; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.table-scroll .tbl { min-width: 560px; }
+@media (max-width: 420px) {
+  .card { padding: .9rem; }
+  .h-page { font-size: 1.35rem; }
+}
+a, button { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), a[href] { cursor: pointer; }
+
+/* Print: certificate stays clean white paper */
+@media print {
+  @page { margin: 12mm; }
+  aside, header, footer, nav, .btn, .btn-secondary { display: none !important; }
+  html, body { background: #fff !important; }
+  main { padding: 0 !important; max-width: 100% !important; }
+  .card { box-shadow: none !important; }
+  [data-certificate-paper="white"] {
+    background: #ffffff !important; color: #0f172a !important;
+    box-shadow: none !important; max-width: 100% !important;
+    break-inside: avoid; page-break-inside: avoid;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  /* The SAMPLE, NOT VALID watermark must print, not be dropped. */
+  .certificate-watermark, .certificate-watermark span {
+    display: flex !important; visibility: visible !important;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  /* Watermark fits inside the printed page, never clipped at the edge. */
+  .certificate-watermark { overflow: hidden !important; }
+  .certificate-watermark span {
+    font-size: clamp(22px, 7vw, 58px) !important;
+    max-width: 100% !important;
+  }
+}

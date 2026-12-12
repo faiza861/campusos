@@ -1,0 +1,25 @@
+.env
+.env*
+!.env.example
+!.env.production.example
+node_modules
+.next
+out
+dev.db
+dev.db-journal
+*.log
+.DS_Store
+prisma/.demo-tamper-backup.json
+
+# Binary images are stored as base64 text in assets-base64/ and restored
+# by scripts/restore-assets.mjs (predev/prebuild).
+app/icon.png
+app/apple-icon.png
+app/favicon.ico
+public/comsats-logo.png
+public/sahiwal-campus.png
+public/icon-192.png
+public/icon-512.png
+public/icon-32.png
+tsconfig.tsbuildinfo
+CAMPUSOS_Documentation.pdf

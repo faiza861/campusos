@@ -1,0 +1,43 @@
+{
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "next": "^14.2.35",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "description": "CAMPUSOS \u2014 AI-Powered Smart Campus & Paperless University Management System (DATUM Society GenAI Mastermind, CUI Sahiwal, Problem Set 04)",
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.39",
+    "prisma": "^5.22.0",
+    "tailwindcss": "^3.4.10",
+    "tsx": "^4.16.5",
+    "typescript": "^5.5.4"
+  },
+  "name": "campusos",
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "private": true,
+  "scripts": {
+    "prebuild": "node scripts/restore-assets.mjs",
+    "build": "prisma generate && next build",
+    "predev": "node scripts/restore-assets.mjs",
+    "dev": "next dev",
+    "lint": "next lint",
+    "seed": "tsx prisma/seed.ts",
+    "start": "next start",
+    "test": "node scripts/test.mjs",
+    "build:prod": "prisma generate --schema prisma/schema.production.prisma && next build",
+    "db:push:prod": "node scripts/prod.mjs push",
+    "seed:prod": "node scripts/prod.mjs seed",
+    "demo:tamper": "node scripts/demo-certificate.mjs tamper",
+    "demo:restore": "node scripts/demo-certificate.mjs restore"
+  },
+  "version": "1.0.0"
+}

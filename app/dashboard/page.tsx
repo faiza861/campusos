@@ -1,0 +1,253 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { getSessionUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { forecastNext } from "@/lib/forecast";
+import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader } from "../ui";
+import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance";
+
+function AppRow({ a, showApplicant }: { a: any; showApplicant?: boolean }) {
+  return (
+    <li className="flex items-center justify-between gap-3 rowline py-2 last:border-0">
+      <span className="min-w-0">
+        <Link className="link" href={`/applications/${a.id}`}>
+          {TYPE_LABEL[a.type] || a.type} application #{a.id}
+        </Link>
+        {showApplicant && <span className="block truncate text-xs faint">{a.applicant.name} · {a.applicant.studentId || a.applicant.email}</span>}
+        {a.deadline && <span className="block text-xs faint">Decision deadline: {new Date(a.deadline).toLocaleDateString()}</span>}
+      </span>
+      <StatusBadge status={a.status} />
+    </li>
+  );
+}
+
+function NoticesCard({ notices }: { notices: any[] }) {
+  return (
+    <div className="card">
+      <h2 className="mb-3 h-card">Latest notices</h2>
+      {notices.length === 0 ? <p className="text-sm faint">No notices yet.</p> : (
+        <ul className="space-y-3 text-sm">
+          {notices.map((n) => (
+            <li key={n.id}>
+              <span className="font-medium">{n.title}</span>
+              <p className="muted">{n.aiSummary || n.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className="link mt-3 inline-block text-sm" href="/notices">All notices →</Link>
+    </div>
+  );
+}
+
+export default async function Dashboard() {
+  const user = await getSessionUser();
+  if (!user) redirect("/");
+  const notices = await prisma.notice.findMany({ orderBy: { createdAt: "desc" }, take: 3 });
+  const heading = (
+    <PageHeader
+      title={`Welcome, ${user.name}`}
+      crumb={["Dashboard"]}
+      intro={`${ROLE_LABEL[user.role]} · ${user.department}${user.studentId ? ` · ${user.studentId}` : ""}`}
+    />
+  );
+
+  if (user.role === "STUDENT") {
+    const mine = await prisma.application.findMany({ where: { applicantId: user.id }, include: { applicant: true }, orderBy: { createdAt: "desc" }, take: 8 });
+    const pending = mine.filter((a) => ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status)).length;
+    const approved = mine.filter((a) => a.status === "APPROVED").length;
+    const nextDeadline = mine.filter((a) => a.deadline && a.status !== "APPROVED" && a.status !== "REJECTED").sort((x, y) => +new Date(x.deadline!) - +new Date(y.deadline!))[0];
+    const att = await prisma.attendanceRecord.findMany({ where: { userId: user.id } });
+    const attPct = att.length ? Math.round((att.reduce((s, a) => s + a.attended / a.total, 0) / att.length) * 100) : null;
+    const fee = await prisma.feeRecord.findFirst({ where: { userId: user.id }, orderBy: { id: "desc" } });
+    return (
+      <div className="space-y-5">
+        {heading}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="stat"><p className="h-page">{mine.length}</p><p className="text-xs faint">My requests</p></div>
+          <div className="stat"><p className="h-page">{pending}</p><p className="text-xs faint">Awaiting a decision</p></div>
+          <div className="stat"><p className="h-page">{approved}</p><p className="text-xs faint">Approved</p></div>
+          <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-xs faint">My attendance</p></div>
+        </div>
+        {attPct !== null && attPct < 80 && (
+          <div className="alert-error" role="alert"><b>Attendance warning:</b> your attendance is {attPct}%, below the 80% required to earn credit and sit the final exam. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
+        )}
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="card">
+            <h2 className="mb-2 h-card">My requests</h2>
+            {mine.length === 0 ? <p className="text-sm faint">You have not submitted any requests yet.</p> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link className="btn" href="/applications">New request</Link>
+              <Link className="btn-secondary" href="/assistant">Ask the AI assistant</Link>
+              <Link className="btn-secondary" href="/timetable">View timetable</Link>
+            </div>
+            {nextDeadline?.deadline && <p className="mt-3 text-xs faint">Next decision deadline: {new Date(nextDeadline.deadline).toLocaleDateString()} ({TYPE_LABEL[nextDeadline.type] || nextDeadline.type} application #{nextDeadline.id}).</p>}
+          </div>
+          <div className="space-y-5">
+            {fee && (
+              <div className="card">
+                <h2 className="mb-2 h-card">Fee status — {fee.semester}</h2>
+                <p className="text-sm">Paid PKR {fee.amountPaid.toLocaleString()} of PKR {fee.amountDue.toLocaleString()} · Status: <b>{fee.status}</b> · Due {fee.dueDate}</p>
+              </div>
+            )}
+            <NoticesCard notices={notices} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (user.role === "FACULTY") {
+    const queue = await prisma.application.findMany({ where: { status: "SUBMITTED", applicant: { department: user.department } }, include: { applicant: true }, orderBy: { createdAt: "asc" }, take: 10 });
+    const decided = await prisma.approvalStep.findMany({ where: { approverId: user.id }, include: { application: { include: { applicant: true } } }, orderBy: { createdAt: "desc" }, take: 5 });
+    const myBookings = await prisma.booking.findMany({ where: { userId: user.id, status: "CONFIRMED" }, orderBy: { date: "asc" }, take: 6 });
+    const att = await prisma.attendanceRecord.findMany({ include: { user: true } });
+    const perUser: Record<number, { name: string; studentId: string | null; attended: number; total: number }> = {};
+    for (const r of att) { const p = perUser[r.userId] ?? { name: r.user.name, studentId: r.user.studentId, attended: 0, total: 0 }; p.attended += r.attended; p.total += r.total; perUser[r.userId] = p; }
+    const atRisk = Object.values(perUser).map((p) => ({ ...p, pct: Math.round((p.attended / p.total) * 100) })).filter((p) => p.pct < 80);
+    return (
+      <div className="space-y-5">
+        {heading}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="stat"><p className="h-page">{queue.length}</p><p className="text-xs faint">Awaiting your review</p></div>
+          <div className="stat"><p className="h-page">{atRisk.length}</p><p className="text-xs faint">Students at risk (&lt;80%)</p></div>
+          <div className="stat"><p className="h-page">{myBookings.length}</p><p className="text-xs faint">My room / lab bookings</p></div>
+          <div className="stat"><p className="h-page">{decided.length}</p><p className="text-xs faint">Recent decisions by you</p></div>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="card">
+            <h2 className="mb-2 h-card">Review queue — step 1 of 2</h2>
+            <p className="mb-2 text-xs faint">You review new student applications first (Batch Advisor / Department Faculty, step 1). Approved applications then go to the Department Admin / Registrar for the final decision.</p>
+            {queue.length === 0 ? <p className="text-sm faint">Nothing is waiting for your review.</p> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link className="btn" href="/applications">Open review queue</Link>
+              <Link className="btn-secondary" href="/timetable">Book a room / lab</Link>
+            </div>
+            {decided.length > 0 && (
+              <>
+                <h3 className="mb-1 mt-5 text-sm h-card">Recently decided by you</h3>
+                <ul className="text-sm muted">{decided.map((s) => <li key={s.id}>{TYPE_LABEL[s.application.type] || s.application.type} #{s.applicationId} ({s.application.applicant.name}) — {s.decision}</li>)}</ul>
+              </>
+            )}
+          </div>
+          <div className="space-y-5">
+            <div className="card">
+              <h2 className="mb-2 h-card">Students needing support</h2>
+              {atRisk.length === 0 ? <p className="text-sm faint">No students are below 80% attendance (the credit threshold).</p> : (
+                <ul className="space-y-1 text-sm">{atRisk.map((p) => <li key={p.name}><b>{p.name}</b> ({p.studentId || "—"}) — {p.pct}% attendance</li>)}</ul>
+              )}
+            </div>
+            <div className="card">
+              <h2 className="mb-2 h-card">My bookings</h2>
+              {myBookings.length === 0 ? <p className="text-sm faint">You have no upcoming bookings.</p> : (
+                <ul className="space-y-1 text-sm">{myBookings.map((b) => <li key={b.id}><b>{b.resource}</b> · {b.date} {b.startTime}–{b.endTime}{b.purpose ? ` · ${b.purpose}` : ""}</li>)}</ul>
+              )}
+            </div>
+            <NoticesCard notices={notices} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const officerOffice = officeForRole(user.role);
+  if (officerOffice) {
+    const label = OFFICE_LABEL[officerOffice];
+    const queue = await prisma.application.findMany({
+      where: {
+        type: "CLEARANCE_CERTIFICATE",
+        status: CLEARANCE_PENDING,
+        clearanceSteps: { some: { office: officerOffice, status: "PENDING" } },
+      },
+      include: { applicant: true },
+      orderBy: { createdAt: "asc" },
+      take: 10,
+    });
+    const returned = await prisma.clearanceStep.count({
+      where: { office: officerOffice, status: "RETURNED", application: { status: CLEARANCE_PENDING } },
+    });
+    const approvedByMe = await prisma.clearanceStep.count({
+      where: { office: officerOffice, status: "APPROVED", officerId: user.id },
+    });
+    return (
+      <div className="space-y-5">
+        {heading}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="stat"><p className="h-page">{queue.length}</p><p className="text-xs faint">Waiting for your {label} decision</p></div>
+          <div className="stat"><p className="h-page">{returned}</p><p className="text-xs faint">Returned — waiting for students</p></div>
+          <div className="stat"><p className="h-page">{approvedByMe}</p><p className="text-xs faint">{label} parts approved by you</p></div>
+          <div className="stat"><p className="h-page">3</p><p className="text-xs faint">Offices decide in parallel</p></div>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="card">
+            <h2 className="mb-2 h-card">{label} clearance queue</h2>
+            <p className="mb-2 text-xs faint">You approve or return only the {label} part, from {label.toLowerCase()} records. The certificate is issued only after Library, Hostel and Accounts all approve and the Registrar gives final approval.{officerOffice === "ACCOUNTS" ? " You can also record fee payments in your queue, which unblocks an unpaid student's Accounts part." : ""}</p>
+            {queue.length === 0 ? <p className="text-sm faint">Nothing is waiting for your {label} decision.</p> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link className="btn" href="/clearance">Open {label} clearance queue</Link>
+              <Link className="btn-secondary" href="/notices">Notices</Link>
+            </div>
+          </div>
+          <NoticesCard notices={notices} />
+        </div>
+      </div>
+    );
+  }
+
+  // ADMIN (Registrar)
+  const finalQueue = await prisma.application.findMany({ where: { status: { in: ["FACULTY_APPROVED", "CLEARANCE_OFFICES_APPROVED"] } }, include: { applicant: true }, orderBy: { createdAt: "asc" }, take: 10 });
+  const counts = {
+    submitted: await prisma.application.count({ where: { status: "SUBMITTED" } }),
+    facultyApproved: await prisma.application.count({ where: { status: { in: ["FACULTY_APPROVED", "CLEARANCE_OFFICES_APPROVED"] } } }),
+    clearancePending: await prisma.application.count({ where: { status: "CLEARANCE_PENDING" } }),
+    approved: await prisma.application.count({ where: { status: "APPROVED" } }),
+    total: await prisma.application.count(),
+  };
+  const history = await prisma.weeklyWorkload.findMany({ orderBy: { weekIndex: "asc" } });
+  const fc = forecastNext(history.map((h) => h.applications), 4);
+  const recentAudit = await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 });
+  const allBookings = await prisma.booking.count({ where: { status: "CONFIRMED" } });
+  return (
+    <div className="space-y-5">
+      {heading}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="stat"><p className="h-page">{counts.facultyApproved}</p><p className="text-xs faint">Awaiting your final approval</p></div>
+        <div className="stat"><p className="h-page">{counts.submitted}</p><p className="text-xs faint">Awaiting Batch Advisor / Department Faculty review</p></div>
+        <div className="stat"><p className="h-page">{counts.approved} / {counts.total}</p><p className="text-xs faint">Approved of all requests</p></div>
+        <div className="stat"><p className="h-page">{allBookings}</p><p className="text-xs faint">Confirmed bookings</p></div>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="card">
+          <h2 className="mb-2 h-card">Final-approval queue — step 2 of 2</h2>
+          <p className="mb-2 text-xs faint">The Batch Advisor / Department Faculty has already reviewed these. Your Department Admin / Registrar approval is the final decision; approving automatically generates the verifiable digital document for the request.</p>
+          {finalQueue.length === 0 ? <p className="text-sm faint">Nothing is waiting for final approval.</p> : <ul>{finalQueue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link className="btn" href="/applications">All applications</Link>
+            <Link className="btn-secondary" href="/analytics">Analytics &amp; forecast</Link>
+            <Link className="btn-secondary" href="/notices">Publish a notice</Link>
+          </div>
+        </div>
+        <div className="space-y-5">
+          <div className="card">
+            <h2 className="mb-2 h-card">Workload outlook</h2>
+            <p className="text-sm">Forecast applications for the next 4 weeks: <b>{fc.forecast.join(", ")}</b> per week (trend {fc.slope >= 0 ? "rising" : "falling"}, {Math.abs(fc.slope).toFixed(1)} per week).</p>
+            <p className="mt-2 text-sm muted">Pending now: {counts.submitted + counts.facultyApproved + counts.clearancePending} requests ({counts.submitted} with Batch Advisor / Department Faculty, {counts.clearancePending} with Library/Hostel/Accounts officers, {counts.facultyApproved} with Department Admin / Registrar).</p>
+            <Link className="link mt-2 inline-block text-sm" href="/analytics">Full analytics and bottleneck report →</Link>
+          </div>
+          <div className="card">
+            <h2 className="mb-2 h-card">Recent activity</h2>
+            {recentAudit.length === 0 ? <p className="text-sm faint">No activity recorded yet.</p> : (
+              <ul className="space-y-1 text-sm muted">{recentAudit.map((l) => <li key={l.id}>{l.actorName} — {l.action} {l.entity}{l.entityId ? ` #${l.entityId}` : ""} <span className="text-xs faint">({new Date(l.createdAt).toLocaleString()})</span></li>)}</ul>
+            )}
+            <Link className="link mt-2 inline-block text-sm" href="/audit">Full audit log →</Link>
+          </div>
+          <NoticesCard notices={notices} />
+        </div>
+      </div>
+    </div>
+  );
+}
