@@ -101,6 +101,7 @@ export const ROLE_LABEL: Record<string, string> = {
   LIBRARY_OFFICER: "Library Officer",
   HOSTEL_OFFICER: "Hostel Officer",
   ACCOUNTS_OFFICER: "Accounts Officer",
+  COUNSELLOR: "Counsellor",
 };
 
 /** Small inline spinner for busy buttons; the button label announces state. */

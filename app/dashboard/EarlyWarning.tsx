@@ -2,7 +2,6 @@ import Link from "next/link";
 // @ts-ignore - plain JS module with unit tests
 import { EARLY_WARNING_RULES, LEVEL_LABEL } from "@/lib/early-warning.mjs";
 import type { AssessedStudent } from "@/lib/early-warning-server";
-import SupportActionForm from "./SupportActionForm";
 
 // Stage 4 early-warning UI. Plain language, text labels on every bar
 // (never colour alone), "needs support" wording throughout.
@@ -193,6 +192,7 @@ export function StudentWhatToDo({
           </ul>
         </>
       )}
+      <p className="mt-3 text-sm">You are warmly invited to use your support case: <Link className="link link-action" href="/support">Your Support — plan, dates and contact person</Link></p>
       <RulesBox />
     </section>
   );
@@ -223,9 +223,9 @@ export function FacultyEarlyWarning({
               <p>
                 <b>{s.name}</b> ({s.studentId || "—"}) <LevelBadge level={s.level} />
                 {s.supportActionCount > 0 ? (
-                  <span className="faint"> · {s.supportActionCount} support action{s.supportActionCount === 1 ? "" : "s"} recorded</span>
+                  <span className="faint"> · support history recorded — see case queue</span>
                 ) : (
-                  <span className="faint"> · no support action yet</span>
+                  <span className="faint"> · see support case queue</span>
                 )}
               </p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5">
@@ -261,9 +261,7 @@ export function FacultyEarlyWarning({
         ))}
       </ul>
 
-      <SupportActionForm
-        students={flagged.map((s) => ({ userId: s.userId, name: s.name, studentId: s.studentId, levelLabel: s.levelLabel }))}
-      />
+      <p className="mt-4 text-sm">Support is now handled as cases with an assigned owner, a plan and follow-ups. <Link className="link link-action" href="/support">Open the student support case queue</Link></p>
       <RulesBox />
     </section>
   );

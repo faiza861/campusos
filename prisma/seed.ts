@@ -18,7 +18,7 @@ async function main() {
   await prisma.weeklyWorkload.deleteMany(); await prisma.aiCallLog.deleteMany(); await prisma.auditLog.deleteMany();
   await prisma.document.deleteMany(); await prisma.clearanceStep.deleteMany(); await prisma.approvalStep.deleteMany(); await prisma.application.deleteMany();
   await prisma.libraryRecord.deleteMany(); await prisma.hostelRecord.deleteMany();
-  await prisma.supportAction.deleteMany(); await prisma.marksRecord.deleteMany();
+  await prisma.supportReply.deleteMany(); await prisma.supportContact.deleteMany(); await prisma.supportAction.deleteMany(); await prisma.supportCase.deleteMany(); await prisma.marksRecord.deleteMany();
   await prisma.booking.deleteMany(); await prisma.feeRecord.deleteMany(); await prisma.attendanceRecord.deleteMany();
   await prisma.timetableEntry.deleteMany(); await prisma.notice.deleteMany(); await prisma.kbArticle.deleteMany(); await prisma.user.deleteMany();
 
@@ -40,6 +40,7 @@ async function main() {
   const libraryOfficer = await prisma.user.create({ data: { name: "Ms. Amina Tariq", email: "library@campusos.demo", passwordHash: pw, role: "LIBRARY_OFFICER", department: "Library" } });
   const hostelOfficer = await prisma.user.create({ data: { name: "Mr. Imran Sheikh", email: "hostel@campusos.demo", passwordHash: pw, role: "HOSTEL_OFFICER", department: "Hostel / Student Affairs" } });
   const accountsOfficer = await prisma.user.create({ data: { name: "Ms. Nadia Aslam", email: "accounts@campusos.demo", passwordHash: pw, role: "ACCOUNTS_OFFICER", department: "Accounts Office" } });
+  const counsellor = await prisma.user.create({ data: { name: "Ms. Fatima Noor", email: "counsellor@campusos.demo", passwordHash: pw, role: "COUNSELLOR", department: "Student Support" } });
 
   const kb = [
     { title: "Attendance Policy and the 80% Rule", category: "Attendance", body: "Attendance is recorded for every class. A student must maintain at least 80% attendance in each lecture and lab component of every course to earn credit; an overall average above 80% does not excuse a lecture or lab below 80% and to be eligible to sit the Terminal examination. Attendance below 80% triggers a warning to the student and their Faculty Advisor, and the student is flagged at-risk. A short absence of a day or two needs no application: attendance simply drops. Only a long or medical break, or a request to condone short attendance, is applied for formally." },
@@ -214,9 +215,21 @@ async function main() {
     { userId: faculty.id, resource: "Lab 1", resourceType: "LAB", date: demoDate, startTime: "09:00", endTime: "11:00", purpose: "DB lab session" },
     { userId: faculty.id, resource: "Room 204", resourceType: "ROOM", date: demoDate, startTime: "11:00", endTime: "13:00", purpose: "Data Structures lecture" },
   ]});
-  // One recorded support action (Usman) so admin can also see at-risk
-  // students with no support action yet (Ayesha, Maryam).
-  await prisma.supportAction.create({ data: { studentId: s2.id, recordedById: faculty.id, kind: "MEETING", note: "Met after the CS-201 lecture; agreed a catch-up plan for missed labs and weekly check-ins.", actionDate: ago(1, 4) } });
+  // Stage 5 support cases (sample). Ayesha: New, no owner, opened 4
+  // days ago (no-owner + no-contact flags). Usman: Follow-up with
+  // overdue date; Stage 4 action migrated into case history. Maryam:
+  // Contacted, owned by counsellor, private note owner-only. Ali:
+  // closed example with outcome + opened/closed snapshots.
+  const snap = (courses: any[]) => JSON.stringify({ level: "at-risk", courses });
+  const caseAyesha = await prisma.supportCase.create({ data: { studentId: student.id, department: "Computer Science", status: "NEW", reasons: "CS-203 Database Systems lab attendance 75% (9/12) is below 80% — needs support; attend the next 3 labs in a row to reach 80%.", openedSnapshot: snap([{ courseCode: "CS-203", attendanceOverall: 90, lab: 75, marksSoFar: 28 }]), openKey: String(student.id), createdAt: ago(4), updatedAt: ago(4) } });
+  const caseUsman = await prisma.supportCase.create({ data: { studentId: s2.id, department: "Computer Science", status: "FOLLOW_UP", ownerId: faculty.id, reasons: "CS-201 Data Structures lecture attendance 60% (18/30) is below 80% — needs support.\nCS-203 Database Systems marks 19/50 are below 50% of marks available so far — needs support.", openedSnapshot: snap([{ courseCode: "CS-201", attendanceOverall: 60, lab: 58.3, marksSoFar: 21 }, { courseCode: "CS-203", attendanceOverall: 63.3, lab: 50, marksSoFar: 19 }]), plan: "Catch-up plan for missed labs and weekly check-ins.", nextFollowUp: ago(1), openKey: String(s2.id), createdAt: ago(6), updatedAt: ago(1, 4) } });
+  await prisma.supportAction.create({ data: { caseId: caseUsman.id, studentId: s2.id, recordedById: faculty.id, kind: "MEETING", note: "Met after the CS-201 lecture; agreed a catch-up plan for missed labs and weekly check-ins.", actionDate: ago(1, 4) } });
+  await prisma.supportContact.create({ data: { caseId: caseUsman.id, recordedById: faculty.id, kind: "IN_PERSON", result: "REACHED", summary: "Met after the CS-201 lecture; agreed a catch-up plan for missed labs and weekly check-ins.", plan: "Catch-up plan for missed labs and weekly check-ins.", followUpDate: ago(1), createdAt: ago(1, 4) } });
+  const caseMaryam = await prisma.supportCase.create({ data: { studentId: s6.id, department: "Software Engineering", status: "CONTACTED", ownerId: counsellor.id, reasons: "SE-301 Software Engineering marks 23/50 (46% of marks available so far: quizzes/assignments 9/20 + Mid 14/30) are below 50% — needs support.", openedSnapshot: snap([{ courseCode: "SE-301", attendanceOverall: 87.5, lab: 91.7, marksSoFar: 23 }]), nextFollowUp: inDays(3), openKey: String(s6.id), createdAt: ago(2), updatedAt: ago(0, 5) } });
+  await prisma.supportContact.create({ data: { caseId: caseMaryam.id, recordedById: counsellor.id, kind: "MESSAGE", result: "REACHED", summary: "Welcomed Maryam and offered a meeting to plan SE-301 revision together.", privateNote: "PRIVATE-COUNSELLING-NOTE: Maryam mentioned family responsibilities at home; explore flexible study times. Owner only.", followUpDate: inDays(3), createdAt: ago(0, 5) } });
+  await prisma.supportReply.create({ data: { caseId: caseMaryam.id, studentId: s6.id, kind: "REPLY", message: "Thank you, Friday afternoon suits me.", createdAt: ago(0, 3) } });
+  await prisma.supportCase.create({ data: { studentId: s5.id, department: "Computer Science", status: "CLOSED", ownerId: faculty.id, reasons: "CS-201 Data Structures lecture attendance was in the watch range when opened.", openedSnapshot: snap([{ courseCode: "CS-201", attendanceOverall: 78.6, lab: 83.3, marksSoFar: 32 }]), closedSnapshot: snap([{ courseCode: "CS-201", attendanceOverall: 82.1, lab: 83.3, marksSoFar: 35 }]), plan: "Weekly check-ins for three weeks.", outcome: "Plan completed; student attending regularly and knows where to get help.", openKey: null, createdAt: ago(30), updatedAt: ago(7), closedAt: ago(7) } });
+  void caseAyesha;
   const weeks = [18, 22, 19, 25, 31, 28, 35, 42, 38, 47, 52, 44];
   const periods = ["Regular","Regular","Regular","Regular","Admission","Admission","Registration","Registration","Regular","Exam","Exam","Exam"];
   for (let i = 0; i < 12; i++) await prisma.weeklyWorkload.create({ data: { weekLabel: `Week ${i + 1}`, weekIndex: i + 1, applications: weeks[i], period: periods[i] } });
@@ -241,6 +254,6 @@ async function main() {
   ]});
   // Referenced so the seeded officer accounts are visibly part of the demo.
   void hostelOfficer; void accountsOfficer;
-  console.log("Seed complete: users=12 (incl. Library/Hostel/Accounts officers) kb=26 (14 sample policies + 12 help) notices=6 timetable=15 attendance=18 marks=18 supportActions=1 fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
+  console.log("Seed complete: users=13 (incl. Library/Hostel/Accounts officers + counsellor) kb=26 (14 sample policies + 12 help) notices=6 timetable=15 attendance=18 marks=18 supportActions=1 supportCases=4 (3 open, 1 closed) fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

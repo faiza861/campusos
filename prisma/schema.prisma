@@ -27,6 +27,10 @@ model User {
   marks MarksRecord[]
   supportActionsReceived SupportAction[] @relation("SupportStudent")
   supportActionsRecorded SupportAction[] @relation("SupportRecorder")
+  supportCases SupportCase[] @relation("CaseStudent")
+  ownedSupportCases SupportCase[] @relation("CaseOwner")
+  supportContacts SupportContact[] @relation("ContactRecorder")
+  supportReplies SupportReply[] @relation("ReplyStudent")
   fees FeeRecord[]
   libraryRecords LibraryRecord[]
   hostelRecords HostelRecord[]
@@ -261,6 +265,8 @@ model MarksRecord {
 // (e.g. a nullable case link) rather than replace the history.
 model SupportAction {
   id Int @id @default(autoincrement())
+  caseId Int?
+  supportCase SupportCase? @relation(fields: [caseId], references: [id])
   studentId Int
   student User @relation("SupportStudent", fields: [studentId], references: [id])
   recordedById Int
@@ -268,5 +274,55 @@ model SupportAction {
   kind String
   note String
   actionDate DateTime
+  createdAt DateTime @default(now())
+}
+
+// Stage 5: student support cases. One OPEN case per student (openKey
+// unique while open, null once closed). Reasons/snapshots are the
+// exact early-warning rule output; AI does not decide risk.
+model SupportCase {
+  id Int @id @default(autoincrement())
+  studentId Int
+  student User @relation("CaseStudent", fields: [studentId], references: [id])
+  department String
+  status String @default("NEW")
+  ownerId Int?
+  owner User? @relation("CaseOwner", fields: [ownerId], references: [id])
+  reasons String @default("")
+  openedSnapshot String @default("")
+  closedSnapshot String?
+  plan String?
+  nextFollowUp DateTime?
+  outcome String?
+  openKey String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  closedAt DateTime?
+  contacts SupportContact[]
+  replies SupportReply[]
+  legacyActions SupportAction[]
+}
+model SupportContact {
+  id Int @id @default(autoincrement())
+  caseId Int
+  supportCase SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  recordedById Int
+  recordedBy User @relation("ContactRecorder", fields: [recordedById], references: [id])
+  kind String
+  result String
+  summary String @default("")
+  privateNote String?
+  plan String?
+  followUpDate DateTime?
+  createdAt DateTime @default(now())
+}
+model SupportReply {
+  id Int @id @default(autoincrement())
+  caseId Int
+  supportCase SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  studentId Int
+  student User @relation("ReplyStudent", fields: [studentId], references: [id])
+  kind String
+  message String
   createdAt DateTime @default(now())
 }

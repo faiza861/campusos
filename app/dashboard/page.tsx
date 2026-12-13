@@ -151,6 +151,17 @@ export default async function Dashboard() {
     );
   }
 
+  if (user.role === "COUNSELLOR") {
+    const myCases = await prisma.supportCase.count({ where: { ownerId: user.id, status: { not: "CLOSED" } } });
+    return (
+      <div className="space-y-5">{heading}
+        <div className="card"><h2 className="h-card">Student support cases assigned to you</h2>
+        <p className="mt-2 text-sm">You have <b>{myCases}</b> open case(s). Record each contact, the agreed plan and the next follow-up date. Private counselling notes are visible only to you.</p>
+        <p className="mt-3"><Link className="btn" href="/support">Open my support cases</Link></p></div>
+        <NoticesCard notices={notices} />
+      </div>
+    );
+  }
   if (user.role === "FACULTY") {
     const queue = await prisma.application.findMany({ where: { status: "SUBMITTED", applicant: { department: user.department } }, include: { applicant: true }, orderBy: { createdAt: "asc" }, take: 10 });
     const decided = await prisma.approvalStep.findMany({ where: { approverId: user.id }, include: { application: { include: { applicant: true } } }, orderBy: { createdAt: "desc" }, take: 5 });

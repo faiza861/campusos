@@ -149,15 +149,16 @@ export default async function Analytics() {
             <ul className="mt-2 space-y-3 text-sm">
               {a.earlyWarning.students.filter((st: any) => st.level !== "safe").map((st: any) => (
                 <li key={st.userId} className="rowline pb-2 last:border-0">
-                  <p><b>{st.name}</b> ({st.studentId || "—"}, {st.department}) — {(LEVEL_LABEL as Record<string,string>)[st.level]}{st.supportActionCount > 0 ? ` · ${st.supportActionCount} support action(s) recorded` : " · no support action yet"}</p>
+                  <p><b>{st.name}</b> ({st.studentId || "—"}, {st.department}) — {(LEVEL_LABEL as Record<string,string>)[st.level]}{st.supportActionCount > 0 ? ` · ${st.supportActionCount} support action(s) recorded` : " · see support case queue"}</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">{st.reasons.map((r: string) => <li key={r}>{r}</li>)}</ul>
                 </li>
               ))}
             </ul>
-            <h3 className="mt-4 text-sm font-semibold">At risk with no support action yet ({a.earlyWarning.atRiskNoSupport.length})</h3>
-            {a.earlyWarning.atRiskNoSupport.length === 0 ? <p className="mt-1 text-sm">Every at-risk student has a recorded support action.</p> : (
+            <p className="mt-2 text-sm"><a className="link link-action" href="/support">Open the student support case queue</a> — assign owners, check overdue follow-ups and cases with no contact in over 3 days. Private counselling notes are visible only to the case owner.</p>
+            <h3 className="mt-4 text-sm font-semibold">Support case queue — at risk, check case owner and contact ({a.earlyWarning.atRiskNoSupport.length})</h3>
+            {a.earlyWarning.atRiskNoSupport.length === 0 ? <p className="mt-1 text-sm">Every at-risk student has a support case in the queue.</p> : (
               <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
-                {a.earlyWarning.atRiskNoSupport.map((st: any) => <li key={st.userId}>{st.name} ({st.studentId || "—"}, {st.department}) — needs support; ask their department faculty to record a support action.</li>)}
+                {a.earlyWarning.atRiskNoSupport.map((st: any) => <li key={st.userId}>{st.name} ({st.studentId || "—"}, {st.department}) — needs support — assign or check their support case in the queue.</li>)}
               </ul>
             )}
           </div>

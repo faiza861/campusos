@@ -10,6 +10,7 @@ const ROLES = [
   { key: "STUDENT", label: "Student", identifier: "SP25-BCS-004", name: "Ayesha Khan · Computer Science", hint: "Registration No." },
   { key: "FACULTY", label: "Faculty", identifier: "faculty@campusos.demo", name: "Dr. Bilal Ahmed · Computer Science", hint: "Campus email" },
   { key: "OFFICER", label: "Officer", identifier: "library@campusos.demo", name: "Library Officer · clearance queue", hint: "Campus email" },
+  { key: "COUNSELLOR", label: "Counsellor", identifier: "counsellor@campusos.demo", name: "Ms. Fatima Noor · Student Support", hint: "Campus email" },
   { key: "ADMIN", label: "Admin", identifier: "admin@campusos.demo", name: "Admin Office", hint: "Campus email" },
 ] as const;
 

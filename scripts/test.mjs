@@ -821,13 +821,13 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("stage4 action cards: stuck/near-deadline/overdue-fee records linked in API", an.actionCards.stuckCount >= 1 && an.actionCards.nearDeadlineCount >= 1 && an.actionCards.overdueFeeCount === an.actionCards.overdueFees.length, JSON.stringify(an.actionCards).slice(0, 200));
   check("stage4 forecast label consistency: demand level matches period, never Regular+Exam-level", an.workload.forecast.every((f) => f.demandLevel === `${f.period}-level demand`), JSON.stringify(an.workload.forecast.map((f) => [f.period, f.demandLevel])));
   r = await fetch(BASE + "/analytics", { headers: { Cookie: admin.cookie } }); const analytics4 = stripScripts(await r.text());
-  check("stage4 analytics page: action cards, rules, dept/course chart labels, no-support list", /Stuck requests/.test(analytics4) && /Near deadlines/.test(analytics4) && /Overdue fees/.test(analytics4) && /At risk — needs support: attendance below 80%/.test(analytics4) && /by department/.test(analytics4) && /by course/.test(analytics4) && /At risk with no support action yet/.test(analytics4) && /Maryam Noor/.test(analytics4));
+  check("stage4 analytics page: action cards, rules, dept/course chart labels, case queue list", /Stuck requests/.test(analytics4) && /Near deadlines/.test(analytics4) && /Overdue fees/.test(analytics4) && /At risk — needs support: attendance below 80%/.test(analytics4) && /by department/.test(analytics4) && /by course/.test(analytics4) && /Support case queue/.test(analytics4) && /Maryam Noor/.test(analytics4));
   check("stage4 forecast collapsed in Details with simulated history + MAE/RMSE/R²", /<details>/.test(analytics4) && /Details — Workload forecast, MAE, RMSE and R² \(simulated history\)/.test(analytics4) && /simulated history/i.test(analytics4) && !/Exam-level demand/.test(analytics4));
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDash4 = stripScripts(await r.text());
   check("stage4 student card: What you should do, chart 80% line, terminal needed, contact, pending, fees", /What you should do/.test(studentDash4) && /80% line/.test(studentDash4) && /score at least 22 of 50 in the Terminal to reach 50% overall in CS-203/.test(studentDash4) && /Who to contact/.test(studentDash4) && /Batch Advisor/.test(studentDash4) && /Pending requests and fees/.test(studentDash4) && /nothing due/.test(studentDash4) && /sample marks/.test(studentDash4));
   check("stage4 student privacy: no other student in What-you-should-do data", !/Usman Ali/.test(studentDash4) && !/Maryam Noor/.test(studentDash4) && !/Zainab Tariq/.test(studentDash4));
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: faculty.cookie } }); const facultyDash4 = stripScripts(await r.text());
-  check("stage4 faculty: dept-only at-risk first, course chart, support form, no fee details, no SE students", /Students needing support — Computer Science only/.test(facultyDash4) && facultyDash4.indexOf("Ayesha Khan") < facultyDash4.indexOf("Ali Raza") && /By course \(your department\)/.test(facultyDash4) && /Record a support action/.test(facultyDash4) && !/Fatima Zahra|Maryam Noor/.test(facultyDash4) && !/42,500|85,000|fee outstanding/i.test(facultyDash4));
+  check("stage4/5 faculty: dept-only at-risk first, course chart, case queue link (button replaced), no fee details, no SE students", /Students needing support — Computer Science only/.test(facultyDash4) && facultyDash4.indexOf("Ayesha Khan") < facultyDash4.indexOf("Ali Raza") && /By course \(your department\)/.test(facultyDash4) && /Open the student support case queue/.test(facultyDash4) && !/Fatima Zahra|Maryam Noor/.test(facultyDash4) && !/42,500|85,000|fee outstanding/i.test(facultyDash4));
   check("stage4 faculty queue oldest first heading", /Requests waiting for me — oldest first/.test(facultyDash4));
   const fatimaId = JSON.parse(Buffer.from(fatima.cookie.split("=")[1].split(".")[0], "base64url").toString()).sub;
   r = await fetch(BASE + "/api/support-actions", { method: "POST", headers: H(faculty.cookie), body: JSON.stringify({ studentId: fatimaId, kind: "MEETING", note: "cross-department attempt", date: new Date().toISOString().slice(0, 10) }) });
@@ -844,6 +844,62 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
 
   r = await fetch(BASE + "/applications", { headers: { Cookie: student.cookie } }); const appsHtml = await r.text();
   check("applications/checklist course-wise: warning data reaches form + checklist", /CS-203/.test(appsHtml) && /overall average/.test(appsHtml));
+
+  // --- Stage 5: student support cases -------------------------------------
+  const { canTransition, caseFlags } = await import("../lib/support-cases.mjs");
+  check("stage5 transitions enforced in order", canTransition("NEW","ASSIGNED") && canTransition("ASSIGNED","CONTACTED") && canTransition("CONTACTED","PLAN_AGREED") && canTransition("PLAN_AGREED","FOLLOW_UP") && canTransition("FOLLOW_UP","CLOSED") && !canTransition("NEW","CLOSED") && !canTransition("NEW","CONTACTED") && !canTransition("CLOSED","ASSIGNED"));
+  check("stage5 flags: no owner / overdue / no contact 3 days", (() => { const f = caseFlags({ status:"NEW", ownerId:null, createdAt:new Date(Date.now()-4*864e5), nextFollowUp:new Date(Date.now()-864e5), contacts:[] }); return f.noOwner && f.overdueFollowUp && f.noContact3Days; })());
+  const counsellor = await login("counsellor@campusos.demo");
+  check("stage5 counsellor login (demo account)", counsellor.status === 200 && counsellor.body.role === "COUNSELLOR", JSON.stringify(counsellor.body));
+  const casesOf = async (cookie) => { const rr = await fetch(BASE + "/api/support-cases", { headers: { Cookie: cookie } }); return { status: rr.status, body: await rr.json() }; };
+  const adminCases = await casesOf(admin.cookie);
+  const ayeshaCase = adminCases.body.cases.find((c) => c.student.name === "Ayesha Khan");
+  const usmanCase = adminCases.body.cases.find((c) => c.student.name === "Usman Ali");
+  const maryamCase = adminCases.body.cases.find((c) => c.student.name === "Maryam Noor");
+  const aliCase = adminCases.body.cases.find((c) => c.student.name === "Ali Raza");
+  check("stage5 queue: at-risk cases exact reasons, one open each, closed example", adminCases.status === 200 && ayeshaCase.status === "NEW" && ayeshaCase.flags.noOwner && ayeshaCase.flags.noContact3Days && /CS-203 Database Systems lab attendance 75%/.test(ayeshaCase.reasons.join(" ")) && usmanCase.status === "FOLLOW_UP" && usmanCase.flags.overdueFollowUp && usmanCase.legacyActions.length === 1 && maryamCase.status === "CONTACTED" && aliCase.status === "CLOSED" && !!aliCase.outcome && adminCases.body.cases.filter((c) => c.student.name === "Ayesha Khan" && c.status !== "CLOSED").length === 1);
+  check("stage5 privacy: admin API never contains private counselling note", !JSON.stringify(adminCases.body).includes("PRIVATE-COUNSELLING-NOTE"));
+  const counsellorCases = await casesOf(counsellor.cookie);
+  check("stage5 privacy: counsellor sees only own cases + own private note", counsellorCases.body.cases.length === 1 && counsellorCases.body.cases[0].student.name === "Maryam Noor" && JSON.stringify(counsellorCases.body).includes("PRIVATE-COUNSELLING-NOTE"));
+  const facultyCases = await casesOf(faculty.cookie);
+  check("stage5 privacy: CS faculty sees CS queue only, no SE case, no private note", facultyCases.body.cases.every((c) => c.department === "Computer Science") && !JSON.stringify(facultyCases.body).includes("Maryam Noor") && !JSON.stringify(facultyCases.body).includes("PRIVATE-COUNSELLING-NOTE"));
+  const studentCases = await casesOf(student.cookie);
+  check("stage5 privacy: student sees only own case, no private notes, no others", studentCases.body.cases.length === 1 && studentCases.body.cases[0].student.name === "Ayesha Khan" && !JSON.stringify(studentCases.body).includes("PRIVATE-COUNSELLING-NOTE") && !JSON.stringify(studentCases.body).includes("Usman Ali"));
+  const officerCases = await casesOf(libraryOfficer.cookie);
+  check("stage5 privacy: officer sees no cases", officerCases.body.cases.length === 0);
+  const postCase = async (cookie, payload) => { const rr = await fetch(BASE + "/api/support-cases", { method: "POST", headers: H(cookie), body: JSON.stringify(payload) }); return { status: rr.status, body: await rr.json().catch(() => ({})) }; };
+  r = await postCase(faculty.cookie, { caseId: ayeshaCase.id, action: "assign", ownerId: counsellor.body ? undefined : undefined });
+  check("stage5 assign: faculty cannot assign (admin only) 403", r.status === 403, `status=${r.status}`);
+  const counsellorId = maryamCase.owner.id;
+  const facultySEId = JSON.parse(Buffer.from(facultySE.cookie.split("=")[1].split(".")[0], "base64url").toString()).sub;
+  r = await postCase(admin.cookie, { caseId: ayeshaCase.id, action: "assign", ownerId: facultySEId });
+  check("stage5 assign: teacher from other department refused 400", r.status === 400, `status=${r.status}`);
+  r = await postCase(admin.cookie, { caseId: ayeshaCase.id, action: "assign", ownerId: counsellorId });
+  check("stage5 assign: admin assigns counsellor, NEW->ASSIGNED", r.status === 200 && r.body.case.status === "ASSIGNED" && r.body.case.owner.name === "Ms. Fatima Noor", JSON.stringify(r.body).slice(0,160));
+  r = await postCase(faculty.cookie, { caseId: ayeshaCase.id, action: "contact", kind: "IN_PERSON", result: "REACHED", summary: "not owner" });
+  check("stage5 contact: non-owner refused 403", r.status === 403, `status=${r.status}`);
+  r = await postCase(counsellor.cookie, { caseId: ayeshaCase.id, action: "close", outcome: "too soon" });
+  check("stage5 close: cannot skip steps 409", r.status === 409, `status=${r.status}`);
+  r = await postCase(counsellor.cookie, { caseId: ayeshaCase.id, action: "contact", kind: "PHONE", result: "NOT_REACHED", summary: "Called (recorded only); no answer, will try again.", privateNote: "PRIVATE-AYESHA-NOTE owner only" });
+  check("stage5 contact: not-reached recorded, stays ASSIGNED, note owner-only in response", r.status === 200 && r.body.case.status === "ASSIGNED" && JSON.stringify(r.body).includes("PRIVATE-AYESHA-NOTE"));
+  const adminAfter = await casesOf(admin.cookie);
+  check("stage5 privacy: admin still cannot see new private note", !JSON.stringify(adminAfter.body).includes("PRIVATE-AYESHA-NOTE"));
+  r = await postCase(counsellor.cookie, { caseId: ayeshaCase.id, action: "contact", kind: "IN_PERSON", result: "REACHED", summary: "Met and agreed a plan together.", plan: "Attend next 3 CS-203 labs; weekly check-in.", followUpDate: new Date(Date.now() + 7*864e5).toISOString().slice(0,10) });
+  check("stage5 plan: CONTACTED/plan agreed with follow-up date", r.status === 200 && r.body.case.status === "PLAN_AGREED" && /next 3 CS-203 labs/.test(r.body.case.plan));
+  r = await postCase(student.cookie, { caseId: ayeshaCase.id, action: "confirm" });
+  check("stage5 student confirms meeting/plan", r.status === 200 && r.body.case.replies.some((x) => /confirm/i.test(x.message)));
+  r = await postCase(usman.cookie, { caseId: ayeshaCase.id, action: "reply", message: "not my case" });
+  check("stage5 privacy: other student cannot reply 403", r.status === 403, `status=${r.status}`);
+  r = await postCase(counsellor.cookie, { caseId: ayeshaCase.id, action: "follow-up", followUpDate: new Date(Date.now() + 14*864e5).toISOString().slice(0,10) });
+  check("stage5 follow-up step", r.status === 200 && r.body.case.status === "FOLLOW_UP");
+  r = await postCase(counsellor.cookie, { caseId: ayeshaCase.id, action: "close", outcome: "Plan completed; student knows where to get help." });
+  check("stage5 close: outcome + opened/closed snapshots, no causal claim fields", r.status === 200 && r.body.case.status === "CLOSED" && !!r.body.case.outcome && !!r.body.case.openedSnapshot && !!r.body.case.closedSnapshot);
+  r = await fetch(BASE + "/support", { headers: { Cookie: student.cookie } }); const supportHtml = stripScripts(await r.text());
+  check("stage5 student page: kind invitation, plan, contact, steps, supportive wording", /warmly invited/.test(supportHtml) && /Ms\. Fatima Noor/.test(supportHtml) && /Plan agreed/.test(supportHtml) && /no punishment/i.test(supportHtml) && /AI does not decide/.test(supportHtml) && !/PRIVATE-AYESHA-NOTE/.test(supportHtml) && !/Usman Ali/.test(supportHtml));
+  r = await fetch(BASE + "/support", { headers: { Cookie: admin.cookie } }); const adminSupportHtml = stripScripts(await r.text());
+  check("stage5 admin page: queues, flags, no private notes, closed snapshots no causal claim", /Student Support Cases/.test(adminSupportHtml) && /Overdue follow-ups/.test(adminSupportHtml) && /No contact in over 3 days/.test(adminSupportHtml) && !/PRIVATE-COUNSELLING-NOTE|PRIVATE-AYESHA-NOTE/.test(adminSupportHtml) && /do not claim the support caused/.test(adminSupportHtml));
+  check("stage5 wording: supportive, no will-fail/ranking/parent-message language", !/will fail|rank(ing|ed) students|message (to )?parents|punish the student/i.test(fs.readFileSync("app/support/SupportClient.tsx","utf8") + fs.readFileSync("app/support/page.tsx","utf8")));
+
   // Rate-limit burst on smart-request (limit 20/min for this user): 429 expected.
   let burst429 = false;
   for (let i = 0; i < 25 && !burst429; i++) {
