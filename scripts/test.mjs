@@ -48,6 +48,27 @@ const appSource = appSourceFiles("app").map((f) => fs.readFileSync(f, "utf8")).j
 const prototypeLine = "Student prototype for demonstration. Not an official COMSATS system.";
 check("prototype line exactly once in app/ source (login footer)", appSource.split(prototypeLine).length - 1 === 1, `count=${appSource.split(prototypeLine).length - 1}`);
 check("no Copyright COMSATS line in app/ source", !/Copyright © COMSATS/.test(appSource));
+// --- Polish: contradictory refusal prefix + insight label honesty ---------
+const { cleanGroundedAnswer } = await import("../lib/ai/clean.mjs");
+const grounded = cleanGroundedAnswer("Not in sample policies. Hazri 80% se kam ho to condonation ke liye HOD ko application dein. Source: Attendance Policy and the 80% Rule", { hasSources: true, language: "roman-urdu" });
+check("grounded answer: contradictory 'Not in sample policies' prefix stripped + Roman Urdu label", !/^not in/i.test(grounded) && grounded.startsWith("Sample policies se:") && /80%/.test(grounded), grounded.slice(0, 80));
+const genuine = cleanGroundedAnswer("This is not in the sample policies.", { hasSources: false, language: "english" });
+check("genuine refusal (no sources) is never stripped", genuine === "This is not in the sample policies.", genuine);
+const urduGrounded = cleanGroundedAnswer("یہ نمونہ پالیسیوں میں نہیں ہے۔ حاضری 80 فیصد سے کم ہو تو درخواست دیں۔", { hasSources: true, language: "urdu" });
+check("grounded Urdu answer: refusal prefix stripped", urduGrounded.startsWith("نمونہ پالیسیوں سے:"), urduGrounded.slice(0, 60));
+const alreadyOk = cleanGroundedAnswer("From sample policies: fees are due by 15 January.", { hasSources: true, language: "english" });
+check("already-correct grounded label unchanged", alreadyOk === "From sample policies: fees are due by 15 January.", alreadyOk);
+const { validateInsight } = await import("../lib/ai/insight-validate.mjs");
+const allowed = { pending: 4, avgHours: 21.3, threshold: 80, forecastPeak: 30 };
+const messy = "Here is the insight:\n```\n1. 4 applications are pending.\n2. Turnaround averaged 21.3 hours; threshold is 80%.\n3. Forecast peaks at 30 in Week of 12 Jan.\n```";
+const v1 = validateInsight(messy, allowed, ["Week of 12 Jan"]);
+check("insight: intro/fence/numbered bullets + supplied label date accepted as Gemini", v1.accepted && v1.bullets.length === 3, JSON.stringify(v1.invented));
+const v2 = validateInsight("- 4 pending.\n- Average 99 hours.\n- Peak 30.", allowed, []);
+check("insight: invented number still rejected (honest offline fallback)", !v2.accepted && v2.invented.includes(99), JSON.stringify(v2.invented));
+const v3 = validateInsight("- 4 pending.\n- Peak 30.", allowed, []);
+check("insight: fewer than 3 bullets rejected", !v3.accepted);
+check("analytics page footnote distinguishes configured-but-rejected from no key", /did not pass the number check/.test(fs.readFileSync("app/analytics/page.tsx", "utf8")) && /geminiConfigured/.test(fs.readFileSync("lib/analytics.ts", "utf8")));
+check("prompt v4 forbids refusal label on grounded answers", /campusos-assistant-v4/.test(fs.readFileSync("lib/ai/prompt.ts", "utf8")) && /NEVER write "Not in sample policies"/.test(fs.readFileSync("lib/ai/prompt.ts", "utf8")));
 // --- V7 item 9: honest docs (grep checks) -----------------------------------
 const readDoc = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
 const aiUsage = readDoc("AI_USAGE.md");

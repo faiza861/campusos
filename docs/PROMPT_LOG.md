@@ -7,7 +7,7 @@ Live app: https://campusos-xoxh.vercel.app · Repo: https://github.com/faiza861/
 This log discloses the AI tools used and the key prompts that shaped the
 project, per the competition rules. Full disclosure: see `AI_USAGE.md`.
 The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
-`lib/ai/prompt.ts` (version `campusos-assistant-v3`).
+`lib/ai/prompt.ts` (version `campusos-assistant-v4`).
 
 ## AI tools used
 - **Muse (Meta), via the Muse agent** — generated the codebase (Next.js
@@ -82,7 +82,7 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 - Retrieval first: TF-IDF-style scoring over 14 sample-policy articles,
   top-3 passages, relevance threshold — below threshold Gemini is not
   called and the assistant refuses with low confidence and no sources.
-- System prompt `campusos-assistant-v3`: answer only from supplied
+- System prompt `campusos-assistant-v4`: answer only from supplied
   context, cite source titles, personal data only from the signed-in
   user's record block, 80% attendance rule, confidence label, reply in
   the user's language (English / Roman Urdu / Urdu script), never invent

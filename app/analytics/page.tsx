@@ -93,7 +93,9 @@ export default async function Analytics() {
           Every figure in this insight is one of the computed numbers displayed on this page (also returned as{" "}
           <code>insight.numbers</code> by the analytics API).
           {insight.mode === "offline"
-            ? " No Gemini key is configured, so this narrative is generated deterministically from those exact numbers."
+            ? insight.geminiConfigured
+              ? " Gemini is configured, but its narrative did not pass the number check on this request, so this deterministic narrative from those exact numbers is shown instead — it is not presented as Gemini output."
+              : " No Gemini key is configured, so this narrative is generated deterministically from those exact numbers."
             : " Gemini wrote this narrative from the computed numbers only, and it was checked to contain no other figures."}
         </p>
       </section>

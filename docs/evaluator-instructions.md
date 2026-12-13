@@ -140,7 +140,7 @@ the English procedure terms they refer to, so they retrieve the same sample
 policies; replies are in the user's language with the source title cited
 (offline: an honest offline prefix in that language plus the matched
 sample-policy text). The top-3 passages are injected into a versioned system
-prompt (`lib/ai/prompt.ts`, `campusos-assistant-v3`) that forces source
+prompt (`lib/ai/prompt.ts`, `campusos-assistant-v4`) that forces source
 citation, a confidence label, and "not in the sample policies" when unsure.
 Gemini (`gemini-3.5-flash-lite`, fallback `gemini-flash-latest`) is called
 server-side only; it was checked live on 2026-12-12 via a secure connector

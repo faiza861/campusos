@@ -3,6 +3,8 @@ import { forecastNext } from "./forecast";
 import { callGemini } from "./ai/gemini";
 import { PROMPT_VERSION } from "./ai/prompt";
 import { sha256 } from "./auth";
+// @ts-ignore - plain .mjs validator, unit-tested directly by scripts/test.mjs
+import { validateInsight } from "./ai/insight-validate.mjs";
 
 /**
  * CAMPUSOS analytics — single source of truth.
@@ -724,6 +726,8 @@ export interface Insight {
   /** Exactly 3 bullets (the lines of `text` without their markers). */
   bullets: string[];
   mode: "gemini" | "offline";
+  /** True when a Gemini key is configured (label/footnote honesty). */
+  geminiConfigured: boolean;
   label: string;
   model: string;
   numbers: Record<string, number>;
@@ -742,6 +746,7 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
     text: offlineText,
     bullets: insightBullets(offlineText),
     mode: "offline",
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
     label: "Auto-generated insight — offline",
     model: "deterministic",
     numbers: a.insightNumbers,
@@ -757,16 +762,30 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
       `Labels you may mention: ${JSON.stringify(a.insightLabels)}`,
       `Computed numbers: ${JSON.stringify(a.insightNumbers)}`,
     ].join("\n");
-    const g = await callGemini(prompt);
-    const text = g.text.trim();
-    const invented = inventedNumbers(text, a.insightNumbers);
-    const bullets = insightBullets(text);
-    // Exactly 3 bullets, no invented numbers, and no extra prose lines.
-    const accepted =
-      text.length > 0 &&
-      invented.length === 0 &&
-      bullets.length === 3 &&
-      text.split(/\r?\n/).filter((line) => line.trim()).length === 3;
+    // Normalise then validate (lib/ai/insight-validate.mjs): intro lines,
+    // code fences and numbered bullets are tolerated, and digits inside
+    // supplied labels (e.g. the forecast peak week) are not "invented".
+    // A genuinely invented figure is still rejected -> honest offline label.
+    const labelStrings = Object.values(a.insightLabels).filter(
+      (v): v is string => typeof v === "string",
+    );
+    let g = await callGemini(prompt);
+    let verdict = validateInsight(g.text, a.insightNumbers, labelStrings);
+    if (!verdict.accepted) {
+      // One corrective retry naming the problem, then give up honestly.
+      const retryPrompt =
+        prompt +
+        "\n\nYour previous reply was rejected" +
+        (verdict.invented.length
+          ? ` because it used numbers not in the JSON: ${verdict.invented.join(", ")}.`
+          : " because it was not exactly 3 bullet lines.") +
+        " Reply with ONLY 3 lines, each starting with \"- \", using ONLY numbers from the JSON above, no dates and no other figures.";
+      g = await callGemini(retryPrompt);
+      verdict = validateInsight(g.text, a.insightNumbers, labelStrings);
+    }
+    const text = verdict.text;
+    const bullets = verdict.bullets;
+    const accepted = verdict.accepted;
     await prisma.aiCallLog.create({
       data: {
         model: accepted ? g.model : "deterministic",
@@ -777,7 +796,7 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
       },
     }).catch(() => {});
     if (!accepted) return offline;
-    return { text, bullets, mode: "gemini", label: "AI insight (Gemini) — figures computed from portal records", model: g.model, numbers: a.insightNumbers };
+    return { text, bullets, mode: "gemini", geminiConfigured: true, label: "AI insight (Gemini) — figures computed from portal records", model: g.model, numbers: a.insightNumbers };
   } catch {
     await prisma.aiCallLog.create({
       data: { model: "deterministic", promptVersion: PROMPT_VERSION, latencyMs: Date.now() - start, fallbackUsed: true, questionHash: sha256("analytics-insight") },
