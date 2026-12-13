@@ -250,7 +250,7 @@ export default function NewForm({
             <p className={attendancePct < ATTENDANCE_THRESHOLD ? "alert-error" : "alert-info"} role="status">
               Your current attendance is <b>{attendancePct}%</b>.{" "}
               {attendancePct < ATTENDANCE_THRESHOLD
-                ? `That is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the final exam — this application asks the HOD to condone the shortfall on medical grounds.`
+                ? `That is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the Terminal exam — this application asks the HOD to condone the shortfall on medical grounds.`
                 : `You are at or above the ${ATTENDANCE_THRESHOLD}% credit threshold; this application records a long medical break as authorised absence.`}
             </p>
           )}
@@ -296,7 +296,7 @@ export default function NewForm({
             seat and rolls dues over instead.
           </p>
           {area("reason", "Reason for withdrawal", "e.g. Unable to continue this semester due to a family emergency")}
-          {check("beforeMidtermDeclared", "I am applying before the midterm examinations (the last date for withdrawal).")}
+          {check("beforeMidtermDeclared", "I am applying before the Mid examinations (the last date for withdrawal).")}
           {check("wdAcknowledged", "I understand the WD transcript grade and that the fee will not be rolled over or refunded.")}
         </>
       )}

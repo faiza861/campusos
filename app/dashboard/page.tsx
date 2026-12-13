@@ -77,7 +77,7 @@ export default async function Dashboard() {
           <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-xs faint">My attendance</p></div>
         </div>
         {attPct !== null && attPct < 80 && (
-          <div className="alert-error" role="alert"><b>Attendance warning:</b> your attendance is {attPct}%, below the 80% required to earn credit and sit the final exam. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
+          <div className="alert-error" role="alert"><b>Attendance warning:</b> your attendance is {attPct}%, below the 80% required to earn credit and sit the Terminal exam. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
         )}
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">

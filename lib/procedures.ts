@@ -53,7 +53,7 @@ export const PROCEDURE_META: Record<ProcedureType, ProcedureMeta> = {
     chain: ["Batch Advisor / Department Faculty review", "Department Admin / Registrar final approval"],
     deadlineDays: 5,
     guidance: [
-      `You must maintain at least ${ATTENDANCE_THRESHOLD}% attendance in each course to earn credit and sit the final exam.`,
+      `You must maintain at least ${ATTENDANCE_THRESHOLD}% attendance in each course to earn credit and sit the Terminal exam.`,
       "A medical certificate reference (hospital / registered doctor, certificate no. and date) is required — bring the original to the department office.",
       "Condonation is discretionary: approval records the absence as authorised but does not guarantee exam eligibility.",
     ],
@@ -79,7 +79,7 @@ export const PROCEDURE_META: Record<ProcedureType, ProcedureMeta> = {
     chain: ["Batch Advisor / Department Faculty review", "Department Admin / Registrar final approval"],
     deadlineDays: 5,
     guidance: [
-      "The last date to withdraw is before the midterm examinations.",
+      "The last date to withdraw is before the Mid examinations.",
       "Warning: a “WD” (withdrawn) grade is recorded on your transcript for every course of this semester.",
       "The semester fee is NOT rolled over and is not refunded on withdrawal.",
     ],
@@ -160,7 +160,7 @@ const DETAIL_LABELS: Record<string, string> = {
   intendedReturnSemester: "Intended return semester",
   duesRolloverAcknowledged: "Dues rollover acknowledged",
   beforeCommencementDeclared: "Declared: applying before commencement",
-  beforeMidtermDeclared: "Declared: applying before midterm",
+  beforeMidtermDeclared: "Declared: applying before the Mid",
   wdAcknowledged: "WD transcript warning acknowledged",
   feeNotRolledOverAcknowledged: "Fee not rolled over acknowledged",
   amount: "Amount to spread (PKR)",
@@ -281,7 +281,7 @@ export function validateApplication(
       const err = needReason();
       if (err) return { error: err };
       if (!truthy(d.beforeMidtermDeclared))
-        return { error: "Semester withdrawal is only allowed before the midterm examinations. Please confirm you are applying before the midterm; after the midterm, contact the Department Admin / Registrar office." };
+        return { error: "Semester withdrawal is only allowed before the Mid examinations. Please confirm you are applying before the midterm; after the midterm, contact the Department Admin / Registrar office." };
       if (!truthy(d.wdAcknowledged) || !truthy(d.confirmWithdrawal))
         return {
           error:

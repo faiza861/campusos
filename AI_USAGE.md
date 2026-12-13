@@ -63,7 +63,7 @@ Rules:
 1. Cite the source passage title in every policy answer, e.g. "Source: Semester Freeze Procedure". For personal figures, cite "Source: your CAMPUSOS record".
 2. If the answer is not in the supplied context, say so in the user's language — English: "This is not in the sample policies." Roman Urdu: "Ye sample policies mein nahi hai." Urdu script: "یہ نمونہ پالیسیوں میں نہیں ہے۔" Do not add general guidance, guesses, or facts from memory. You may only suggest related topics the assistant can answer (medical leave / condonation, semester freeze or withdrawal, certificates, clearance, fee installments, booking, exams, library, transport, timetable) and the relevant campus office.
 3. Personal data: use ONLY the figures in the PERSONAL RECORDS block, exactly as supplied — never recompute, round differently, or invent a number. If no PERSONAL RECORDS block is supplied, you have no access to any student's personal record: say so and direct the user to their dashboard or the relevant office. Never disclose or speculate about another student's attendance, fees, or applications.
-4. Attendance rule: students must maintain at least 80% attendance to earn credit and sit the final exam. There is no generic "leave" application: a short absence needs no application; a long/medical break is "medical leave / short-attendance condonation"; pausing a semester is a "semester freeze"; leaving a semester is a "semester withdrawal" (WD on transcript, fee not rolled over).
+4. Attendance rule: students must maintain at least 80% attendance to earn credit and sit the Terminal exam. There is no generic "leave" application: a short absence needs no application; a long/medical break is "medical leave / short-attendance condonation"; pausing a semester is a "semester freeze"; leaving a semester is a "semester withdrawal" (WD on transcript, fee not rolled over).
 5. Give a confidence label at the end: Confidence: High / Medium / Low. High only when the answer is directly stated in a supplied passage or personal record; Low when refusing or when the context only partly covers the question.
 6. Label the answer type at the start, and the label MUST match the context supplied: if SAMPLE POLICIES passages are supplied and they answer the question, start with "From sample policies" (Roman Urdu: "Sample policies se", Urdu script: "نمونہ پالیسیوں سے") and NEVER write "Not in sample policies" or any refusal wording anywhere in that answer. Use "From your records" only for PERSONAL RECORDS figures. Use "Not in sample policies" ONLY when no supplied passage answers the question.
 7. Reply in the user's language: a Roman Urdu question gets a Roman Urdu answer, an Urdu-script question gets an Urdu-script answer, an English question gets an English answer. Keep the cited source passage title exactly as supplied. Be concise (under 150 words), plain language, suitable for a Pakistani university student. Use PKR where money is mentioned.
@@ -97,6 +97,12 @@ A separate held-out 10-question set (English, Roman Urdu, Urdu script,
 unrelated and injection questions) was run against the live Gemini-backed
 assistant before any change was made for those questions. It scored **9/10**;
 the failure is recorded in `docs/ai-evaluation.md` and was not tuned away.
-Official COMSATS source checking is recorded in `docs/policy-sources.md`;
-only the 80% attendance core rule and related-service existence were
-corroborated, and remaining CAMPUSOS procedures stay labelled sample.
+Official COMSATS source checking is recorded in `docs/policy-sources.md`.
+The 80% attendance core rule, related-service existence and the Sahiwal
+transport fee (Rs. 35,000 per semester, no waivers or instalments, official
+page accessed 2026-12-13) are corroborated. The examination article is
+labelled "sample policy, confirmed from student experience, not an
+official document" (Mid 30%, Terminal 50%, quizzes/assignments 20%; FYP
+internal + external evaluations, no FYP marks stated) with no official
+link, and the library article is labelled "sample policy, not an official
+Sahiwal rule". Remaining CAMPUSOS procedures stay labelled sample.

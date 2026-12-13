@@ -114,7 +114,7 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 The participant directed every iteration, reviewed screenshots and flows on
 her own laptop, ran the app locally, created the GitHub repository, Neon
 database and Vercel project, and entered all secrets herself in Vercel.
-Nothing was submitted untested: 238 automated tests, live deployment
+Nothing was submitted untested: 242 automated tests, live deployment
 verified end to end (login, certificate VALID, live Gemini Roman Urdu
 answer with sources).
 
@@ -131,3 +131,18 @@ documented in `docs/policy-sources.md`, request alerts added from decision
 records, 390px headless-Chromium mobile flow check passed after a badge/card
 wrap fix, video script retimed to 2:52, Next.js remained 14.2.35 (latest
 stable 14.2.x) and `npm audit` returned 403 policy_denied here.
+
+## 2026-12-13 — owner policy decisions applied
+
+Prompt intent (paraphrased): adopt the official Sahiwal transport fee
+(Rs. 35,000/semester, no waivers or instalments) only after re-opening the
+official page, citing link and access date; use Mid 30 / Terminal 50 /
+quizzes-assignments 20 confirmed from student experience, FYP assessed by
+internal and external evaluations with no invented FYP marks, labelled
+"sample policy, confirmed from student experience, not an official
+document" with no official link; keep library figures labelled "sample
+policy, not an official Sahiwal rule" without applying Islamabad rules;
+ensure the fee-instalment article excludes transport fees; purge old
+figures/wording everywhere; run all tests and give reseed steps. Outcome
+recorded in `docs/policy-sources.md`; KB articles are seeded, so production
+needs a reseed by the owner for the live assistant to use the new articles.

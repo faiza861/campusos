@@ -26,7 +26,7 @@ appear only in this README and the project docs, not in the product UI.
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 238 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 242 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
@@ -167,7 +167,7 @@ with fixed code `CMP-DEMO26`** so verification can be tested instantly (see belo
 
 ## Features
 - **Distinct role dashboards & navigation** (Student / Faculty / Admin) — each role sees a different dashboard, menu and data scope (see role matrix above); permissions are enforced server-side with 403 responses, not only hidden in the UI.
-- **Paperless workflows (Digital Administrative Workflows):** character certificate, medical leave / short-attendance condonation (80% rule), semester freeze (2nd semester onwards, before commencement, dues rolled over), semester withdrawal (before midterm, WD on transcript, fee not rolled over), fee installments/concession, clearance (Library/Hostel/Accounts officers decide in parallel from
+- **Paperless workflows (Digital Administrative Workflows):** character certificate, medical leave / short-attendance condonation (80% rule), semester freeze (2nd semester onwards, before commencement, dues rolled over), semester withdrawal (before the Mid, WD on transcript, fee not rolled over), fee installments/concession, clearance (Library/Hostel/Accounts officers decide in parallel from
 `LibraryRecord`/`HostelRecord`/`FeeRecord` — no self-declared checkboxes; an
 unpaid fee balance blocks the Accounts part and the certificate until the
 Accounts officer records the payment; returned parts are resubmitted by the

@@ -65,7 +65,7 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
       text:
         `From your records\n\nYour overall attendance is ${att.pct}% (${att.attended} of ${att.total} classes).\n${lines}\n\n` +
         (att.belowThreshold
-          ? `Warning: this is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the final exam. Attending the next ${needed} class${needed === 1 ? "" : "es"} in a row would bring your overall figure to ${ATTENDANCE_THRESHOLD}%; if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.`
+          ? `Warning: this is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the Terminal exam. Attending the next ${needed} class${needed === 1 ? "" : "es"} in a row would bring your overall figure to ${ATTENDANCE_THRESHOLD}%; if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.`
           : `You are at or above the ${ATTENDANCE_THRESHOLD}% required to earn credit — keep it there.`) +
         `\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };

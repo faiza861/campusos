@@ -28,16 +28,16 @@ export const POLICY_SOURCE_LABELS: Record<string, string> = {
   "Bonafide Certificate and Transcript Request": serviceCorroborated(
     "bona fide certificate applications and transcript services",
   ),
-  // The following remain sample because the official pages opened either
-  // did not state the CAMPUSOS rule or stated a different campus/programme
-  // rule. See docs/policy-sources.md for the differences; app rules were
-  // deliberately not changed without the owner's decision.
+  // Owner decisions applied 2026-12-13 (see docs/policy-sources.md):
+  // examination article is student-experience sample with no official
+  // link; library figures stay sample (Islamabad rules not applied to
+  // Sahiwal); transport fee follows the official Sahiwal page.
   "Examination Rules and Makeup Exams":
-    "CAMPUSOS sample policies (demonstration data); official grading weights found differ — see docs/policy-sources.md",
+    "sample policy, confirmed from student experience, not an official document",
   "Library Hours and Rules":
-    "CAMPUSOS sample policies (demonstration data); no Sahiwal hours/borrowing rule was found on the official Sahiwal library page opened, and the official Junaid Zaidi Library rules found are for Islamabad and differ — see docs/policy-sources.md",
+    "sample policy, not an official Sahiwal rule",
   "Hostel and Transport":
-    "CAMPUSOS sample policies (demonstration data); official Sahiwal transport fee found differs — see docs/policy-sources.md",
+    `Transport fee corroborated: Rs. 35,000 per semester, fee waivers and instalments not allowed — official COMSATS Sahiwal Transport page, accessed ${POLICY_SOURCE_ACCESS_DATE}: https://sahiwal.comsats.edu.pk/Website/comsats-transport; hostel fee and other CAMPUSOS details remain sample demonstration data`,
 };
 
 export function policySourceLabel(title: string, fallback: string): string {
