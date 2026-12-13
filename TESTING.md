@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**420 automated tests, all passing** (last verified 2026-12-13 against a
+**431 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 420 passed, 0 failed
+npm test               # expect: 431 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 420 checks cover
+## What the 431 checks cover
 
 Stage 5 support cases: enforced transitions, one open case per student,
 admin-only assignment (department teacher or counsellor), owner-only
@@ -97,7 +97,77 @@ competition. **Upgrading to a supported Next.js version is the first
 task after the competition.**
 
 `npm audit` still could not run in this environment: the registry audit
-endpoint returned **403 policy_denied**. No clean-audit claim is made.
+endpoint returned **403 policy_denied** (re-run 2026-12-13, same result).
+No clean-audit claim is made; the audit must be run on a machine whose
+registry allows it. `npm audit fix --force` was **not** run.
+
+### Which Next.js advisories apply to this app (checked 2026-12-13)
+
+Official sources: Next.js support policy (14.x is listed under
+"Unsupported Versions"; 15.x Maintenance LTS, 16.x Active LTS),
+November 2026 security release (patched 15.5.29 / 16.4.5), and the
+advance notice of a security release scheduled **15 Dec 2026**
+(eight high, one medium, one low in Next.js, patch on the 16.5.x line).
+That release has not happened yet (today is 13 Dec), so its CVE IDs,
+affected features and exact patched version **cannot be checked yet**;
+no 14.x patch is expected because the line is unsupported. Latest
+stable today: 16.5.1; latest patched 15.x: 15.5.29. There is no
+patched 14.x to move to.
+
+This app's exposure was checked against the code: App Router, **no
+Server Actions** (no `"use server"`), **no `next/image`** or image
+optimizer configuration (plain `<img>` + local SVG logo), **no
+middleware**, **no rewrites/redirects config**, no custom server
+(standard Vercel hosting), React 18.3.1.
+
+Advisories in the 14.2.35 range that **do apply** (at least in part):
+
+- **CVE-2026-23864 (high, RSC denial of service, App Router, no fix on
+  13.x/14.x):** applies — this is an App Router app. Mitigations today:
+  rate limiting on AI/login routes and Vercel's platform protections;
+  the real fix is upgrading to a supported Next.js.
+- **Image-optimizer advisories** (CVE-2026-96889 SVG RCE, GHSA-2xp9-vwfh-vxw4
+  AVIF RCE, CVE-2025-59471 optimizer DoS): the version range includes
+  14.2.35, but the app never calls the optimizer (no `next/image`, no
+  `images.formats`/`remotePatterns`, no user-uploaded images, no sharp),
+  so there is no known reachable path in this app. They would matter
+  immediately if `next/image` were adopted before upgrading.
+
+Advisories that **do not apply** to this app, and why:
+
+- Server Actions DoS/SSRF/disclosure (CVE-2026-94482, CVE-2026-64641,
+  CVE-2026-64649, CVE-2026-64643): the app has no Server Actions;
+  official wording limits these to apps with at least one.
+- Windows-hosted RCE (CVE-2026-75604): production hosting is
+  Vercel/Linux, not a Windows server.
+- Middleware bypass / WebSocket SSRF / rewrite SSRF and smuggling
+  (CVE-2026-44573, CVE-2026-44578, CVE-2026-64645, CVE-2026-29057):
+  no middleware, no rewrites, no self-hosted custom server. The older
+  middleware bypass CVE-2025-29927 was fixed in 14.2.25, before 14.2.35.
+- React2Shell (CVE-2025-55182): affected 15.x/16.x and 14.3 canaries;
+  stable 14.2.35 is not in range (14.2.35 was itself the Dec 2025
+  out-of-policy patch for CVE-2025-55184 / CVE-2025-67779).
+- November 2026 Cache Components / Edge advisories: scoped to
+  15.0+/16.x ranges that exclude 14.2.35.
+
+**Upgrade decision (branch attempt, 2026-12-13):** in a separate copy
+of the app, `next@16.5.1` + `react@19.2.0` installed successfully
+(`--ignore-scripts`, because this machine cannot download Prisma
+engines), but `next build` **failed type checking**: async `params`
+in dynamic pages/route handlers, synchronous `cookies()` in
+`lib/auth.ts`/`lib/lang.ts`, and synchronous `headers()` in
+`lib/qr.ts` — exactly the documented Next 15/16 breaking changes.
+Fixing those across every route and re-verifying build + all tests +
+every role is a migration, not a patch, and it was not completed in
+this round. Per the rule "merge only if everything passes", the app
+stays on **14.2.35** for the competition; nothing from the branch was
+merged.
+Upgrading to a supported Next.js (16.5.x, then the 15 Dec patch) is
+the first task after the competition. Known breaking changes for that
+upgrade: React 19, async `cookies()`/`params`/`searchParams`
+(synchronous access removed in 16 — this codebase uses synchronous
+`cookies()` and `searchParams`), caching defaults, Turbopack by
+default, `middleware` → `proxy`, `next lint` removed.
 
 - simplify-by-role: exact menus per role, role-specific assistant
   suggestions (staff never see student questions), page + API access
@@ -108,3 +178,14 @@ endpoint returned **403 policy_denied**. No clean-audit claim is made.
   visible workload forecast card with only MAE/RMSE/R² under Details,
   closed support case not reopened for the same reasons, booking
   suggestions only a true replacement kind, no teal/technical labels.
+
+- final round (2026-12-13): security headers present on every response
+  (CSP with frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy,
+  Permissions-Policy) and public verify still 200/VALID; Urdu interface
+  (login, student home, new request incl. character certificate,
+  tracking/status words, menu) renders `lang="ur" dir="rtl"` from the
+  `campusos-lang` cookie, English unchanged, certificate paper stays
+  English LTR, switch remembered per user (cookie + per-user
+  localStorage). Urdu screens also screenshot-checked at 360px in
+  headless Chromium (login, home, menu drawer, new request, progress,
+  track): no sideways scroll. Not a physical phone.

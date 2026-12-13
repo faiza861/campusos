@@ -45,7 +45,7 @@ with "What needs your action" (at most three items, one main button).
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 420 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 431 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
@@ -257,7 +257,7 @@ See `AI_USAGE.md` for the full disclosure: every AI tool used to build the app a
 See `ARCHITECTURE.md` and `architecture.svg`: Browser → Next.js App Router → API routes → Prisma → SQLite/Postgres; Gemini server-side only; KB RAG flow.
 
 ## Pakistan-context notes
-Mobile-first, low-bandwidth friendly (no heavy dependencies, no chart library, plain Tailwind, small pages). Dates, PKR amounts, Friday Jumu'ah break and local office names reflect a Pakistani public university. Works fully offline except the optional Gemini call — the KB fallback keeps the assistant usable on a weak connection.
+Mobile-first, low-bandwidth friendly (no heavy dependencies, no chart library, plain Tailwind, small pages). Dates, PKR amounts, Friday Jumu'ah break and local office names reflect a Pakistani public university. It is **not** an offline app: the server needs a connection for sign-in, records and approvals. When Gemini cannot be reached, the assistant falls back to a labelled offline sample-policy search instead of pretending to be AI.
 
 ## Assumptions
 - KB articles are realistic SAMPLE policies written for this demo, written for the fictional demo university — not copied from any official document and not official university records; a real deployment would replace them with the university's own approved policies. The weekly workload series is likewise simulated history for the forecast demo, labelled as such wherever it appears.
@@ -339,3 +339,59 @@ intentional horizontal-scroll area.
    attendance/marks when opened vs at closing with no causal claim.
    Support is offered to help students succeed — no punishment, no
    ranking, and AI does not decide who is at risk (rules only).
+
+## Deployment pathway, scalability limits and Pakistan constraints (final round, 2026-12-13)
+
+### Deployment pathway
+1. **Pilot with one department** for one semester: that department's students,
+   batch advisors and office staff use CAMPUSOS for character certificates,
+   clearance and fee installments, while the paper process stays available as
+   a fallback. Success is measured on turnaround time, office visits saved and
+   support-case follow-up, not on feature count.
+2. **Then campus-wide**, department by department, once the pilot's approval
+   chains, deadlines and training are proven.
+3. **What must change before real use:** the seeded sample records are replaced
+   by the university's real student/fee/library/hostel records (import or API
+   from the student information system); demo accounts are replaced by
+   university sign-in (single sign-on with the university account, registration
+   number for students); sample policies are replaced by the university's
+   approved policies; and the Urdu interface (login, student home, new
+   request, tracking, menu today) is rolled out to every screen with review by
+   Urdu-speaking staff. Certificates stay in English.
+
+### Scalability limits today — and how each would be solved
+- **In-memory rate limiting:** limits are counted per server instance, so
+  several instances would each allow the full limit. Solved by moving the
+  counters to a shared store (e.g. Redis / Upstash) keyed by user and IP.
+- **Free Gemini quota:** the assistant and Smart Request share a free-tier
+  quota; if it runs out, answers fall back to the labelled offline
+  sample-policy search (never presented as Gemini). Solved by a paid Gemini
+  plan sized to enrolment, plus caching of repeated policy answers.
+- **Free hosting and database:** the demo runs on free Vercel hosting and a
+  free Neon Postgres database, with their request, storage and wake-up
+  limits. Solved by paid hosting/database tiers with backups, connection
+  pooling and monitoring. Booking/approval concurrency already uses Postgres
+  transactions and advisory locks, so the design carries over.
+- **At-risk detection is rule-based** (clear attendance/marks thresholds shown
+  on screen), not an AI prediction. **The workload forecast uses simulated
+  data** (seeded weekly history, labelled "Simulated history"); a real
+  deployment would train it on real office workload.
+
+### Pakistan constraints — what the app does and does NOT do
+- **Weak internet:** pages are small, server-rendered, with no heavy libraries
+  or chart packages, and the assistant degrades to a labelled offline
+  sample-policy answer when Gemini cannot be reached. It does **NOT** work
+  offline: the server still needs a connection for sign-in, records and
+  approvals, and there is no offline queue or sync.
+- **Low-end phones:** mobile-first layout checked at 360px wide, large tap
+  targets, system fonts via next/font, no large images on interior pages. It
+  does **NOT** have a native Android/iOS app or push notifications.
+- **Load shedding:** work is saved on the server at each step, so a power cut
+  loses at most the form currently being typed; request tracking shows the
+  exact stage when power returns. It does **NOT** save half-typed forms on
+  the device or send SMS updates during an outage.
+- **Low digital literacy:** one explanation line per page, role menus with
+  only the needed screens, Smart Request in English/Roman Urdu/Urdu, and an
+  English/اردو interface switch (remembered per user) for login, student
+  home, new request, tracking and the menu, with right-to-left layout. It
+  does **NOT** yet translate every staff screen, and there is no voice input.

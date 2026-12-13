@@ -427,3 +427,28 @@ issued only after all approvals, VALID/TAMPERED/REVOKED, admin cancel with
 reason + confirmation (audit). Forecast demand/risk agreement and phone
 login first screen kept. 40-question all-roles live-Gemini run recorded in
 docs/ai-evaluation.md (38/40, then 39/40, then 40/40 after routing fixes).
+
+### 2026-12-13 — Final round: Urdu interface, security, docs, video script
+
+User: final round, no new modules, no redesign, close only these gaps;
+keep all tests passing; no more disclaimers. Done: English/اردو switch
+remembered per user for login, student home, new request (incl.
+character certificate), request tracking/status words and the menu,
+simple everyday Urdu, RTL, no new library, certificates stay English,
+360px screenshot checks with no sideways scroll. Security headers
+(CSP/frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy,
+Permissions-Policy) tested present without breaking login/QR/verify.
+`npm audit` re-run: registry audit endpoint still 403 policy_denied —
+no clean-audit claim, `npm audit fix --force` not run. Separate-copy
+Next.js 16.5.1 + React 19 attempt: installed, build failed type
+checking on async params/cookies/headers; not merged, app stays
+14.2.35, advisories that do/do not apply documented in TESTING.md
+(15 Dec security release cannot be checked before it happens).
+README + ARCHITECTURE: deployment pathway, scalability limits,
+Pakistan constraints (not offline), rule-based at-risk, simulated
+forecast. IP_DECLARATION.md added as an unsigned draft for review.
+Video script rewritten to the required order, 2:55, Urdu switch shown
+once, spoken numbers matched to repo records, local-vs-live AI test
+runs stated. Live site still the older deployment (Vercel rate
+limit): final live check table reports live items NOT TESTED, local
+equivalents separately. 431 tests passed, 0 failed. Code freeze 17 Dec.

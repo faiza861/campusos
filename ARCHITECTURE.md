@@ -96,3 +96,34 @@ use. Hiding alone is never the protection — a direct API call with the wrong r
   (`DELETE /api/notices/[id]`, audit-logged). Certificate paper is forced white
   (`data-certificate-paper="white"`) in both themes/print; the emblem is a round
   transparent PNG used with `rounded-full` everywhere incl. favicon.
+
+## Deployment pathway, limits and constraints (final round, 2026-12-13)
+
+- **Pathway:** pilot in one department for a semester (paper fallback kept),
+  then campus-wide department by department. Before real use: replace seeded
+  sample records with real SIS/fee/library/hostel data, replace demo accounts
+  with university single sign-on, replace sample policies with approved
+  university policies, and roll the Urdu interface out beyond its current
+  screens (login, student home, new request, tracking, menu; RTL via
+  `lib/i18n.mjs` + `campusos-lang` cookie, remembered per user; certificates
+  stay English).
+- **Scalability limits today:** rate limiting is in-memory per instance
+  (move counters to Redis/Upstash to scale out); Gemini runs on a free quota
+  with a labelled offline fallback when it is exhausted (paid plan + answer
+  caching to solve); hosting/database are free tiers (paid tiers with
+  backups/pooling to solve). Postgres transactions + advisory locks already
+  make bookings/approvals safe across instances.
+- **Honest models:** at-risk detection is **rule-based** (thresholds shown in
+  the UI), never an AI prediction; the workload forecast is fitted to
+  **simulated** seeded history and labelled as such.
+- **Pakistan constraints:** small server-rendered pages for weak internet and
+  low-end phones (checked at 360px), server-side saving so load shedding
+  loses at most the current form, plain language + Urdu switch for low
+  digital literacy. The app is **not offline** — the server still needs a
+  connection; there is no offline queue, native app, push or SMS.
+- **Security headers:** every response carries a Content-Security-Policy
+  (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`;
+  inline script/style allowed for Next.js hydration/theme script, data:
+  images for the QR code), `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy` and
+  `Permissions-Policy` (see `next.config.mjs`; header presence is tested).
