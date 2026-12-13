@@ -758,7 +758,7 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
       "You are a campus operations analyst writing a short management insight for the Admin Office.",
       "Use ONLY the computed numbers in the JSON below. Every sentence must quote at least one of these numbers exactly as given.",
       "Do not invent, estimate or round to any number that is not in the JSON. Do not mention dates, years, or counts of sentences.",
-      "Write exactly 3 bullet points and nothing else: one line per bullet, each line starting with \"- \", no introduction and no conclusion. Cover (1) pending queue, bottleneck and deadline pressure, (2) approval turnaround, attendance risk and fee collection, (3) booking utilisation and the forecast from the simulated weekly history (call it simulated history, never real history).",
+      "Write exactly 3 bullet points and nothing else: one line per bullet, each line starting with \"- \", each bullet under 35 words, no introduction and no conclusion. Copy every number character-for-character from the JSON; never compute a new percentage, total, difference or average yourself. Cover (1) pending queue, bottleneck and deadline pressure, (2) approval turnaround, attendance risk and fee collection, (3) booking utilisation and the forecast from the simulated weekly history (call it simulated history, never real history).",
       `Labels you may mention: ${JSON.stringify(a.insightLabels)}`,
       `Computed numbers: ${JSON.stringify(a.insightNumbers)}`,
     ].join("\n");
@@ -771,8 +771,8 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
     );
     let g = await callGemini(prompt);
     let verdict = validateInsight(g.text, a.insightNumbers, labelStrings);
-    if (!verdict.accepted) {
-      // One corrective retry naming the problem, then give up honestly.
+    for (let attempt = 0; attempt < 2 && !verdict.accepted; attempt++) {
+      // Corrective retries naming the problem, then give up honestly.
       const retryPrompt =
         prompt +
         "\n\nYour previous reply was rejected" +
