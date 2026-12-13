@@ -4,6 +4,7 @@ import { getSessionUser, sha256 } from "@/lib/auth";
 import { PROMPT_VERSION, containsInjection } from "@/lib/ai/prompt";
 import { retrieveKbSmart, kbFallbackAnswer, notInRecordsAnswer, confidenceFor, detectLanguage } from "@/lib/ai/retrieve";
 import { personalAnswer } from "@/lib/ai/personal";
+import { policySourceLabel } from "@/lib/policy-sources";
 import { callGemini } from "@/lib/ai/gemini";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
     retrievalMethod = retrieval.method;
     explanationPassages = retrieval.passages.map((p) => ({
       title: p.article.title,
-      source: p.article.source,
+      source: policySourceLabel(p.article.title, p.article.source),
       passage: p.article.body,
       score: Math.round(p.score * 100) / 100,
       similarity: p.similarity ?? null,
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
       fallbackUsed = true;
     } else {
       const context = retrieval.passages
-        .map((p) => `--- ${p.article.title} (${p.article.source}) ---\n${p.article.body}`)
+        .map((p) => `--- ${p.article.title} (${policySourceLabel(p.article.title, p.article.source)}) ---\n${p.article.body}`)
         .join("\n\n");
       const prompt =
         `SAMPLE POLICIES:\n${context}\n\nUSER QUESTION: ${q}` +

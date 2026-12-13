@@ -1,6 +1,6 @@
 # CAMPUSOS — Final 3-minute demo video script
 
-Target length **2:50–3:00**, never over 3:00. Record the **live site**
+Target length **2:52**, never over 3:00. Record the **live site**
 (https://campusos-xoxh.vercel.app), full-screen browser, 1080p, zoom so
 text is readable. Voiceover in clear English (Roman Urdu only for the one
 assistant question, read as written). Turn captions ON in your editor and
@@ -20,60 +20,62 @@ muted. No background music, or keep it very low under the voice.
 
 ## Timed scenes and exact spoken lines
 
-### 0:00–0:15 — Problem (login page on screen)
+Total planned length: **2:52** (under 3:00).
+
+### 0:00–0:12 — Problem (login page on screen)
 > "University paperwork means queues, lost forms and no way to verify a
 > certificate. CAMPUSOS is a paperless campus system for COMSATS Sahiwal —
 > live, solo-built, and every record you will see is labelled sample data."
 
-### 0:15–0:55 — Clearance: blocked, pays, three offices, Registrar
-*(Log in as Usman `SP25-BCS-011` / `demo1234`, submit Clearance, show
-Accounts BLOCKED. Then Accounts officer records PKR 42,500 payment;
-Library, Hostel, Accounts approve their own parts; Admin/Registrar
-approves; certificate opens.)*
-> "Usman applies for clearance. There are no self-declared checkboxes —
-> Library, Hostel and Accounts each check their own live record, and
-> Accounts is blocked because his fee balance is unpaid. The Registrar
-> cannot approve early. The Accounts officer records the payment, each
-> office approves only its own part, the Registrar gives final approval —
-> and the certificate is generated automatically."
+### 0:12–0:37 — Smart Request (student fills, human approves)
+*(Student → My Requests → Smart Request. Type exactly:
+`mujhe job ke liye character certificate chahiye`. Click Fill form with AI;
+show the character-certificate form filled, then pause on Submit without
+claiming the AI submitted it.)*
+> "A student can describe the request in Roman Urdu. AI fills the form, but I review and submit it, and people make every approval."
 
-### 0:55–1:20 — QR verify VALID, then TAMPERED
-*(Scan/show QR → verify page VALID. Then show the tampered record result
-TAMPERED — use the local demo tamper, or a pre-recorded clip, and say so.)*
+### 0:37–1:12 — Clearance: blocked, pays, three offices, Registrar
+*(Usman `SP25-BCS-011` clearance: Accounts BLOCKED. Accounts officer records
+PKR 42,500 payment; Library, Hostel and Accounts approve only their own
+parts; Registrar final approval; certificate opens. Pre-open role windows
+to keep this scene tight.)*
+> "For clearance there are no self-declared checkboxes. Library, Hostel
+> and Accounts check their own live records, and Accounts is blocked while
+> the fee is unpaid. After payment, each office approves only its own part,
+> the Registrar approves last, and the certificate is generated."
+
+### 1:12–1:32 — QR verify VALID, then TAMPERED
+*(QR/verify page VALID. Then show TAMPERED from the local demo tamper or a
+pre-recorded clip, and say so.)*
 > "Anyone can verify it without logging in: VALID, matching the CAMPUSOS
-> demo record, with the SAMPLE watermark. The certificate is HMAC-signed
-> over its printed fields — change one field in the record and
-> verification flips to TAMPERED. A fake certificate cannot pass."
+> demo record, with the SAMPLE watermark. It is HMAC-signed over its
+> printed fields. Changes to the signed record are detected."
 
-### 1:20–1:55 — AI assistant: Roman Urdu, sources, confidence
-*(Student assistant: type `hazri kam ho to kya hoga?` — answer in Roman
-Urdu with sources and confidence visible. Keep sources on screen.)*
-> "The AI assistant answers only from sample policies — retrieval first,
-> then Gemini, with sources and a confidence label. Asked in Roman Urdu
-> what happens if attendance is short, it answers in Roman Urdu, citing
-> the attendance policy and the eighty-percent rule."
+### 1:32–1:57 — AI assistant: Roman Urdu, sources, confidence
+*(Ask `hazri kam ho to kya hoga?`; keep the Roman Urdu answer, sources,
+confidence and Why this answer visible.)*
+> "The assistant retrieves sample policies first, then Gemini answers with
+> sources and confidence. Asked in Roman Urdu about short attendance, it
+> answers in Roman Urdu and cites the eighty-percent rule."
 
-### 1:55–2:15 — Refusal (trustworthy AI)
+### 1:57–2:10 — Refusal (trustworthy AI)
 *(Ask: "How many blocks exist in CUI Sahiwal?" → refused, Low confidence,
 no sources.)*
-> "And when the answer is not in the sample policies, it refuses — Low
-> confidence, no invented source. It would rather say 'not in sample
-> policies' than hallucinate."
+> "When the answer is not in the sample policies, it refuses instead of
+> hallucinating."
 
-### 2:15–2:40 — Admin analytics: bottleneck first
-*(Admin → Analytics: top bottleneck + suggested action, 3-bullet insight,
-simulated history label visible.)*
-> "For management, analytics lead with the top bottleneck and a suggested
-> action. Every figure is computed from the database; the AI insight may
-> only quote those numbers, and the weekly history is honestly labelled
-> simulated."
+### 2:10–2:30 — Admin analytics: bottleneck first
+*(Admin → Analytics: top bottleneck, suggested action, at-risk reasons and
+simulated-history label visible.)*
+> "Analytics lead with the bottleneck and a suggested action. Figures are
+> computed from the database, at-risk students show their reasons, and the
+> weekly history is labelled simulated."
 
-### 2:40–3:00 — Engineering proof + close
-*(Show GitHub repo briefly: README, TESTING.md, architecture diagram.)*
-> "Behind this are 232 automated tests — role permissions, clearance
-> blocking, certificate tampering, booking conflicts, assistant routing —
-> all passing, with the prompt log and AI disclosure in the public repo.
-> CAMPUSOS: paperless, verifiable, and honest about its limits. Thank you."
+### 2:30–2:52 — Evaluation, engineering proof + close
+*(Briefly show the GitHub README/TESTING.md/ai-evaluation.md; do not linger.)*
+> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. Behind this are 238 automated tests, a public prompt log
+> and AI disclosure. CAMPUSOS: paperless, verifiable, and honest about its
+> limits. Thank you."
 
 ## Recording checklist
 
@@ -81,7 +83,7 @@ simulated history label visible.)*
 - [ ] Live URL visible at least once; no localhost in frame
 - [ ] Sources + confidence readable in the assistant scene (pause 1 second)
 - [ ] VALID and TAMPERED both clearly readable
-- [ ] Spoken numbers match reality on recording day (232 tests)
+- [ ] Spoken numbers match reality on recording day (238 tests)
 - [ ] Captions checked word-for-word; total length under 3:00
 - [ ] Upload as the public Google Drive video the portal asks for; test
       the link in a private window before submitting

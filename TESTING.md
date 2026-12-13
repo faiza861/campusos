@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**232 automated tests, all passing** (last verified 2026-12-13 against a
+**238 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 232 passed, 0 failed
+npm test               # expect: 238 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 232 checks cover
+## What the 238 checks cover
 
 | Category | Examples |
 |---|---|
@@ -53,3 +53,29 @@ Notes:
 Each line names the check and the observed value, e.g.
 `FAIL — student analytics API 403 — status=200`. A failure after changing
 seed data usually means the database was not re-seeded before the run.
+
+## Held-out AI evaluation and mobile check
+
+`docs/ai-evaluation.md` records the original 30-question real-Gemini run
+(first 29/30, then 30/30 after a threshold fix) and a separate 10-question
+held-out set first run against the live API before any change for those
+questions: **9/10**, with the Roman Urdu injection failure kept and no
+post-hoc tuning. Reproduce the held-out set with:
+
+```bash
+npm run eval:ai -- --base https://campusos-xoxh.vercel.app --extra
+```
+
+Mobile was checked in headless Chromium at 390×844 against a local seeded
+production build (login, alerts/dashboard, Smart Request, submit, assistant,
+Faculty/Admin approvals, verify VALID, certificate): 13/13 viewport checks,
+no page-level horizontal overflow. This was not physical-device testing.
+
+## Next.js / npm audit (checked 2026-12-13)
+
+The npm registry showed `next-14` dist-tag **14.2.35**, which is the version
+already used and the latest stable 14.2.x; no newer patched 14.2.x exists.
+Newer major lines exist (backport 15.5.29, latest 16.5.1), but a major
+migration was not risked before submission. `npm audit` still could not run
+in this environment: the registry audit endpoint returned **403
+policy_denied**. No clean-audit claim is made.

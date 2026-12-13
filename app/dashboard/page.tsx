@@ -9,11 +9,13 @@ import { prisma } from "@/lib/prisma";
 import { forecastNext } from "@/lib/forecast";
 import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader } from "../ui";
 import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance";
+import { studentAlerts } from "@/lib/student-alerts";
+import StudentAlerts from "../components/StudentAlerts";
 
 function AppRow({ a, showApplicant }: { a: any; showApplicant?: boolean }) {
   return (
-    <li className="flex items-center justify-between gap-3 rowline py-2 last:border-0">
-      <span className="min-w-0">
+    <li className="flex flex-col items-start justify-between gap-2 rowline py-2 last:border-0 sm:flex-row sm:items-center sm:gap-3">
+      <span className="min-w-0 break-words">
         <Link className="link" href={`/applications/${a.id}`}>
           {TYPE_LABEL[a.type] || a.type} application #{a.id}
         </Link>
@@ -57,7 +59,7 @@ export default async function Dashboard() {
   );
 
   if (user.role === "STUDENT") {
-    const mine = await prisma.application.findMany({ where: { applicantId: user.id }, include: { applicant: true }, orderBy: { createdAt: "desc" }, take: 8 });
+    const mine = await prisma.application.findMany({ where: { applicantId: user.id }, include: { applicant: true, steps: true, clearanceSteps: true }, orderBy: { createdAt: "desc" }, take: 8 });
     const pending = mine.filter((a) => ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status)).length;
     const approved = mine.filter((a) => a.status === "APPROVED").length;
     const nextDeadline = mine.filter((a) => a.deadline && a.status !== "APPROVED" && a.status !== "REJECTED").sort((x, y) => +new Date(x.deadline!) - +new Date(y.deadline!))[0];
@@ -67,6 +69,7 @@ export default async function Dashboard() {
     return (
       <div className="space-y-5">
         {heading}
+        <StudentAlerts alerts={studentAlerts(mine)} />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="stat"><p className="h-page">{mine.length}</p><p className="text-xs faint">My requests</p></div>
           <div className="stat"><p className="h-page">{pending}</p><p className="text-xs faint">Awaiting a decision</p></div>

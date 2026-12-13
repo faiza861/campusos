@@ -26,13 +26,19 @@ appear only in this README and the project docs, not in the product UI.
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 232 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 238 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
 - **Demo video script:** [docs/video-script-final.md](docs/video-script-final.md)
-- **AI evaluation:** [docs/ai-evaluation.md](docs/ai-evaluation.md) — 30-question
-  evaluation against real Gemini (`npm run eval:ai`), failures included
+- **AI evaluation:** [docs/ai-evaluation.md](docs/ai-evaluation.md) — original
+  30-question evaluation against real Gemini (first run 29/30, re-run 30/30)
+  plus a separate 10-question held-out set run before any tuning for it
+  (9/10, failure kept)
+- **Policy sources:** [docs/policy-sources.md](docs/policy-sources.md) —
+  official COMSATS pages actually opened on 2026-12-13, what they corroborate,
+  and differences left unchanged for the owner's decision; all other policy
+  articles remain labelled sample
 
 ## Screenshots
 
@@ -260,3 +266,20 @@ threshold + personal-record answers; realistic procedures replacing generic leav
 analytics with labelled AI/offline insight; equipment booking. New DB columns
 `Application.details`, `User.semester` — run `npx prisma db push` then `npm run seed`
 after updating (also on the live DB before seeding production).
+
+## Student request alerts and mobile check (2026-12-13)
+
+Students see the five most recent **Request alerts** on the dashboard and My
+Requests page. Alerts are derived from existing approval/clearance decision
+records (no new notification table, no email/SMS, no mark-read state) and show
+whether a request or clearance part was approved or returned, with the
+decision reason/comment and time.
+
+Mobile layout was checked locally in headless Chromium at **390×844** (not on
+a physical phone): login, student dashboard/alerts, Smart Request fill,
+submitting, assistant answer, Faculty approval, Admin/Registrar approval,
+public verification VALID, and certificate page — 13/13 viewport checks with
+no page-level horizontal overflow. A long status badge that pushed dashboard
+cards beyond 390px was fixed by allowing badges/cards to wrap and stacking
+dashboard request rows on small screens; wide tables remain inside their
+intentional horizontal-scroll area.

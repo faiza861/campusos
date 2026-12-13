@@ -52,6 +52,7 @@ body { background: var(--bg); color: var(--text); @apply antialiased; }
 
 /* ---- Shared components (variable-driven, both themes) ---- */
 .card {
+  min-width: 0; max-width: 100%;
   background: var(--surface); color: var(--text);
   border: 1px solid var(--border);
   @apply rounded-2xl shadow-sm p-4 sm:p-5;
@@ -76,7 +77,7 @@ body { background: var(--bg); color: var(--text); @apply antialiased; }
 }
 .input::placeholder { color: var(--faint); }
 .label { color: var(--muted); @apply block text-sm font-semibold mb-1; }
-.badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap; }
+.badge { @apply inline-block max-w-full rounded-full px-2 py-0.5 text-xs font-semibold; overflow-wrap:break-word; }
 .link { color: var(--link); text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent); @apply font-medium underline underline-offset-2; }
 .link:hover { color: var(--link-hover); }
 .navlink { @apply text-indigo-100/90 hover:text-white font-medium whitespace-nowrap; }

@@ -130,14 +130,14 @@ export default function SearchFilter({
               {filtered.map((a) => (
                 <tr key={a.id}>
                   <td className="whitespace-nowrap font-medium">#{a.id}</td>
-                  <td>{TYPE_LABEL[a.type] || a.type}</td>
+                  <td className="min-w-[130px]">{TYPE_LABEL[a.type] || a.type}</td>
                   {showApplicant && (
                     <td>
                       {a.applicantName}
                       <span className="faint block text-xs">{a.applicantRef}{a.department ? ` · Department of ${a.department}` : ""}</span>
                     </td>
                   )}
-                  <td>
+                  <td className="min-w-[190px]">
                     <StatusBadge status={a.status} />
                   </td>
                   <td className="whitespace-nowrap">{a.deadline || "—"}</td>

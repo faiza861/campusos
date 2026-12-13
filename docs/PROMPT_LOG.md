@@ -114,6 +114,20 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 The participant directed every iteration, reviewed screenshots and flows on
 her own laptop, ran the app locally, created the GitHub repository, Neon
 database and Vercel project, and entered all secrets herself in Vercel.
-Nothing was submitted untested: 232 automated tests, live deployment
+Nothing was submitted untested: 238 automated tests, live deployment
 verified end to end (login, certificate VALID, live Gemini Roman Urdu
 answer with sources).
+
+## 2026-12-13 — held-out evaluation, official-source check, alerts, mobile
+
+Prompt intent (paraphrased): run 10 new AI questions on real Gemini before
+changing anything for them and report failures honestly; check only official
+COMSATS websites for policy sources and do not change differing app rules
+without owner decision; add in-app student approve/return alerts with reasons;
+test key flows at phone width and fix layout only; update the video script
+with Smart Request/evaluation lines under 3:00; check Next.js patch/audit
+last. Outcome: held-out 9/10 with failure kept, official-source differences
+documented in `docs/policy-sources.md`, request alerts added from decision
+records, 390px headless-Chromium mobile flow check passed after a badge/card
+wrap fix, video script retimed to 2:52, Next.js remained 14.2.35 (latest
+stable 14.2.x) and `npm audit` returned 403 policy_denied here.

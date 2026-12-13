@@ -161,3 +161,12 @@ answer labelled Offline KB mode. Every call is logged in `AiCallLog` (model,
 prompt version, latency, fallback, question hash). Numbers in
 analytics/bottlenecks are computed from the database; the LLM only explains
 them, in exactly 3 bullets for the analytics insight.
+
+## Request alerts and policy-source honesty
+
+As a student, open Dashboard or My Requests to see **Request alerts** for
+approved/returned requests and clearance parts, including the reason/comment.
+For policy sourcing, see `docs/policy-sources.md`: official COMSATS pages
+opened 2026-12-13 corroborate the 80% attendance core rule and the existence
+of related services; CAMPUSOS procedures/timelines and differing sample
+figures remain labelled sample demonstration data.

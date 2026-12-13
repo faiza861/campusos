@@ -15,6 +15,8 @@ import SearchFilter from "../components/SearchFilter";
 import { StatusBadge, TYPE_LABEL, PageHeader } from "../ui";
 import { attendanceSummary, characterCertificateChecklist } from "@/lib/student-record";
 import { clearanceSummary, officeForRole } from "@/lib/clearance";
+import { studentAlerts } from "@/lib/student-alerts";
+import StudentAlerts from "../components/StudentAlerts";
 
 export default async function Applications() {
   const user = await getSessionUser();
@@ -33,7 +35,7 @@ export default async function Applications() {
     user.role === "STUDENT" ? { applicantId: user.id } : user.role === "FACULTY" ? { status: "SUBMITTED" as never, applicant: { department: user.department } } : {};
   const apps = await prisma.application.findMany({
     where,
-    include: { applicant: true, documents: true },
+    include: { applicant: true, documents: true, steps: true, clearanceSteps: true },
     orderBy: user.role === "STUDENT" ? { createdAt: "desc" } : { createdAt: "asc" },
   });
   const decidedByMe =
@@ -83,6 +85,7 @@ export default async function Applications() {
   return (
     <div className="space-y-5">
       <PageHeader title={title} intro={intro} />
+      {user.role === "STUDENT" && <StudentAlerts alerts={studentAlerts(apps)} />}
       {user.role === "STUDENT" && (
         <div className="card">
           <h2 className="h-card mb-3">New application</h2>

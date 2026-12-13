@@ -115,7 +115,7 @@ export default function AssistantClient() {
                 ) : (
                   m.explanation.passages.map((p) => (
                     <div key={p.title} className="card">
-                      <p><b>{p.title}</b> <span className="faint">({p.source}
+                      <p className="break-words"><b>{p.title}</b> <span className="faint break-words">({p.source}
                         {p.similarity !== null ? ` · similarity ${p.similarity}` : p.score !== null ? ` · score ${p.score}` : ""})</span></p>
                       <p className="mt-1 whitespace-pre-wrap">{p.passage}</p>
                     </div>

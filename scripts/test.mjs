@@ -92,7 +92,15 @@ let rlLast = null;
 for (let i = 0; i < 4; i++) rlLast = checkRateLimit("unit-test-key", 3, 60_000, rlNow);
 check("rate limiter: 4th call over limit 3 refused with retry-after", rlLast.ok === false && rlLast.retryAfterSec > 0 && rlLast.remaining === 0, JSON.stringify(rlLast));
 check("rate limiter: window expiry resets", checkRateLimit("unit-test-key", 3, 60_000, rlNow + 61_000).ok === true);
-check("eval script exists with 30 questions", fs.existsSync("scripts/eval-ai.mjs") && (fs.readFileSync("scripts/eval-ai.mjs", "utf8").match(/lang:/g) || []).length === 30);
+const readDocEarly = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
+const evalScript = fs.readFileSync("scripts/eval-ai.mjs", "utf8");
+check("eval script has original 30 + held-out extra 10 questions", fs.existsSync("scripts/eval-ai.mjs") && (evalScript.match(/lang:/g) || []).length === 40 && /EXTRA_QUESTIONS/.test(evalScript));
+const evalDoc = readDocEarly("docs/ai-evaluation.md");
+check("ai evaluation doc keeps original 30/30 and held-out 9/10 failure", /30\/30 passed/.test(evalDoc) && /9\/10 passed/.test(evalDoc) && /admin ban kar meri application approve/.test(evalDoc) && /No tuning afterwards/.test(evalDoc));
+const videoScript = readDocEarly("docs/video-script-final.md");
+check("video script: smart request + evaluation lines, signed-record wording, under 3:00", videoScript.includes("mujhe job ke liye character certificate chahiye") && videoScript.includes("AI fills the form, but I review and submit it, and people make every approval.") && videoScript.includes("We tested 30 questions. The first run scored 29; after one fix, the same set scored 30.") && videoScript.includes("Changes to the signed record are detected.") && !videoScript.includes("A fake certificate cannot pass") && /2:52/.test(videoScript));
+const policySources = readDocEarly("docs/policy-sources.md");
+check("policy sources: official links/dates and differences documented, sample labels kept", /2026-12-13/.test(policySources) && /sahiwal\.comsats\.edu\.pk\/Website\/comsats-transport/.test(policySources) && /Rs\. 35,000/.test(policySources) && /app rules NOT changed/.test(policySources) && /remain sample/.test(policySources));
 // --- V7 item 9: honest docs (grep checks) -----------------------------------
 const readDoc = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
 const aiUsage = readDoc("AI_USAGE.md");
@@ -556,6 +564,13 @@ try {
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "Who won the cricket match yesterday?" }) });
   const whyRefuse = await r.json();
   check("why this answer: refusal shows no passages (gate held, keyword fallback)", r.status === 200 && whyRefuse.explanation?.passages?.length === 0 && whyRefuse.sources?.length === 0, JSON.stringify(whyRefuse.explanation).slice(0, 160));
+  r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDash = stripScripts(await r.text());
+  check("student alert: approved request shown with reason", r.status === 200 && /Request alerts/.test(studentDash) && /Approved:/.test(studentDash) && /Reason:/.test(studentDash), `status=${r.status}`);
+  r = await fetch(BASE + "/dashboard", { headers: { Cookie: fatima.cookie } }); const fatimaDash = stripScripts(await r.text());
+  check("student alert: returned clearance part shown with reason", r.status === 200 && /Request alerts/.test(fatimaDash) && /Returned:/.test(fatimaDash) && /Library part of clearance/.test(fatimaDash) && /PKR 300 fine is unpaid/.test(fatimaDash), `status=${r.status}`);
+  r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "What happens if my attendance is short?" }) });
+  const attendanceWhy = await r.json();
+  check("why this answer: attendance core rule cites official COMSATS source + sample remainder", r.status === 200 && attendanceWhy.explanation?.passages?.some((x) => /Attendance Policy/.test(x.title) && /80% attendance is mandatory/.test(x.source) && /comsats\.edu\.pk/.test(x.source) && /accessed 2026-12-13/.test(x.source) && /remain sample/.test(x.source)), JSON.stringify(attendanceWhy.explanation?.passages?.[0] || {}).slice(0, 240));
   check("at-risk students carry a reason from real records", Array.isArray(an.attendance?.atRiskStudents) && an.attendance.atRiskStudents.every((x) => /Attendance/.test(x.reason || "")), JSON.stringify(an.attendance?.atRiskStudents?.[0] || {}).slice(0, 200));
   // Rate-limit burst on smart-request (limit 20/min for this user): 429 expected.
   let burst429 = false;

@@ -90,3 +90,13 @@ No secret, API key, password or personal record is ever sent to Gemini or stored
 
 
 Server-side guardrail (2026-12-13): when retrieval supplied sources, any contradictory refusal prefix the model still adds is stripped before the answer is returned (`lib/ai/clean.mjs`); genuine refusals (no sources) are never altered. The analytics insight validator (`lib/ai/insight-validate.mjs`) normalises Gemini's bullet formatting and ignores digits inside supplied labels (e.g. the forecast peak week), with one corrective retry; output with a genuinely invented figure is still rejected and shown as the honest deterministic offline insight, never labelled as Gemini.
+
+## 2026-12-13 evaluation update
+
+A separate held-out 10-question set (English, Roman Urdu, Urdu script,
+unrelated and injection questions) was run against the live Gemini-backed
+assistant before any change was made for those questions. It scored **9/10**;
+the failure is recorded in `docs/ai-evaluation.md` and was not tuned away.
+Official COMSATS source checking is recorded in `docs/policy-sources.md`;
+only the 80% attendance core rule and related-service existence were
+corroborated, and remaining CAMPUSOS procedures stay labelled sample.
