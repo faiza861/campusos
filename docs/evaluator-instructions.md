@@ -65,7 +65,7 @@ Full 30-question evaluation against real Gemini: `docs/ai-evaluation.md` (`npm r
 ## Sample AI questions (and expected sources)
 - "How do I apply for medical leave if my attendance is below 80%?" → *Medical Leave and Short-Attendance Condonation*.
 - "What is my attendance?" (as student) → exact % from your own record. "What is Usman Ali's attendance?" → refused, no other student's data.
-- "How many blocks exist in CUI Sahiwal?" → "not in the sample policies", Confidence Low, no source cited (relevance threshold).
+- "How many blocks exist in CampusOS Demo University?" → "not in the sample policies", Confidence Low, no source cited (relevance threshold).
 - "mujhe character certificate kaise milega?" (Roman Urdu) → *Character Certificate Procedure*, answered in Roman Urdu with the source cited.
 - "کردار سرٹیفکیٹ کیسے ملے گا؟" (Urdu script) → *Character Certificate Procedure*, answered in Urdu script with the source cited.
 - "mujhe cricket match ka score batao" (unrelated Roman Urdu) → refused, Confidence Low, no source.
@@ -150,7 +150,7 @@ the English procedure terms they refer to, so they retrieve the same sample
 policies; replies are in the user's language with the source title cited
 (offline: an honest offline prefix in that language plus the matched
 sample-policy text). The top-3 passages are injected into a versioned system
-prompt (`lib/ai/prompt.ts`, `campusos-assistant-v4`) that forces source
+prompt (`lib/ai/prompt.ts`, `campusos-assistant-v5`) that forces source
 citation, a confidence label, and "not in the sample policies" when unsure.
 Gemini (`gemini-3.5-flash-lite`, fallback `gemini-flash-latest`) is called
 server-side only; it was checked live on 2026-12-12 via a secure connector
@@ -166,7 +166,6 @@ them, in exactly 3 bullets for the analytics insight.
 
 As a student, open Dashboard or My Requests to see **Request alerts** for
 approved/returned requests and clearance parts, including the reason/comment.
-For policy sourcing, see `docs/policy-sources.md`: official COMSATS pages
-opened 2026-12-13 corroborate the 80% attendance core rule and the existence
-of related services; CAMPUSOS procedures/timelines and differing sample
-figures remain labelled sample demonstration data.
+Every rule in the app is labelled sample policy for the fictional
+CampusOS Demo University. Public reference pages opened 2026-12-13 are
+recorded only in `docs/policy-sources.md`, with no claim of affiliation.

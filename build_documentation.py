@@ -92,9 +92,8 @@ def footer(canvas, doc):
 story = []
 story.append(P("CAMPUSOS", sTitle))
 story.append(P("AI-Powered Smart Campus &amp; Paperless University Management System", sSub))
-story.append(P("Project Documentation \u2014 DATUM Society GenAI Mastermind, COMSATS University "
-               "Islamabad (CUI), Sahiwal Campus \u2014 Problem Set 04. Solo entry. "
-               "Prepared 11 December 2026 and updated to the v7 build on 12 December 2026, from the app sources listed in the appendix. CAMPUSOS is a student prototype for demonstration, not an official COMSATS system. "
+story.append(P("Project Documentation \u2014 DATUM Society GenAI Mastermind, Problem Set 04. Solo entry, built by a CUI Sahiwal student; the university in the app (CampusOS Demo University) is fictional. "
+               "Prepared 11 December 2026 and updated to the v7 build on 12 December 2026, from the app sources listed in the appendix. Student competition project. Not an official university system. "
                "All demo data in this document and in the app is <b>SAMPLE / SIMULATED</b> \u2014 "
                "it is not real university records.", sBody))
 story.append(P("Status at the time of writing (12 December 2026): milestones 1, 2, 3, 4 and 5 are done; "
@@ -152,7 +151,7 @@ for b in bullets([
     "<b>Analytics &amp; predictive ops</b> (/analytics, admin) \u2014 the top bottleneck stage and one suggested action first, above the charts; then a management insight of exactly 3 bullets, attendance %, fee collection, applications by status/type, attendance risk (&lt;80%, with recovery classes needed), fee overdue, approval turnaround (never shown as 0 h), pending aging and deadline breaches, booking utilisation, a 4-week workload forecast from the clearly labelled simulated weekly history (seeded weekly counts, not counts of the seeded applications), overcrowding prediction with balanced-schedule recommendations, and a printable management performance report. Every number is computed from the database with a \u201cdata as of\u201d time; the insight is generated only from those exact numbers and discarded if it invents one or is not exactly 3 bullets.",
     "<b>Security</b> \u2014 scrypt password hashes; HMAC-signed httpOnly session cookie with expiry inside the signed token; no fallback secrets (SESSION_SECRET and CERT_SECRET must each be 32+ characters and not an example value, or production refuses to start); server-side-only Gemini key; input validation; no secrets in code or the client bundle.",
     "<b>Role-based access (v2)</b> \u2014 separate Student / Faculty / Admin dashboards and navigation, enforced on the server with HTTP 403 (students submit/track only their own requests and view the timetable; faculty do step-1 review and booking; admin gives final approval, publishes notices, and alone sees Analytics and the Audit Log; nobody approves their own request).",
-    "<b>Portal identity</b> \u2014 clean round emblem with transparent corners, Sahiwal campus photo, responsive layout with mobile menu, emblem as the browser-tab icon with per-page titles, web-app manifest and share-preview tags. The login footer carries the single prototype line.",
+    "<b>Portal identity</b> \u2014 original open-book logo (public/logo.svg), fictional CampusOS Demo University branding from lib/branding.mjs, responsive layout with mobile menu, logo as the browser-tab icon with per-page titles, web-app manifest and share-preview tags. The login footer carries the single disclaimer.",
     "<b>Notice summaries (v3)</b> \u2014 admin writes a notice, clicks <b>Generate summary</b> to preview it, then publishes; the summary is labelled \u201cAI summary (Gemini)\u201d when a key is configured or \u201cAuto-summary \u2014 offline\u201d otherwise, and the mode is stored (Notice.summaryMode). It is never faked as AI.",
     "<b>Certificate verification</b> \u2014 every generated document is white paper in both themes and in print, with a large diagonal SAMPLE, NOT VALID watermark, a unique CMP-XXXXXX code, a real QR code linking to /verify, stored printed fields, a SHA-256 fingerprint and an HMAC-SHA256 signature (CERT_SECRET). Public verification (no login) recomputes the signature and reports VALID (matches the CAMPUSOS demo record as signed), TAMPERED, REVOKED (admin-only revoke) or NOT FOUND. A seeded demonstration certificate, <b>CMP-DEMO26</b>, lets evaluators verify instantly; locally, npm run demo:tamper / demo:restore demonstrate TAMPERED then VALID again.",
 ]):
@@ -233,7 +232,7 @@ story.append(P("Where Gemini is used: (1) AI Campus Assistant (POST /api/ai/ask)
                "summarisation (POST /api/ai/summarise); (3) bottleneck explanation and the exactly-3-bullet "
                "analytics insight \u2014 Gemini explains numbers computed from the database; it never invents them.", sBody))
 story.append(P("System prompt (summarised here; full verbatim text in AI_USAGE.md and lib/ai/prompt.ts, version campusos-assistant-v3):", sBody))
-story.append(P("You are CAMPUSOS, the AI Campus Assistant for COMSATS University Islamabad (CUI), Sahiwal Campus. "
+story.append(P("You are CAMPUSOS, the AI Campus Assistant for CampusOS Demo University, Main Campus (a fictional demo university). "
                "Answer ONLY from the context supplied in the user message: passages under \u201cSAMPLE POLICIES\u201d, "
                "figures under \u201cPERSONAL RECORDS (signed-in user only)\u201d, or computed facts supplied for a summarise/report "
                "task. Cite the source passage title in every policy answer; if the answer is not in the supplied context, say "
@@ -281,8 +280,8 @@ for b in bullets([
 
 story.append(P("8 &nbsp; Assumptions, limitations and Pakistan context", sH1))
 for b in bullets([
-    "KB articles are realistic SAMPLE policies written for this demo, based on typical CUI procedures \u2014 not copied from any official document and not official university records; a real deployment would replace them with the university\u2019s own approved policies. The weekly workload series is simulated history for the forecast demo, labelled as such.",
-    "Demo accounts and data are seeded; CAMPUSOS is a student prototype for demonstration, not an official COMSATS system. A production deployment would use real accounts and Postgres.",
+    "KB articles are realistic SAMPLE policies written for this demo, written for the fictional demo university \u2014 not copied from any official document and not official university records; a real deployment would replace them with the university\u2019s own approved policies. The weekly workload series is simulated history for the forecast demo, labelled as such.",
+    "Demo accounts and data are seeded; Student competition project. Not an official university system. A production deployment would use real accounts and Postgres.",
     "Gemini free tier is assumed; the app works without any key (Offline KB mode, honestly labelled in the user\u2019s language).",
     "Mobile-first, low-bandwidth friendly (no heavy dependencies, no chart library, plain Tailwind, small pages). Dates, PKR amounts, Pakistan-time booking hours, the Friday Jumu\u2019ah break and local office names reflect a Pakistani public university. Roman Urdu and Urdu-script assistant support reflects how students actually ask questions.",
     "Nothing here is presented as real-world university records; certificates are SAMPLE, NOT VALID demonstration documents whose verification result means only that the printed fields match the CAMPUSOS demo record as signed.",

@@ -1,13 +1,13 @@
 # CAMPUSOS — AI Chat / Prompt Engineering Log
 
-Solo entry, DATUM Society GenAI Mastermind (CUI Sahiwal), Problem Set 04.
+Solo entry, DATUM Society GenAI Mastermind, Problem Set 04.
 Participant: Faiza Qayyum (SP25-BCS-004).
 Live app: https://campusos-xoxh.vercel.app · Repo: https://github.com/faiza861/campusos
 
 This log discloses the AI tools used and the key prompts that shaped the
 project, per the competition rules. Full disclosure: see `AI_USAGE.md`.
 The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
-`lib/ai/prompt.ts` (version `campusos-assistant-v4`).
+`lib/ai/prompt.ts` (version `campusos-assistant-v5`).
 
 ## AI tools used
 - **Muse (Meta), via the Muse agent** — generated the codebase (Next.js
@@ -31,8 +31,8 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
    different things" — distinct dashboards/navigation per role, enforced
    server-side with 403, not just hidden UI. SIS-portal-style split login.
 
-3. **Official portal identity (v3–v4).** Official COMSATS logo and Sahiwal
-   campus photo, structured portal UI with sidebar, light/dark theme,
+3. **Portal identity (v3–v4, later rebranded — see 2026-12-13 rebrand).** University
+   logo and campus photo, structured portal UI with sidebar, light/dark theme,
    public certificate verification with QR, browser tab icon = university
    emblem, professional per-page titles.
 
@@ -96,7 +96,7 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
   `npm run eval:ai`; results incl. failures in `docs/ai-evaluation.md`.
 - Rate limiting (2026-12-13): AI endpoints + login, per user/IP,
   429 + Retry-After (in-memory per instance, honestly noted).
-- System prompt `campusos-assistant-v4`: answer only from supplied
+- System prompt `campusos-assistant-v5`: answer only from supplied
   context, cite source titles, personal data only from the signed-in
   user's record block, 80% attendance rule, confidence label, reply in
   the user's language (English / Roman Urdu / Urdu script), never invent
@@ -122,7 +122,7 @@ answer with sources).
 
 Prompt intent (paraphrased): run 10 new AI questions on real Gemini before
 changing anything for them and report failures honestly; check only official
-COMSATS websites for policy sources and do not change differing app rules
+university websites for policy sources and do not change differing app rules
 without owner decision; add in-app student approve/return alerts with reasons;
 test key flows at phone width and fix layout only; update the video script
 with Smart Request/evaluation lines under 3:00; check Next.js patch/audit
@@ -134,14 +134,14 @@ stable 14.2.x) and `npm audit` returned 403 policy_denied here.
 
 ## 2026-12-13 — owner policy decisions applied
 
-Prompt intent (paraphrased): adopt the official Sahiwal transport fee
+Prompt intent (paraphrased): adopt the published transport fee
 (Rs. 35,000/semester, no waivers or instalments) only after re-opening the
 official page, citing link and access date; use Mid 30 / Terminal 50 /
 quizzes-assignments 20 confirmed from student experience, FYP assessed by
 internal and external evaluations with no invented FYP marks, labelled
 "sample policy, confirmed from student experience, not an official
 document" with no official link; keep library figures labelled "sample
-policy, not an official Sahiwal rule" without applying Islamabad rules;
+policy, not an official university rule" without applying other-campus rules;
 ensure the fee-instalment article excludes transport fees; purge old
 figures/wording everywhere; run all tests and give reseed steps. Outcome
 recorded in `docs/policy-sources.md`; KB articles are seeded, so production
@@ -157,7 +157,7 @@ sentence, keep the simulated-history label. Outcome: period-aware MAE 4.23 /
 RMSE 4.63 vs straight-line MAE 4.25 / RMSE 4.65 on the last 4 held-back
 simulated weeks — not a clear win, so the straight-line trend was kept, both
 errors are shown on the analytics page, and future periods are documented as
-repeating the seeded simulated cycle, not the real COMSATS calendar.
+repeating the seeded simulated cycle, not a real university calendar.
 254 tests passing.
 
 ## 2026-12-13 — action-request guardrail (Part A, item 2)
@@ -226,3 +226,25 @@ refused, with tests for both. (5) Video script adds "On 10 new
 questions, it passed 9." and stays under 3:00.
 Outcome: five separate commits; recorded evaluation results untouched;
 286 tests passing.
+
+### 2026-12-13 — Fictional rebrand
+
+Prompt intent (paraphrased): replace the university branding with a
+fictional one and change nothing else. Use "CampusOS Demo University" and a
+simple original logo; remove the real university name, logo and campus
+photo from all pages, certificates, verification, printouts, manifest,
+icons, notices, AI assistant text and seed data; do not imitate its colours
+or logo shapes. Put name, short name, campus, logo and colours in ONE
+branding config file. Keep one disclaimer only: "Student competition
+project. Not an official university system." Keep every rule labelled
+sample policy; public reference links stay only in
+`docs/policy-sources.md` with no claim of affiliation; README may say the
+project was built by a CUI Sahiwal student. Update tests, docs and the
+video script (under 3:00), delete or weaken no test, and make sure
+CMP-DEMO26 still verifies VALID after reseeding. List every place changed,
+search the whole project for leftover real-university references and
+explain each, report real test output; revert if not fully working by
+16 December.
+Outcome: fictional branding from `lib/branding.mjs`, original teal/amber
+open-book logo, old assets and old-branding screenshots removed; see
+README/TESTING for the verified test count.

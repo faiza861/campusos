@@ -68,8 +68,9 @@ use. Hiding alone is never the protection — a direct API call with the wrong r
 - **Theme (v3):** Tailwind `darkMode: "class"`, toggle persisted in localStorage
   (`campusos-theme`) + cookie, `prefers-color-scheme` on first visit, pre-paint script
   in `app/layout.tsx` to avoid flash. Sidebar shell + mobile drawer in
-  `app/components/Shell.tsx`; login uses participant-supplied `public/comsats-logo.png`
-  and `public/sahiwal-campus.png`.
+  `app/components/Shell.tsx`; branding (fictional CampusOS Demo University
+  name, campus, original `public/logo.svg`, teal/amber colours) comes from
+  the single config `lib/branding.mjs`.
 
 ## Files of note
 - `lib/auth.ts` — hashing, session signing, audit helper

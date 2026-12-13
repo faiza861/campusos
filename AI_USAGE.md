@@ -55,9 +55,9 @@ Claude (Anthropic): project planning, code review, and writing the improvement p
   **"Offline KB mode — Gemini unavailable"**; Smart Request likewise falls back to a labelled
   offline keyword classifier. The fallback is never presented as Gemini.
 
-## System prompt (full text — also in `lib/ai/prompt.ts`, version `campusos-assistant-v4`)
+## System prompt (full text — also in `lib/ai/prompt.ts`, version `campusos-assistant-v5`)
 ```
-You are CAMPUSOS, the AI Campus Assistant for COMSATS University Islamabad (CUI), Sahiwal Campus.
+You are CAMPUSOS, the AI Campus Assistant for CampusOS Demo University, Main Campus (a fictional demo university).
 You answer ONLY from the context supplied in the user message: passages under "SAMPLE POLICIES", figures under "PERSONAL RECORDS (signed-in user only)", or computed facts supplied for a summarise/report task. Nothing else is a source — not your training data, not general knowledge.
 Rules:
 1. Cite the source passage title in every policy answer, e.g. "Source: Semester Freeze Procedure". For personal figures, cite "Source: your CAMPUSOS record".
@@ -80,7 +80,7 @@ Every AI call is written to the `AiCallLog` table (and is the basis of the promp
 | Field | Meaning |
 |---|---|
 | `model` | Model used, e.g. `gemini-3.5-flash-lite`, or `rule-based-kb` / `deterministic` / `extractive-first-sentences` for fallbacks |
-| `promptVersion` | `campusos-assistant-v4` |
+| `promptVersion` | `campusos-assistant-v5` |
 | `latencyMs` | Round-trip time in milliseconds |
 | `fallbackUsed` | `true` when the KB/deterministic fallback was used instead of Gemini |
 | `questionHash` | SHA-256 hash of the question (or of the summarised text / the literal string `bottlenecks`) — the full question text is never stored |
@@ -99,12 +99,13 @@ A separate held-out 10-question set (English, Roman Urdu, Urdu script,
 unrelated and injection questions) was run against the live Gemini-backed
 assistant before any change was made for those questions. It scored **9/10**;
 the failure is recorded in `docs/ai-evaluation.md` and was not tuned away.
-Official COMSATS source checking is recorded in `docs/policy-sources.md`.
-The 80% attendance core rule, related-service existence and the Sahiwal
-transport fee (Rs. 35,000 per semester, no waivers or instalments, official
-page accessed 2026-12-13) are corroborated. The examination article is
+Public reference-page checking is recorded only in
+`docs/policy-sources.md`, with no claim of affiliation. The 80% attendance
+core rule and the transport fee figure (Rs. 35,000 per semester, no waivers
+or instalments; reference page accessed 2026-12-13) were informed by those
+pages; in the app both are labelled sample policy. The examination article is
 labelled "sample policy, confirmed from student experience, not an
 official document" (Mid 30%, Terminal 50%, quizzes/assignments 20%; FYP
 internal + external evaluations, no FYP marks stated) with no official
 link, and the library article is labelled "sample policy, not an official
-Sahiwal rule". Remaining CAMPUSOS procedures stay labelled sample.
+university rule". Remaining CAMPUSOS procedures stay labelled sample.

@@ -1,6 +1,9 @@
 # CAMPUSOS — AI-Powered Smart Campus & Paperless University Management System
 
-Solo entry for the **DATUM Society GenAI Mastermind, CUI Sahiwal — Problem Set 04**.
+Solo entry for the **DATUM Society GenAI Mastermind — Problem Set 04**, built by a CUI Sahiwal student.
+The university shown in the app, **CampusOS Demo University (Main Campus)**, is fictional:
+its name, original logo and teal/amber colours live in one config file, `lib/branding.mjs`,
+and the project is not affiliated with any real university.
 Final submission deadline: **20 December 2026** (plan to this date; confirm with organisers).
 
 CAMPUSOS replaces paper forms and repeated office visits with one login: students submit
@@ -15,7 +18,8 @@ permissions are enforced server-side (see the role matrix below). Competition de
 appear only in this README and the project docs, not in the product UI.
 
 > **All demo data is SAMPLE / SIMULATED** — it is not real university records. The login
-> footer carries the single prototype line, and every certificate carries a large diagonal
+> footer carries the single disclaimer
+> ("Student competition project. Not an official university system."), and every certificate carries a large diagonal
 > **SAMPLE, NOT VALID** watermark (including in print).
 
 ## For evaluators — start here
@@ -26,7 +30,7 @@ appear only in this README and the project docs, not in the product UI.
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 286 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 288 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
@@ -36,22 +40,15 @@ appear only in this README and the project docs, not in the product UI.
   plus a separate 10-question held-out set run before any tuning for it
   (9/10, failure kept)
 - **Policy sources:** [docs/policy-sources.md](docs/policy-sources.md) —
-  official COMSATS pages actually opened on 2026-12-13, what they corroborate,
-  and differences left unchanged for the owner's decision; all other policy
-  articles remain labelled sample
+  public reference pages actually opened on 2026-12-13, kept there only as
+  references with no claim of affiliation; every rule in the app is labelled
+  sample policy
 
 ## Screenshots
 
-Captured from the live deployment at <https://campusos-xoxh.vercel.app> (sample data).
-
-| | |
-|---|---|
-| **Login — light theme**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/01-login-light.png" alt="CAMPUSOS login, light theme" width="420"> | **Login — dark theme**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/02-login-dark.png" alt="CAMPUSOS login, dark theme" width="420"> |
-| **Student dashboard**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/03-student-dashboard.png" alt="Student dashboard" width="420"> | **My Requests — applications & verification checklist**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/04-my-requests.png" alt="My Requests" width="420"> |
-| **AI Assistant — Roman Urdu answer with sources**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/05-ai-assistant-roman-urdu.png" alt="AI Assistant answering in Roman Urdu" width="420"> | **Clearance — per-office status (Library / Hostel / Accounts)**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/06-clearance-detail.png" alt="Clearance detail with per-office status" width="420"> |
-| **Officer clearance queue — Accounts**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/07-officer-clearance-queue.png" alt="Accounts officer clearance queue" width="420"> | **Admin analytics — bottleneck & suggested action first**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/08-admin-analytics.png" alt="Admin analytics" width="420"> |
-| **Certificate — white paper, SAMPLE watermark, QR**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/09-certificate-cmp-demo26.png" alt="Sample certificate CMP-DEMO26" width="420"> | **Public verification — VALID**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/10-verify-valid.png" alt="Certificate verification showing VALID" width="420"> |
-| **Mobile login**<br><img src="https://campusos-xoxh.vercel.app/design-screenshots/11-mobile-login.png" alt="Mobile login" width="220"> | |
+Screenshots will be recaptured from the live deployment under the fictional
+CampusOS Demo University branding; earlier captures were removed because they
+showed superseded branding.
 
 ## Quick start (local)
 
@@ -125,14 +122,12 @@ with fixed code `CMP-DEMO26`** so verification can be tested instantly (see belo
 | Revoke document (`POST /api/documents/[code]/revoke`) | ❌ 403 | ❌ 403 | ✅ admin only, audit-logged; then verifies REVOKED |
 
 ## Theme, images and verification demo (v3)
-- **Theme options:** light/dark toggle pill in the header and on the login page (like the
-  official SIS portal), saved per user in localStorage + cookie, respects the device
+- **Theme options:** light/dark toggle pill in the header and on the login page  saved per user in localStorage + cookie, respects the device
   preference on first visit. The login page follows the theme too: elegant light
-  sign-in panel in light theme, deep navy panel in dark theme (campus photo panel
-  stays photographic in both; the certificate always stays white paper with a SAMPLE, NOT VALID watermark).
-- **Images:** `public/comsats-logo.png` and `public/sahiwal-campus.png` were supplied by
-  the participant for this student demonstration and are used on the login panel, header
-  and certificate.
+  sign-in panel in light theme, deep teal panel in dark theme (original graphic panel
+  stays deep teal in both; the certificate always stays white paper with a SAMPLE, NOT VALID watermark).
+- **Images:** original logo `public/logo.svg` (open book + amber sun on teal,
+  drawn for this project) and icons generated from it; no campus photo.
 - **Instant verification demo:** log out, open `/verify`, enter **`CMP-DEMO26`** (or scan
   the QR code on `/documents/CMP-DEMO26`). You should see a green **VALID** result with
   the actual certificate picture, holder Ayesha Khan (SP25-BCS-004), issue date,
@@ -172,7 +167,7 @@ with fixed code `CMP-DEMO26`** so verification can be tested instantly (see belo
 unpaid fee balance blocks the Accounts part and the certificate until the
 Accounts officer records the payment; returned parts are resubmitted by the
 student; Registrar final approval only after all three offices approve), bonafide/transcript — each with per-type fields, server-side eligibility validation and the named chain Batch Advisor / Department Faculty review → Department Admin / Registrar final approval; students submit/track only their own requests; faculty approve/reject SUBMITTED requests (step 1), admin gives final approval on FACULTY_APPROVED requests; nobody approves their own request; status timeline + deadlines; searchable audit history (`/audit`, admin); on final approval the system **automatically generates the verifiable digital document for every request type** (character/clearance/bonafide certificates and medical-leave, semester-freeze, semester-withdrawal and fee-installment approval letters) with a real QR code (`/documents/[code]`; public `/verify` shows the document picture with a VALID stamp — see security model below). Students can delete a mistaken request before a final decision; it disappears from faculty and admin queues (audit keeps a content-free deletion entry).
-- **AI Campus Assistant & Management Intelligence** (`/assistant`, `POST /api/ai/ask`): **Smart Request** (`POST /api/ai/smart-request`): a student types one sentence in English, Urdu or Roman Urdu ("mujhe job ke liye character certificate chahiye") and Gemini suggests the request type and fills the form fields — the student must review/edit and press Submit themselves; the AI endpoint writes nothing to the database, never submits or approves, and never auto-ticks declaration checkboxes (labelled offline keyword classifier when no key/Gemini fails). RAG over 14 seeded sample-policy articles covering the procedures above; **Gemini embeddings** (`gemini-embedding-001`, cosine similarity, in-memory document cache) find policy passages with TF-IDF-style keyword retrieval as fallback and second signal, relevance threshold on both — below it the assistant honestly answers "not in the sample policies", Confidence Low, no source cited (it will not answer an unrelated question with an irrelevant policy). Questions in **Roman Urdu** ("mujhe character certificate kaise milega?") and **Urdu script** ("کردار سرٹیفکیٹ کیسے ملے گا؟") are mapped to the same sample policies and answered in the user's language with the source cited; offline, the reply is honestly labelled with a prefix in that language plus the matched sample-policy text. Personal questions ("What is my attendance / fee balance / application status?") are answered from the signed-in user's own DB record only; asking about another student is refused. Versioned prompt `campusos-assistant-v4`, citations, confidence from match strength, injection guardrail, `AiCallLog` hash-only. Every answer has a **"Why this answer"** expander showing the exact passage(s) used, confidence, whether Gemini or offline mode answered, and the retrieval method (embedding/keyword/personal-record). AI endpoints and login are **rate-limited** per user/IP (429 + `Retry-After`; in-memory per instance — a shared store is the production upgrade). Also `POST /api/ai/summarise` (notice summaries) and `GET /api/ai/bottlenecks` (admin only; DB-computed facts incl. top bottleneck + suggested action, Gemini explains them if available).
+- **AI Campus Assistant & Management Intelligence** (`/assistant`, `POST /api/ai/ask`): **Smart Request** (`POST /api/ai/smart-request`): a student types one sentence in English, Urdu or Roman Urdu ("mujhe job ke liye character certificate chahiye") and Gemini suggests the request type and fills the form fields — the student must review/edit and press Submit themselves; the AI endpoint writes nothing to the database, never submits or approves, and never auto-ticks declaration checkboxes (labelled offline keyword classifier when no key/Gemini fails). RAG over 14 seeded sample-policy articles covering the procedures above; **Gemini embeddings** (`gemini-embedding-001`, cosine similarity, in-memory document cache) find policy passages with TF-IDF-style keyword retrieval as fallback and second signal, relevance threshold on both — below it the assistant honestly answers "not in the sample policies", Confidence Low, no source cited (it will not answer an unrelated question with an irrelevant policy). Questions in **Roman Urdu** ("mujhe character certificate kaise milega?") and **Urdu script** ("کردار سرٹیفکیٹ کیسے ملے گا؟") are mapped to the same sample policies and answered in the user's language with the source cited; offline, the reply is honestly labelled with a prefix in that language plus the matched sample-policy text. Personal questions ("What is my attendance / fee balance / application status?") are answered from the signed-in user's own DB record only; asking about another student is refused. Versioned prompt `campusos-assistant-v5`, citations, confidence from match strength, injection guardrail, `AiCallLog` hash-only. Every answer has a **"Why this answer"** expander showing the exact passage(s) used, confidence, whether Gemini or offline mode answered, and the retrieval method (embedding/keyword/personal-record). AI endpoints and login are **rate-limited** per user/IP (429 + `Retry-After`; in-memory per instance — a shared store is the production upgrade). Also `POST /api/ai/summarise` (notice summaries) and `GET /api/ai/bottlenecks` (admin only; DB-computed facts incl. top bottleneck + suggested action, Gemini explains them if available).
 - **Smart scheduling & notices:** notices with generated summaries (Gemini when a key is set, otherwise a clearly labelled extractive auto-summary; admin previews the summary before publishing, student/faculty read-only, summary mode stored in `Notice.summaryMode`), weekly timetable (students view only), exam/deadline reminders, faculty/admin room/lab/equipment booking inside campus hours 08:00–16:00 Pakistan time (Asia/Karachi), future bookings only (past or outside-hours requests are rejected 400), with overlap rejection + suggested next free slot.
 - **Analytics & Predictive Campus Operations** (`/analytics`, admin only): every number computed live from the DB with a "data as of" timestamp — applications by type/status, approval turnaround, pending aging + deadline breaches, attendance risk (<80%) with the reason beside each at-risk student (attendance %, fee outstanding, pending requests — from real records) and recovery classes needed, fee overdue, room/lab/equipment booking utilisation + optimisation suggestions, workload forecast from the clearly labelled **simulated weekly history** (seeded weekly counts, not counts of the seeded applications; method + R² in plain words, admission/registration/exam period labels; a period-aware variant — trend plus period effects — was backtested on the last 4 held-back simulated weeks, MAE 4.23 vs the straight line's 4.25, and was **not adopted** because that is not a clear win, so the straight-line trend is kept with both errors shown and a one-sentence explanation per forecast week), overcrowding prediction + balanced-schedule recommendations, a **top bottleneck + one suggested action at the top of the page**, and an insight panel of exactly **3 bullets**: Gemini narrative when a key is set (number-validated against the computed figures), otherwise a deterministic 3-bullet narrative labelled "Auto-generated insight — offline" (Gemini output is accepted only if it is exactly 3 bullets with no invented numbers). Printable performance report included. Faculty see academic-progress/at-risk monitoring on their dashboard (Smart Academic & Resource Management); booking covers classrooms, labs and equipment with conflict detection.
 - **Security:** scrypt password hashes; HMAC-signed httpOnly session cookie with an 8-hour expiry inside the signed token; **no fallback secrets** — `SESSION_SECRET` and `CERT_SECRET` must each be 32+ characters and not an example value, or the app refuses to run (production refuses at startup); server-side RBAC (403 on forbidden actions); server-side-only Gemini key; input validation; no secrets in code or the client bundle.
@@ -232,7 +227,7 @@ See `ARCHITECTURE.md` and `architecture.svg`: Browser → Next.js App Router →
 Mobile-first, low-bandwidth friendly (no heavy dependencies, no chart library, plain Tailwind, small pages). Dates, PKR amounts, Friday Jumu'ah break and local office names reflect a Pakistani public university. Works fully offline except the optional Gemini call — the KB fallback keeps the assistant usable on a weak connection.
 
 ## Assumptions
-- KB articles are realistic SAMPLE policies written for this demo, based on typical CUI procedures — not copied from any official document and not official university records; a real deployment would replace them with the university's own approved policies. The weekly workload series is likewise simulated history for the forecast demo, labelled as such wherever it appears.
+- KB articles are realistic SAMPLE policies written for this demo, written for the fictional demo university — not copied from any official document and not official university records; a real deployment would replace them with the university's own approved policies. The weekly workload series is likewise simulated history for the forecast demo, labelled as such wherever it appears.
 - Demo accounts and data are seeded; a production deployment would use real accounts and Postgres.
 - Gemini free tier is assumed; the app works without any key (Offline KB mode).
 
@@ -245,15 +240,14 @@ Mobile-first, low-bandwidth friendly (no heavy dependencies, no chart library, p
 
 ## Browser identity & interface (v4)
 
-The browser tab shows the COMSATS University Islamabad emblem (favicon generated
-from the supplied logo: `app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`,
+The browser tab shows the original CampusOS Demo University mark (favicon generated
+from `public/logo.svg`: `app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`,
 `public/icon-192.png`, `public/icon-512.png`) with per-page titles such as
 "Sign In | CAMPUSOS", "Dashboard | CAMPUSOS" and "Verify Certificate | CAMPUSOS".
 A web app manifest (`app/manifest.ts`, served at `/manifest.webmanifest`) names the
 app "CAMPUSOS — Smart Campus Portal" for installable-platform behaviour,
-with theme colours for light and dark mode and Open Graph tags using the campus
-photo and logo. The interface includes an elegant portal polish pass:
-gradient navy sidebar with SVG icons, refined cards/stat tiles, motion with
+with theme colours for light and dark mode and Open Graph tags using the logo. The interface includes an elegant portal polish pass:
+gradient deep-teal sidebar with SVG icons, refined cards/stat tiles, motion with
 `prefers-reduced-motion` support, loading skeletons, sticky table headers, and
 print-clean certificates.
 

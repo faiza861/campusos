@@ -8,7 +8,7 @@ build-progress notes are not part of the specification and are omitted.
 
 ---
 
-# CAMPUSOS — GenAI Mastermind (DATUM Society, CUI Sahiwal)
+# CAMPUSOS — GenAI Mastermind (DATUM Society)
 
 ## Source (verified 2026-12-10)
 - Problem Set 04 specification from the GenAI Mastermind portal (https://genai-mastermind-portal.vercel.app/), enrolled participant.
@@ -104,7 +104,7 @@ relevant staff for approval → generates a digitally verifiable certificate onc
 5. System Architecture Diagram URL or uploaded image
 6. Walkthrough & Test Input Instructions for Evaluators * (demo credentials, sample
    inputs, how the GenAI pipeline solves the problem)
-7. IP declaration: original work, grant DATUM Society & CUI Sahiwal non-exclusive
+7. IP declaration: original work, grant DATUM Society non-exclusive
    educational & showcase licence.
 - Milestones: 1 Problem analysis & local constraints, 2 Architecture & data schema,
   3 Core app & end-to-end workflow, 4 Meaningful AI/GenAI pipeline, 5 Security/privacy/

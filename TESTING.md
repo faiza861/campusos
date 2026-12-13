@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**286 automated tests, all passing** (last verified 2026-12-13 against a
+**288 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 286 passed, 0 failed
+npm test               # expect: 288 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 286 checks cover
+## What the 288 checks cover
 
 | Category | Examples |
 |---|---|
@@ -41,7 +41,7 @@ Notes:
 | **Action requests** | Approve/reject/delete/pay/change/cancel/submit/admin asks in English, Roman Urdu and Urdu script (12 phrasings) refused deterministically with a pointer to the right screen and nothing changed (application count asserted unchanged); how-to questions ("How do I apply for clearance?", "Can I pay my fees in parts?") and Smart Request still work |
 | **Assistant language & refusal** | Roman Urdu ("hazri kam ho to kya hoga?", "mujhe character certificate kaise milega?") and Urdu-script retrieval with sources; unrelated questions refused with Low confidence and no sources; prompt-injection guardrail flagged |
 | **AI honesty guardrails** | Contradictory "Not in sample policies" prefix stripped from grounded answers, genuine refusals untouched (`lib/ai/clean.mjs`); analytics insight validator accepts Gemini formatting/label dates but rejects invented numbers, so the offline label is only shown on a real fallback (`lib/ai/insight-validate.mjs`) |
-| **Security** | Production refuses missing/short/example `SESSION_SECRET`/`CERT_SECRET`; 8-hour session expiry; forged/old-format tokens rejected; login throttling; prototype line exactly once in the UI |
+| **Security** | Production refuses missing/short/example `SESSION_SECRET`/`CERT_SECRET`; 8-hour session expiry; forged/old-format tokens rejected; login throttling; single disclaimer exactly once (branding config + login footer); fictional-branding checks (config, logo, no real-university name/assets in app/lib/seed) |
 | **Analytics correctness** | Turnaround never 0 h; exactly 3 insight bullets quoting only computed numbers; top bottleneck + suggested action first; simulated history labelled as simulated |
 | **UI / interaction polish** | Non-clickable cards/rows have no hover-lift or pointer cursor, clickable ones do; 180 ms transitions with pressed + focus-visible states; reduced-motion respected; spinner + disabled busy buttons on every mutating action; confirmation before reject/revoke/delete/clearance-return; inline field errors beside the wrong field with input kept; empty states with a next step; error page with retry and 404 with next steps; loading skeleton on every route; visible labels for search/filter/assistant/verify inputs |
 | **Forecast backtest** | Period-aware (trend + Admission/Registration/Exam/Regular offsets) vs straight line on the last 4 held-back simulated weeks: MAE 4.23 vs 4.25, RMSE 4.63 vs 4.65 — not a clear win, so the straight line is kept and both errors are shown; each forecast week has a one-sentence explanation with its assumed simulated period; unseen periods get no invented effect; synthetic strong-period data proves adoption happens only on a clear win |

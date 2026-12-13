@@ -24,7 +24,7 @@ Total planned length: **2:55** (under 3:00).
 
 ### 0:00–0:12 — Problem (login page on screen)
 > "University paperwork means queues, lost forms and no way to verify a
-> certificate. CAMPUSOS is a paperless campus system for COMSATS Sahiwal —
+> certificate. CAMPUSOS is a paperless campus system for a demo university —
 > live, solo-built, and every record you will see is labelled sample data."
 
 ### 0:12–0:37 — Smart Request (student fills, human approves)
@@ -59,7 +59,7 @@ confidence and Why this answer visible.)*
 > answers in Roman Urdu and cites the eighty-percent rule."
 
 ### 1:57–2:10 — Refusal (trustworthy AI)
-*(Ask: "How many blocks exist in CUI Sahiwal?" → refused, Low confidence,
+*(Ask: "How many blocks exist in CampusOS Demo University?" → refused, Low confidence,
 no sources.)*
 > "When the answer is not in the sample policies, it refuses instead of
 > hallucinating."
@@ -73,7 +73,7 @@ simulated-history label visible.)*
 
 ### 2:30–2:55 — Evaluation, engineering proof + close
 *(Briefly show the GitHub README/TESTING.md/ai-evaluation.md; do not linger.)*
-> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. Behind this are 286 automated tests, a public prompt log
+> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. Behind this are 288 automated tests, a public prompt log
 > and AI disclosure. CAMPUSOS: paperless, verifiable, and honest about its
 > limits. Thank you."
 
@@ -83,7 +83,7 @@ simulated-history label visible.)*
 - [ ] Live URL visible at least once; no localhost in frame
 - [ ] Sources + confidence readable in the assistant scene (pause 1 second)
 - [ ] VALID and TAMPERED both clearly readable
-- [ ] Spoken numbers match reality on recording day (286 tests)
+- [ ] Spoken numbers match reality on recording day (288 tests)
 - [ ] Captions checked word-for-word; total length under 3:00
 - [ ] Upload as the public Google Drive video the portal asks for; test
       the link in a private window before submitting

@@ -1,4 +1,10 @@
-# CAMPUSOS policy sources — official COMSATS check
+# CAMPUSOS policy sources — public reference pages (no affiliation)
+
+> CAMPUSOS presents a **fictional** university (CampusOS Demo University).
+> The public pages below were opened only as references for sample-policy
+> figures. This project is not affiliated with, endorsed by, or an official
+> system of any real university, and no source link from this file is shown
+> in the app or assistant — every rule there is labelled sample policy.
 
 Checked **2026-12-13**. Only pages actually opened on official COMSATS
 domains (`comsats.edu.pk` and subdomains) are cited below. Search-result
@@ -49,7 +55,7 @@ who decided as follows. These decisions are now applied in the app:
 | Bonafide Certificate and Transcript Request | Related service corroborated only: the same official Student Affairs page mentions bona fide certificate applications and transcript services (accessed 2026-12-13). CAMPUSOS procedure/timeline remains sample. |
 | Room and Lab Booking | Sample. No official page opened stated this CAMPUSOS booking procedure. |
 | Examination Rules and Makeup Exams | Sample policy, confirmed from student experience, not an official document (Mid 30%, Terminal 50%, quizzes/assignments 20%; FYP internal + external evaluations, no FYP marks stated). No official source link is attached to this article. |
-| Library Hours and Rules | Sample policy, not an official Sahiwal rule. Islamabad library rules were not applied to Sahiwal. |
+| Library Hours and Rules | Sample policy, not an official university rule. Islamabad library rules were not applied to Sahiwal. |
 | Hostel and Transport | Transport fee corroborated: Rs. 35,000 per semester, fee waivers and instalments not allowed — official COMSATS Sahiwal Transport page, accessed 2026-12-13: https://sahiwal.comsats.edu.pk/Website/comsats-transport. Hostel monthly fee remains sample; no official Sahiwal hostel monthly fee was found on the pages opened. |
 | Class Timetable — Spring 2027 | Sample demonstration timetable. |
 | How Applications Are Approved | Sample CAMPUSOS workflow description. |

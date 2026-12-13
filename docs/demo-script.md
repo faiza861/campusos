@@ -2,7 +2,8 @@
 
 Total: exactly 3:00. Record the screen at 1080p.
 All data shown is SAMPLE / SIMULATED — say so in narration. The login footer
-carries the prototype line; certificates carry a SAMPLE, NOT VALID watermark.
+carries the single disclaimer
+("Student competition project. Not an official university system."); certificates carry a SAMPLE, NOT VALID watermark.
 The assistant answers from sample policies (not official university records).
 Mention the competition only in narration and the end card.
 
