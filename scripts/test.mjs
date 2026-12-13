@@ -194,6 +194,26 @@ check("attendance: no-lab course has lecture only, no lab warning", attDemo.perC
 const attSafe = summariseAttendance([{ courseCode:"CS-201", courseName:"Data Structures", teacher:"Dr. Bilal Ahmed", lectureAttended:29, lectureTotal:30, labAttended:12, labTotal:12 }]);
 check("attendance: all components >=80 means no warning", !attSafe.belowThreshold && attSafe.warnings.length===0);
 
+
+// --- Stage 3: Track My Requests derivation -------------------------------
+const { deriveTrack, trackSummaryLine, TRACK_REFRESH_MS, TRACK_PATH } = await import("../lib/track.mjs");
+const tSub = deriveTrack({ id: 1, type: "BONAFIDE_TRANSCRIPT", status: "SUBMITTED", createdAt: "2026-12-10T10:00:00Z", deadline: "2026-12-17T10:00:00Z", applicantName: "Ayesha Khan", steps: [], documents: [] }, { facultyName: "Dr. Bilal Ahmed (Batch Advisor / Department Faculty)", adminName: "Admin (Department Admin / Registrar)" });
+check("track: submitted stage/waiting-with/next step + dated steps", /Step 1 of 2/.test(tSub.stage) && /Dr\. Bilal Ahmed/.test(tSub.waitingWith) && /reviews it/.test(tSub.nextStep) && tSub.steps[0].state === "done" && !!tSub.steps[0].when && tSub.download === null);
+const tRej = deriveTrack({ id: 2, type: "SEMESTER_WITHDRAWAL", status: "REJECTED", createdAt: "2026-11-18T10:00:00Z", deadline: null, applicantName: "Usman Ali", steps: [{ role: "FACULTY", decision: "REJECT", comment: "After the Mid; withdrawal not allowed now.", createdAt: "2026-11-22T10:00:00Z", approverName: "Dr. Bilal Ahmed" }], documents: [] }, {});
+check("track: rejection reason + next step shown", /Rejected/.test(tRej.stage) && /After the Mid/.test(tRej.rejectionReason) && /new application/.test(tRej.nextStep));
+const tClear = deriveTrack({ id: 3, type: "CLEARANCE_CERTIFICATE", status: "CLEARANCE_PENDING", createdAt: "2026-12-10T10:00:00Z", deadline: null, applicantName: "Fatima Zahra", steps: [], documents: [] },
+  { officerNames: { LIBRARY: "Lib Officer", HOSTEL: "Hostel Officer", ACCOUNTS: "Accounts Officer" },
+    clearanceViews: [
+      { office: "LIBRARY", label: "Library", displayStatus: "RETURNED", comment: "Book still issued, PKR 300 fine unpaid.", deadline: "2026-12-16T10:00:00Z", decidedAt: "2026-12-12T10:00:00Z", officerName: "Lib Officer" },
+      { office: "HOSTEL", label: "Hostel", displayStatus: "BLOCKED", blockReason: "Hostel dues outstanding.", deadline: null, decidedAt: null, officerName: null },
+      { office: "ACCOUNTS", label: "Accounts", displayStatus: "PENDING", comment: null, deadline: null, decidedAt: null, officerName: null },
+    ] });
+check("track: clearance per-office waiting-with, return reason, next step", /Hostel officer/.test(tClear.waitingWith) && /Accounts officer/.test(tClear.waitingWith) && /Library returned: Book still issued/.test(tClear.rejectionReason) && /resubmit/.test(tClear.nextStep) && tClear.steps.length === 5);
+const tDone = deriveTrack({ id: 4, type: "CHARACTER_CERTIFICATE", status: "APPROVED", createdAt: "2026-12-08T10:00:00Z", deadline: null, applicantName: "Ayesha Khan", steps: [], documents: [{ title: "Character Certificate", verificationCode: "CMP-DEMO26", createdAt: "2026-12-11T10:00:00Z", revokedAt: null }] }, {});
+check("track: approved download link + summary line matches derivation", tDone.download.href === "/documents/CMP-DEMO26" && /stage: Approved/.test(trackSummaryLine(tDone, "Character certificate")) && /download at \/documents\/CMP-DEMO26/.test(trackSummaryLine(tDone, "Character certificate")));
+check("track: refresh interval 15s, path, auto-refresh pauses when hidden", TRACK_REFRESH_MS === 15000 && TRACK_PATH === "/track" && /visibilityState/.test(fs.readFileSync("app/track/AutoRefresh.tsx", "utf8")) && /router\.refresh\(\)/.test(fs.readFileSync("app/track/AutoRefresh.tsx", "utf8")));
+check("track: empty state with next step in page source", /You have not submitted any requests yet/.test(fs.readFileSync("app/track/page.tsx", "utf8")) && /Start a new request/.test(fs.readFileSync("app/track/page.tsx", "utf8")));
+
 const { checkRateLimit } = await import("../lib/rate-limit.mjs");
 const rlNow = Date.now();
 let rlLast = null;
@@ -760,6 +780,20 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   const otherFeesR = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(fatima.cookie), body: JSON.stringify({ question: "What is Usman Ali fee balance?" }) });
   const otherFees = { status: otherFeesR.status, body: await otherFeesR.json() };
   check("stage2 privacy: other student fees refused, no figures leak", otherFees.status === 200 && !/42,500/.test(otherFees.body.answer || "") && /only answer about your own/i.test(otherFees.body.answer || ""), (otherFees.body.answer || "").slice(0, 140));
+
+  // --- Stage 3: Track My Requests page + assistant match -------------------
+  r = await fetch(BASE + "/track", { headers: { Cookie: student.cookie } }); const trackHtml = stripScripts(await r.text());
+  check("track page: own requests, stage, waiting with, download CMP-DEMO26", r.status === 200 && /Track My Requests/.test(trackHtml) && /Current stage/.test(trackHtml) && /Waiting with/.test(trackHtml) && /Next step/.test(trackHtml) && /CMP-DEMO26/.test(trackHtml) && /Download (<!-- -->)?Character Certificate/.test(trackHtml) && /every 15 seconds/.test(trackHtml), `status=${r.status}`);
+  check("track privacy: student page has no other student's requests", !/Usman Ali/.test(trackHtml) && !/Fatima Zahra/.test(trackHtml) && !/Semester withdrawal/i.test(trackHtml));
+  r = await fetch(BASE + "/track", { headers: { Cookie: fatima.cookie } }); const fatimaTrack = stripScripts(await r.text());
+  check("track clearance: per-office status, return reason, waiting officers", /Library office part/.test(fatimaTrack) && /RETURNED/.test(fatimaTrack) && /PKR 300 fine is unpaid/.test(fatimaTrack) && /Hostel dues outstanding/.test(fatimaTrack) && /Accounts officer/.test(fatimaTrack));
+  r = await fetch(BASE + "/track", { headers: { Cookie: usman.cookie } }); const usmanTrack = stripScripts(await r.text());
+  check("track rejected: reason/next step for rejected withdrawal", /Rejected — completed/.test(usmanTrack) && /Reason:/.test(usmanTrack));
+  r = await fetch(BASE + "/track", { headers: { Cookie: faculty.cookie } }); const facultyTrack = stripScripts(await r.text());
+  check("track: non-student gets no tracking data (redirected to applications)", !/Current stage/.test(facultyTrack) && !/Waiting with/.test(facultyTrack), `status=${r.status} url=${r.url}`);
+  const trackAsk = certTrack; // reuse: same shared derivation, avoids extra AI rate-limit use
+  check("assistant matches track page: stage/waiting/next + /track link", /stage:/.test(trackAsk.body.answer || "") && /waiting with:/.test(trackAsk.body.answer || "") && /next step:/.test(trackAsk.body.answer || "") && /\/track/.test(trackAsk.body.answer || ""), (trackAsk.body.answer || "").slice(0, 260));
+
   r = await fetch(BASE + "/applications", { headers: { Cookie: student.cookie } }); const appsHtml = await r.text();
   check("applications/checklist course-wise: warning data reaches form + checklist", /CS-203/.test(appsHtml) && /overall average/.test(appsHtml));
   // Rate-limit burst on smart-request (limit 20/min for this user): 429 expected.

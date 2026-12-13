@@ -296,3 +296,17 @@ clarifying/greeting/unrelated routes, action guardrail retained.
 `docs/ai-evaluation.md`. Deployment still rate-limited on Vercel;
 verified on a local production build with real Gemini via secure
 connector, not on the live site.
+
+## 2026-12-13 — Stage 3: Track My Requests
+
+Prompt intent (paraphrased): one student page showing every request
+and certificate — current stage, who it is waiting with, completed
+steps with dates, rejection/return reason, next step, download link —
+refreshing every 15 seconds, reusing the timeline; assistant status
+answers must match the page and link to it.
+Outcome: `/track` page (student-only, own requests only) with shared
+status derivation in `lib/track.mjs` used by both the page and the
+assistant, clearance per-office waiting-with/reasons, 15-second
+auto-refresh pausing when the tab is hidden, helpful empty state.
+323 tests passed. Deployment still rate-limited on Vercel; verified
+locally (build, tests, 360px screenshot), not live yet.

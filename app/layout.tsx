@@ -60,6 +60,7 @@ const NAV: Record<string, [string, string][]> = {
   STUDENT: [
     ["/dashboard", "Dashboard"],
     ["/applications", "My Requests"],
+    ["/track", "Track My Requests"],
     ["/assistant", "AI Assistant"],
     ["/notices", "Notices"],
     ["/timetable", "Timetable"],

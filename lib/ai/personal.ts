@@ -8,6 +8,9 @@ import { attendanceSummary } from "../student-record";
 // @ts-ignore - plain JS module
 import { summariseAttendance } from "../attendance.mjs";
 import { ATTENDANCE_THRESHOLD, PROCEDURE_META, isProcedureType } from "../procedures";
+import { trackForStudent } from "../track-server";
+// @ts-ignore - plain JS module
+import { trackSummaryLine, TRACK_PATH } from "../track.mjs";
 
 type SessionUser = { id: number; name: string; role: string; studentId: string | null; department: string; semester: number };
 
@@ -18,14 +21,6 @@ export interface PersonalResult {
 }
 
 const typeLabel = (t: string) => (isProcedureType(t) ? PROCEDURE_META[t].label : t);
-const STATUS_TEXT: Record<string, string> = {
-  SUBMITTED: "awaiting Batch Advisor / Department Faculty review",
-  FACULTY_APPROVED: "awaiting Department Admin / Registrar final approval",
-  CLEARANCE_PENDING: "with the Library, Hostel and Accounts officers (each deciding their own part)",
-  CLEARANCE_OFFICES_APPROVED: "offices cleared, awaiting Registrar final approval",
-  APPROVED: "approved",
-  REJECTED: "rejected",
-};
 
 async function asksAboutAnotherStudent(user: SessionUser, q: string): Promise<boolean> {
   const lower = ` ${q.toLowerCase()} `;
@@ -88,26 +83,22 @@ async function studentPersonal(user: SessionUser, q: string, force?: string): Pr
     };
   }
   if (force === "requests" || force === "certificate_tracking" || (/\b(request|requests|application|applications|status|pending|approved|certificate|darkhwast)\b/.test(q) || /درخواست/.test(q)) && mine) {
-    const apps = await prisma.application.findMany({
-      where: { applicantId: user.id },
-      orderBy: { createdAt: "desc" },
-      take: 6,
-      include: { documents: { select: { verificationCode: true } } },
-    });
-    if (apps.length === 0)
-      return { kind: "personal", text: `From your records\n\nYou have not submitted any applications yet. You can start one under My Requests.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
-    const lines = apps
-      .map(
-        (a) =>
-          `• #${a.id} ${typeLabel(a.type)} — ${STATUS_TEXT[a.status] ?? a.status}${a.deadline ? ` (decision deadline ${new Date(a.deadline).toLocaleDateString()})` : ""}${a.documents[0] ? ` — certificate code ${a.documents[0].verificationCode}` : ""}`,
-      )
-      .join("\n");
-    const pending = apps.filter((a) =>
-      ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status),
+    // Stage 3: same shared derivation as the /track page, so this
+    // answer matches Track My Requests exactly.
+    const tracks = await trackForStudent(user);
+    if (tracks.length === 0)
+      return { kind: "personal", text: `From your records\n\nYou have not submitted any applications yet. You can start one under My Requests, then follow it on Track My Requests (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+    const shown = force === "certificate_tracking"
+      ? tracks.filter((t: any) => t.download || /CERTIFICATE/.test(t.type))
+      : tracks;
+    const list = (shown.length ? shown : tracks).slice(0, 6);
+    const lines = list.map((t: any) => trackSummaryLine(t, typeLabel(t.type))).join("\n");
+    const pending = tracks.filter((t: any) =>
+      ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(t.status),
     ).length;
     return {
       kind: "personal",
-      text: `From your records\n\nYour applications (most recent first):\n${lines}\n\n${pending} of these ${pending === 1 ? "is" : "are"} still awaiting a decision.\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
+      text: `From your records\n\nYour applications (most recent first):\n${lines}\n\n${pending} of these ${pending === 1 ? "is" : "are"} still awaiting a decision. Track every stage live on Track My Requests (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
   if (force === "timetable" || /\b(timetable|classes|schedule|lectures?)\b/.test(q) && (mine || /\btoday\b/.test(q))) {
@@ -228,20 +219,7 @@ export async function personalAnswer(user: SessionUser, question: string): Promi
 export async function personalForIntent(user: SessionUser, intent: string, question: string): Promise<PersonalResult | null> {
   if (await asksAboutAnotherStudent(user, question)) return refusal(user);
   if (user.role !== "STUDENT") return staffPersonal(user, question.toLowerCase());
-  if (intent === "certificate_tracking") {
-    const apps = await prisma.application.findMany({
-      where: { applicantId: user.id }, orderBy: { createdAt: "desc" }, take: 6,
-      include: { documents: { select: { verificationCode: true, title: true } } },
-    });
-    const issued = apps.filter((a) => a.documents.length > 0);
-    const pending = apps.filter((a) => a.documents.length === 0 && ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status));
-    const lines: string[] = [];
-    for (const a of issued) lines.push(`• ${a.documents[0].title} — issued, certificate code ${a.documents[0].verificationCode}. Anyone can check it on the Verify page (/verify).`);
-    for (const a of pending) lines.push(`• ${typeLabel(a.type)} — not issued yet: ${STATUS_TEXT[a.status] ?? a.status}${a.deadline ? ` (decision deadline ${new Date(a.deadline).toLocaleDateString()})` : ""}.`);
-    return {
-      kind: "personal",
-      text: `From your records\n\n${lines.length ? lines.join("\n") : "You have no issued certificates and no pending certificate requests yet. Apply under My Requests → New Request."}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
-    };
-  }
+  if (intent === "certificate_tracking" || intent === "requests")
+    return studentPersonal(user, question.toLowerCase(), intent);
   return studentPersonal(user, question.toLowerCase(), intent);
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { Spinner } from "../ui";
 
 type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
@@ -17,6 +18,19 @@ const EXAMPLES = [
   "Mujhe character certificate kaise milega?",
   "کردار سرٹیفکیٹ کیسے ملے گا؟",
 ];
+
+
+// Turn in-app paths in an answer (e.g. /track, /documents/CMP-XXXXXX)
+// into real links, leaving all other text untouched.
+function linkify(text: string) {
+  return text.split(/(\/(?:track|documents\/[A-Z0-9-]+|verify|applications|dashboard|timetable|notices)\b)/g).map((part, i) =>
+    /^\/(track|documents\/|verify|applications|dashboard|timetable|notices)/.test(part) ? (
+      <Link key={i} className="link font-medium" href={part}>{part}</Link>
+    ) : (
+      part
+    ),
+  );
+}
 
 export default function AssistantClient() {
   const [q, setQ] = useState("");
@@ -107,7 +121,7 @@ export default function AssistantClient() {
               {m.confidence ? ` · Confidence: ${m.confidence}` : ""}
             </span>
           </p>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{m.a}</p>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{linkify(m.a)}</p>
           {m.mode === "error" && (
             <button type="button" className="btn-secondary mt-2" disabled={loading} onClick={() => ask(m.q)}>
               Retry this question
