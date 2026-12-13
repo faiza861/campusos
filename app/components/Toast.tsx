@@ -30,12 +30,12 @@ export default function Toaster() {
 
   if (items.length === 0) return null;
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[70] flex w-[min(92vw,360px)] flex-col gap-2" role="status" aria-live="polite">
+    <div className="toast-region pointer-events-none fixed bottom-4 right-4 z-[70] flex w-[min(92vw,360px)] flex-col gap-2" role="status" aria-live="polite">
       {items.map((t) => (
         <div
           key={t.id}
           className={
-            "pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg " +
+            "toast-item pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg " +
             (t.kind === "success"
               ? "border-green-600/40 bg-[#0c2b1a] text-green-100"
               : "border-red-500/40 bg-[#33131a] text-red-100")
@@ -46,7 +46,7 @@ export default function Toaster() {
           <button
             type="button"
             aria-label="Dismiss"
-            className="-my-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="-my-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             onClick={() => setItems((prev) => prev.filter((x) => x.id !== t.id))}
           >
             ✕

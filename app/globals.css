@@ -291,3 +291,71 @@ button:not(:disabled), a[href] { cursor: pointer; }
     max-width: 100% !important;
   }
 }
+
+/* ---- UI polish pass (2026-12-13): interaction states & consistency ----
+   Same layout/colours/branding. Only clickable things look clickable:
+   plain cards/stats/table rows no longer lift or highlight on hover. */
+.card:hover, .stat:hover { box-shadow: var(--shadow-sm); }
+a.card, .card-link { display: block; transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
+a.card:hover, .card-link:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); border-color: var(--border-strong); }
+a.card:active, .card-link:active { transform: translateY(0); }
+.tbl tbody tr:hover { background: transparent; }
+.tbl tbody tr.row-clickable { cursor: pointer; transition: background-color .18s ease; }
+.tbl tbody tr.row-clickable:hover { background: var(--row-hover); }
+.tbl tbody tr.row-clickable:active { background: var(--info-bg); }
+
+/* Uniform 150-200ms transitions + pressed states on every control */
+.btn, .btn-secondary, .btn-danger, .link, .navlink, .crumb a,
+button, a[href], summary, select, input[type="checkbox"], input[type="radio"] {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity, filter;
+  transition-duration: .18s; transition-timing-function: ease;
+}
+.btn-secondary:active:not(:disabled), .btn-danger:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.link:active, .crumb a:active { color: var(--link-hover); text-decoration-thickness: 2px; }
+.link { border-radius: 4px; }
+.link:focus-visible { outline: 2px solid #3b4cc0; outline-offset: 2px; }
+button:disabled { cursor: not-allowed; }
+summary { cursor: pointer; border-radius: 6px; }
+summary:hover { color: var(--link); }
+summary:active { color: var(--link-hover); }
+input[type="checkbox"], input[type="radio"] { accent-color: #2e3a9e; cursor: pointer; }
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { cursor: not-allowed; }
+select.input { cursor: pointer; }
+select.input:disabled { cursor: not-allowed; }
+
+/* Comfortable tap targets for standalone action links (tables, cards) */
+.link-action { display: inline-flex; min-height: 40px; align-items: center; padding: 0 .25rem; }
+
+/* Spinner shown inside busy buttons (aria-hidden; button text announces) */
+@keyframes campusos-spin { to { transform: rotate(360deg); } }
+.spinner {
+  display: inline-block; width: 1em; height: 1em; flex: none; border-radius: 9999px;
+  border: 2px solid currentColor; border-top-color: transparent;
+  animation: campusos-spin .7s linear infinite; vertical-align: -0.12em;
+}
+[aria-busy="true"] { cursor: progress; }
+
+/* Inline form errors beside the wrong field */
+.input[aria-invalid="true"] { border-color: #b91c1c; }
+.input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(185,28,28,.22); }
+.field-error { color: var(--error-text); @apply mt-1 text-sm font-medium; }
+.field-hint { color: var(--muted); @apply mt-1 text-xs; }
+
+/* Helpful empty states: message + next step, never a bare blank list */
+.empty-state {
+  border: 1px dashed var(--border-strong); border-radius: .75rem;
+  background: var(--surface-2); color: var(--muted);
+  @apply px-4 py-5 text-center text-sm;
+}
+.empty-state .empty-title { color: var(--heading); @apply font-semibold; }
+.empty-state a { color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.empty-state a:hover { color: var(--link-hover); }
+
+/* Toast entrance (reduced-motion block above already neutralises it) */
+@keyframes campusos-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast-item { animation: campusos-toast-in .18s ease both; }
+
+@media print {
+  .toast-region, [role="alertdialog"] { display: none !important; }
+  a.card, .card-link { transform: none !important; box-shadow: none !important; }
+}

@@ -38,7 +38,7 @@ export default function ThemeToggle({ onDark = false }: { onDark?: boolean }) {
       aria-pressed={isDark}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
       className={
-        "inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 " +
+        "inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 " +
         (onDark
           ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
           : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--info-bg)]")

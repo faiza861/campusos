@@ -48,6 +48,14 @@ const appSource = appSourceFiles("app").map((f) => fs.readFileSync(f, "utf8")).j
 const prototypeLine = "Student prototype for demonstration. Not an official COMSATS system.";
 check("prototype line exactly once in app/ source (login footer)", appSource.split(prototypeLine).length - 1 === 1, `count=${appSource.split(prototypeLine).length - 1}`);
 check("no Copyright COMSATS line in app/ source", !/Copyright © COMSATS/.test(appSource));
+// --- UI polish: interaction states, navigation, consistency -------------
+const globalsCss = fs.readFileSync("app/globals.css", "utf8");
+check("ui: non-clickable cards/rows do not look clickable, clickable cards/rows do", /\.card:hover, \.stat:hover \{ box-shadow: var\(--shadow-sm\); \}/.test(globalsCss) && /a\.card:hover/.test(globalsCss) && /tr\.row-clickable:hover/.test(globalsCss) && /\.tbl tbody tr:hover \{ background: transparent; \}/.test(globalsCss));
+check("ui: 180ms transitions, pressed states, focus-visible, reduced motion", /transition-duration: \.18s/.test(globalsCss) && /\.btn-secondary:active/.test(globalsCss) && /:focus-visible/.test(globalsCss) && /prefers-reduced-motion: reduce/.test(globalsCss));
+check("ui: spinner, field-error, empty-state and tap-target styles exist", /\.spinner/.test(globalsCss) && /campusos-spin/.test(globalsCss) && /\.field-error/.test(globalsCss) && /\.empty-state/.test(globalsCss) && /\.link-action/.test(globalsCss));
+const shellSrc = fs.readFileSync("app/components/Shell.tsx", "utf8");
+check("ui: nav current page + mobile drawer aria-expanded/controls/Escape/backdrop", /aria-current=\{active \? "page"/.test(shellSrc) && /aria-expanded=\{open\}/.test(shellSrc) && /aria-controls="portal-nav-drawer"/.test(shellSrc) && /e\.key === "Escape"/.test(shellSrc) && /aria-label="Close navigation"/.test(shellSrc));
+check("ui: shared Spinner + EmptyState helpers exported", /export function Spinner/.test(fs.readFileSync("app/ui.tsx", "utf8")) && /export function EmptyState/.test(fs.readFileSync("app/ui.tsx", "utf8")));
 // --- Polish: contradictory refusal prefix + insight label honesty ---------
 const { cleanGroundedAnswer } = await import("../lib/ai/clean.mjs");
 const grounded = cleanGroundedAnswer("Not in sample policies. Hazri 80% se kam ho to condonation ke liye HOD ko application dein. Source: Attendance Policy and the 80% Rule", { hasSources: true, language: "roman-urdu" });

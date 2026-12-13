@@ -102,3 +102,27 @@ export const ROLE_LABEL: Record<string, string> = {
   HOSTEL_OFFICER: "Hostel Officer",
   ACCOUNTS_OFFICER: "Accounts Officer",
 };
+
+/** Small inline spinner for busy buttons; the button label announces state. */
+export function Spinner() {
+  return <span className="spinner" aria-hidden="true" />;
+}
+
+/** Helpful empty state: what is empty, why, and the next step. */
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="empty-state" role="status">
+      <p className="empty-title">{title}</p>
+      {children ? <p className="mt-1">{children}</p> : null}
+      {action ? <p className="mt-3">{action}</p> : null}
+    </div>
+  );
+}

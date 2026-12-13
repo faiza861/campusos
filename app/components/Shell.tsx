@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Roundel, ROLE_LABEL } from "../ui";
@@ -52,12 +52,14 @@ export default function Shell({
 }) {
   const pathname = usePathname() || "";
   const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   // Close the mobile drawer on navigation / Escape, lock scroll while open.
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    closeRef.current?.focus();
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
@@ -114,7 +116,7 @@ export default function Shell({
                 "flex min-h-[44px] items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300 " +
                 (active
                   ? "border-peri-300 bg-white/15 font-bold text-white"
-                  : "border-transparent font-medium text-indigo-100/85 hover:bg-white/10 hover:text-white")
+                  : "border-transparent font-medium text-indigo-100/85 hover:bg-white/10 hover:text-white active:bg-white/20")
               }
             >
               <NavIcon href={href} active={active} />
@@ -134,15 +136,16 @@ export default function Shell({
 
       {/* Mobile drawer */}
       {open && (
-        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Portal navigation">
+        <div id="portal-nav-drawer" className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Portal navigation">
           <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-[min(84vw,300px)] shadow-2xl">
             {sidebar}
             <button
+              ref={closeRef}
               type="button"
               aria-label="Close navigation"
               onClick={() => setOpen(false)}
-              className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300"
+              className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/15 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
@@ -158,8 +161,9 @@ export default function Shell({
               type="button"
               aria-label="Open navigation"
               aria-expanded={open}
+              aria-controls="portal-nav-drawer"
               onClick={() => setOpen(true)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] transition-colors hover:bg-[var(--info-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 lg:hidden"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
@@ -182,7 +186,7 @@ export default function Shell({
               <form action="/api/auth/logout" method="post" className="inline">
                 <button
                   type="submit"
-                  className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   Log out
                 </button>
