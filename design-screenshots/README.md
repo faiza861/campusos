@@ -1,8 +1,9 @@
 # CAMPUSOS — Design Screenshots
 
-Recaptured 13 December 2026 under the fictional **CampusOS Demo University**
-branding (original open-book logo, teal/amber colours from
-`lib/branding.mjs`), desktop 1440×900 unless noted; mobile 390×844.
+Recaptured 13 December 2026 from the current build: fictional
+**CampusOS Demo University**, original Logo A (Classic shield), deep
+indigo + violet design, role-based menus. Desktop 1440x900 unless noted;
+mobile login 360x740 with the sign-in form on the first screen.
 Read-only navigation only — no applications were submitted, approved, paid
 or deleted for these shots; the one action was the AI Assistant question in
 shot 05.
@@ -14,14 +15,14 @@ Student competition project. Not an official university system.
 
 | File | Screen | Account / viewport | What it shows |
 | --- | --- | --- | --- |
-| `01-login-light.png` | Sign in (light theme) | Public, 1440×900 | Fictional university panel with original logo, Student/Faculty/Officer/Admin tabs, registration-number student login, published demo accounts |
-| `02-login-dark.png` | Sign in (dark theme) | Public, 1440×900 | Same login in dark theme — the sign-in panel follows the theme toggle |
-| `03-student-dashboard.png` | Student dashboard | Student SP25-BCS-004, 1440×900 | Request alerts, counts, 88% attendance, my requests, fee status Spring 2027 PAID, latest notices |
-| `04-my-requests.png` | My Requests | Student SP25-BCS-004, 1440×900 | Smart Request one-sentence form fill, new-application form, request alerts |
-| `05-ai-assistant-roman-urdu.png` | AI Campus Assistant | Student SP25-BCS-004, 1440×900 | Roman Urdu question "hazri kam ho to kya hoga?" answered from sample policies with sources cited and Confidence: High (offline KB label shown in this capture; live deployment answers via Gemini) |
-| `06-clearance-detail.png` | Clearance certificate application | Student FA24-BSE-021, 1440×900 | Per-office clearance from records — Library RETURNED (book issued + PKR 300 fine), Hostel BLOCKED (PKR 8,000 dues), Accounts BLOCKED |
-| `07-officer-clearance-queue.png` | Accounts clearance queue | Accounts Officer, 1440×900 | Officer decides only the Accounts part; blocked case with reason, approve disabled while unpaid |
-| `08-admin-analytics.png` | Analytics & Predictive Operations | Admin, 1440×900 | Top bottleneck + suggested action first, 3-bullet insight from exact computed numbers, forecast from labelled simulated history |
-| `09-certificate-cmp-demo26.png` | Character Certificate CMP-DEMO26 | Public, 1440×900 | White-paper certificate, fictional university header, good character and conduct, SAMPLE NOT VALID watermark, QR code, SHA-256 fingerprint |
-| `10-verify-valid.png` | Verify a certificate | Public, 1440×900 | Public verification of CMP-DEMO26 showing VALID — matches the CAMPUSOS demo record |
-| `11-mobile-login.png` | Sign in (mobile) | Public, 390×844 | Responsive mobile login: fictional banner, theme toggle, role tabs, no overlap |
+| `01-login-light.png` | Sign in (light) | Public, 1440x900 | "Your campus, without the queues", Logo A, Student/Faculty/Officer/Counsellor/Admin tabs, registration-number student login, demonstration accounts |
+| `02-login-dark.png` | Sign in (dark) | Public, 1440x900 | Same login in dark theme |
+| `03-student-dashboard.png` | Student Home | Student SP25-BCS-004, 1440x900 | "What needs your action", course-wise attendance with CS-203 lab 75% warning, role menu (Home, My Requests, Assistant, Notices & Timetable) |
+| `04-my-requests.png` | My Requests — New request tab | Student SP25-BCS-004, 1440x900 | Tabs (New request / My progress / My support), Smart Request one-sentence fill, required-information checklist |
+| `05-ai-assistant-roman-urdu.png` | Assistant | Student SP25-BCS-004, 1440x900 | Roman Urdu "hazri kam ho to kya hoga?" answered in Roman Urdu from sample policies, source cited, one Confidence badge |
+| `06-clearance-detail.png` | Clearance certificate application | Student FA24-BSE-021, 1440x900 | Per-office clearance from records — Library RETURNED, Hostel BLOCKED, Accounts BLOCKED with reasons |
+| `07-officer-clearance-queue.png` | Accounts Clearance Queue | Accounts Officer, 1440x900 | Officer decides only the Accounts part; blocked while unpaid, reason shown |
+| `08-admin-analytics.png` | Admin Home & Analytics | Admin, 1440x900 | Action cards, simulated Workload forecast (busy period, overcrowding risk, recommended schedule), stuck requests, overdue fees |
+| `09-certificate-cmp-demo26.png` | Character Certificate CMP-DEMO26 | Public, 1440x900 | Indigo/gold certificate, "This is to certify that", name once, SAMPLE watermark, QR, issue date + issuing authority |
+| `10-verify-valid.png` | Verify a certificate | Public, 1440x900 | Public verification of CMP-DEMO26 showing VALID — matches the CAMPUSOS demo record |
+| `11-mobile-login.png` | Sign in (mobile) | Public, 360x740 | Sign-in form on the first screen, neat role tabs, no sideways scrolling |

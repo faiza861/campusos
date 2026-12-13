@@ -60,7 +60,7 @@ export async function certificateQr(
       width: 320,
       margin: 2,
       errorCorrectionLevel: "M",
-      color: { dark: "#06302c", light: "#ffffff" },
+      color: { dark: "#23235f", light: "#ffffff" },
     });
     return { verifyUrl, qrDataUrl };
   } catch {

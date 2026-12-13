@@ -112,7 +112,7 @@ export default async function Verify({
   const body = (
     <div className="space-y-5 text-slate-900 dark:text-slate-100">
       <div>
-        <h1 className="text-2xl font-bold text-[#06302c] dark:text-white">Verify a certificate</h1>
+        <h1 className="text-2xl font-bold text-[#23235f] dark:text-white">Verify a certificate</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           Scan the certificate QR code or enter its code to check: VALID (matches the CAMPUSOS
           demo record as signed), TAMPERED (altered after signing) or REVOKED. No sign-in required.
@@ -263,14 +263,14 @@ export default async function Verify({
       <section aria-labelledby="how-verification-works" className="max-w-3xl">
         <h2
           id="how-verification-works"
-          className="text-lg font-bold text-[#06302c] dark:text-white"
+          className="text-lg font-bold text-[#23235f] dark:text-white"
         >
           How verification works
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {SECURITY_STEPS.map(([title, text]) => (
             <div key={title} className={card}>
-              <h3 className="text-sm font-bold text-[#06302c] dark:text-white">{title}</h3>
+              <h3 className="text-sm font-bold text-[#23235f] dark:text-white">{title}</h3>
               <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                 {text}
               </p>
@@ -288,7 +288,7 @@ export default async function Verify({
   if (user) return body;
   return (
     <div className="min-h-screen bg-[#eef6f5] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="bg-[#06302c] text-white shadow-md">
+      <header className="bg-[#23235f] text-white shadow-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
