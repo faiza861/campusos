@@ -176,10 +176,19 @@ export function bookingUtilisation(
   const busiest = resources[0] ?? null;
   const leastUsed = [...resources].sort((a, b) => a.bookedHours - b.bookedHours || a.resource.localeCompare(b.resource))[0] ?? null;
   const suggestions: string[] = [];
+  // Same-kind rule: a resource may only ever be suggested as an alternative
+  // for another resource of the SAME kind (lab for a lab, room for a room,
+  // equipment for equipment). Equipment is never suggested to replace a
+  // room or lab; with no suitable same-kind alternative, no resource
+  // suggestion is made at all.
+  const sameTypeIdle = busiest
+    ? resources
+        .filter((r) => r.resourceType === busiest.resourceType && r.resource !== busiest.resource)
+        .sort((a, b) => a.bookedHours - b.bookedHours)[0]
+    : undefined;
+  const sameKindIdleResource =
+    busiest && sameTypeIdle && busiest.bookedHours > sameTypeIdle.bookedHours ? sameTypeIdle : null;
   if (busiest && leastUsed && busiest.resource !== leastUsed.resource) {
-    const sameTypeIdle = resources
-      .filter((r) => r.resourceType === busiest.resourceType && r.resource !== busiest.resource)
-      .sort((a, b) => a.bookedHours - b.bookedHours)[0];
     if (sameTypeIdle && busiest.bookedHours > sameTypeIdle.bookedHours) {
       suggestions.push(
         `${busiest.resource} is the most booked resource at ${busiest.bookedHours} booked hours (${busiest.utilisationPct}% of bookable time in the window), while ${sameTypeIdle.resource} has only ${sameTypeIdle.bookedHours} booked hours (${sameTypeIdle.utilisationPct}%). Offer ${sameTypeIdle.resource} first for new ${busiest.resourceType.toLowerCase()} bookings to balance load.`,
@@ -188,8 +197,8 @@ export function bookingUtilisation(
     suggestions.push(
       `The quietest start slot is ${leastUsedSlot.slot} with ${leastUsedSlot.bookedHours} booked hours starting then, versus ${busiestSlot.bookedHours} booked hours starting at ${busiestSlot.slot}. Steering flexible bookings to ${leastUsedSlot.slot} spreads demand across the day.`,
     );
-    if (leastUsed.bookedHours === 0) {
-      suggestions.push(`${leastUsed.resource} (${leastUsed.resourceType.toLowerCase()}) has 0 bookings in the window — it is idle capacity that can absorb overflow before any new room or equipment is requested.`);
+    if (leastUsed.bookedHours === 0 && leastUsed.resourceType === busiest.resourceType) {
+      suggestions.push(`${leastUsed.resource} (${leastUsed.resourceType.toLowerCase()}) has 0 bookings in the window — it is idle ${leastUsed.resourceType.toLowerCase()} capacity that can absorb overflow ${leastUsed.resourceType.toLowerCase()} bookings from ${busiest.resource}.`);
     }
   }
 
@@ -208,6 +217,7 @@ export function bookingUtilisation(
     busiestSlot,
     busiestResource: busiest,
     leastUsedResource: leastUsed,
+    sameKindIdleResource,
     suggestions,
   };
 }
@@ -615,6 +625,7 @@ export async function computeAnalytics(now = new Date()) {
     busiestResourceBookedHours: utilisation.busiestResource?.bookedHours ?? 0,
     busiestResourceUtilisationPct: utilisation.busiestResource?.utilisationPct ?? 0,
     leastUsedResourceBookedHours: utilisation.leastUsedResource?.bookedHours ?? 0,
+    sameKindIdleResourceBookedHours: utilisation.sameKindIdleResource?.bookedHours ?? 0,
     historyWeeks: workload.historyWeeks,
     historyAverageWeeklyApplications: historyAvg,
     historyPeakWeeklyApplications: historyPeak,
@@ -699,6 +710,10 @@ export async function computeAnalytics(now = new Date()) {
     insightLabels: {
       busiestResource: utilisation.busiestResource?.resource ?? null,
       leastUsedResource: utilisation.leastUsedResource?.resource ?? null,
+      // Only this same-kind alternative may be suggested for the busiest
+      // resource; null means say nothing about a replacement resource.
+      sameKindIdleResource: utilisation.sameKindIdleResource?.resource ?? null,
+      busiestResourceType: utilisation.busiestResource?.resourceType ?? null,
       forecastPeakWeek: forecastPeakWeek?.label ?? null,
       forecastPeakDemandLevel: forecastPeakWeek?.demandLevel ?? null,
       overcrowdingRisk,
@@ -717,7 +732,7 @@ export function deterministicInsight(a: Analytics): string {
   const bullets = [
     `${n.pendingApplications} of ${n.totalApplications} applications are pending (${n.awaitingFaculty} awaiting faculty review, ${n.awaitingClearanceOffices} with the clearance offices, ${n.awaitingFinalApproval} awaiting final approval); ${n.pendingOlderThan3Days} are older than ${n.agingThresholdDays} days, ${n.deadlineBreaches} have passed their deadline and ${n.dueWithin48Hours} fall due within ${n.dueSoonHours} hours, so clear the oldest and breached cases first.`,
     `Decided cases took an average of ${n.avgFinalDecisionHours} hours to final decision (median ${n.medianFinalDecisionHours} hours, ${n.decidedSampleSize} cases); ${n.atRiskStudents} of ${n.studentsTracked} tracked students are below the ${n.attendanceThresholdPct}% attendance threshold and fee collection is ${n.feeCollectionRatePct}% with PKR ${n.feeOutstandingPkr.toLocaleString("en-US")} outstanding.`,
-    `Simulated weekly history averaged ${n.historyAverageWeeklyApplications} applications over ${n.historyWeeks} weeks (peak ${n.historyPeakWeeklyApplications}); the forecast from that simulated history peaks at ${n.forecastPeakApplications} in ${l.forecastPeakWeek} (${l.forecastPeakDemandLevel}), ${n.peakPctAboveHistoryAverage}% above the simulated-history average, so stagger appointments across the week${l.busiestResource ? ` and use ${l.leastUsedResource} (${n.leastUsedResourceBookedHours} booked hours) to absorb overflow from ${l.busiestResource} (${n.busiestResourceBookedHours} booked hours)` : ""}.`,
+    `Simulated weekly history averaged ${n.historyAverageWeeklyApplications} applications over ${n.historyWeeks} weeks (peak ${n.historyPeakWeeklyApplications}); the forecast from that simulated history peaks at ${n.forecastPeakApplications} in ${l.forecastPeakWeek} (${l.forecastPeakDemandLevel}), ${n.peakPctAboveHistoryAverage}% above the simulated-history average, so stagger appointments across the week${l.busiestResource && l.sameKindIdleResource ? ` and use ${l.sameKindIdleResource} (${n.sameKindIdleResourceBookedHours} booked hours) to absorb overflow from ${l.busiestResource} (${n.busiestResourceBookedHours} booked hours)` : ""}.`,
   ];
   return bullets.map((b) => `- ${b}`).join("\n");
 }
@@ -788,7 +803,7 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
       "You are a campus operations analyst writing a short management insight for the Admin Office.",
       "Use ONLY the computed numbers in the JSON below. Every sentence must quote at least one of these numbers exactly as given.",
       "Do not invent, estimate or round to any number that is not in the JSON. Do not mention dates, years, or counts of sentences.",
-      "Write exactly 3 bullet points and nothing else: one line per bullet, each line starting with \"- \", each bullet under 35 words, no introduction and no conclusion. Copy every number character-for-character from the JSON; never compute a new percentage, total, difference or average yourself. Write plain English sentences for a human manager — NEVER mention JSON field names (write '5 applications are pending', not the field name followed by 5). Cover (1) pending queue, bottleneck and deadline pressure, (2) approval turnaround, attendance risk and fee collection, (3) booking utilisation and the forecast from the simulated weekly history (call it simulated history, never real history).",
+      "Write exactly 3 bullet points and nothing else: one line per bullet, each line starting with \"- \", each bullet under 35 words, no introduction and no conclusion. Copy every number character-for-character from the JSON; never compute a new percentage, total, difference or average yourself. Write plain English sentences for a human manager — NEVER mention JSON field names (write '5 applications are pending', not the field name followed by 5). Cover (1) pending queue, bottleneck and deadline pressure, (2) approval turnaround, attendance risk and fee collection, (3) booking utilisation and the forecast from the simulated weekly history (call it simulated history, never real history). Resource rule: only ever suggest a resource as an alternative for another resource of the same kind (a lab for a lab, a room for a room, equipment for equipment); never suggest equipment to replace a room or lab. The only alternative you may suggest for the busiest resource is the sameKindIdleResource label; if it is null, say nothing about a replacement resource.",
       `Labels you may mention: ${JSON.stringify(a.insightLabels)}`,
       `Computed numbers: ${JSON.stringify(a.insightNumbers)}`,
     ].join("\n");
