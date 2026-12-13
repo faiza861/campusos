@@ -2,7 +2,7 @@
 // the base64 text copies in assets-base64/. The repository is pushed as a
 // text snapshot, so the images travel as .b64 files and are decoded back
 // to their real paths before `next dev` / `next build` (predev/prebuild).
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,10 +27,19 @@ const assets = [
   "public/design-screenshots/11-mobile-login.png",
 ];
 
+let restored = 0;
 for (const rel of assets) {
-  const encoded = readFileSync(join(root, "assets-base64", `${rel}.b64`), "utf8");
+  const source = join(root, "assets-base64", `${rel}.b64`);
+  if (!existsSync(source)) {
+    // A missing .b64 (e.g. assets committed in separate steps) must not
+    // crash the whole build; warn and continue with the rest.
+    console.warn(`Warning: missing ${rel}.b64 in assets-base64/, skipping.`);
+    continue;
+  }
+  const encoded = readFileSync(source, "utf8");
   const target = join(root, rel);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, Buffer.from(encoded.replace(/\s+/g, ""), "base64"));
+  restored += 1;
 }
-console.log(`Restored ${assets.length} image assets from assets-base64/.`);
+console.log(`Restored ${restored}/${assets.length} image assets from assets-base64/.`);
