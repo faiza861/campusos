@@ -359,3 +359,6 @@ select.input:disabled { cursor: not-allowed; }
   .toast-region, [role="alertdialog"] { display: none !important; }
   a.card, .card-link { transform: none !important; box-shadow: none !important; }
 }
+
+/* UI polish 3: mobile tap targets (360px audit) */
+.crumb a { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 0.15rem; }

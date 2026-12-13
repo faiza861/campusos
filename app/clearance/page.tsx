@@ -187,7 +187,7 @@ export default async function ClearanceQueue() {
               const view = clearanceStepView(step, summary);
               return (
                 <li key={app.id} className="rowline flex flex-wrap items-center justify-between gap-3 pb-2">
-                  <Link className="link" href={`/applications/${app.id}`}>
+                  <Link className="link link-action" href={`/applications/${app.id}`}>
                     Clearance #{app.id} — {app.applicant.name} ({app.applicant.studentId || ""})
                   </Link>
                   <span className={`badge ${stepBadge(view.displayStatus)}`}>
@@ -195,7 +195,7 @@ export default async function ClearanceQueue() {
                   </span>
                   <StatusBadge status={app.status} />
                   {app.documents[0] && (
-                    <Link className="link" href={`/documents/${app.documents[0].verificationCode}`}>
+                    <Link className="link link-action" href={`/documents/${app.documents[0].verificationCode}`}>
                       {app.documents[0].verificationCode}
                     </Link>
                   )}

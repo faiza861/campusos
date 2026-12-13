@@ -14,7 +14,7 @@ export default function StudentAlerts({ alerts }: { alerts: StudentAlert[] }) {
         >
           <p className="break-words">
             <b>{alert.kind === "approved" ? "Approved:" : "Returned:"}</b>{" "}
-            <Link className="link" href={`/applications/${alert.applicationId}`}>
+            <Link className="link link-action" href={`/applications/${alert.applicationId}`}>
               {alert.title}
             </Link>
           </p>

@@ -144,7 +144,7 @@ export default async function Verify({
         </form>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           The code is printed on the certificate, next to “Verification code”. Demonstration code:{" "}
-          <Link className={link} href="/verify?code=CMP-DEMO26">
+          <Link className={`${link} inline-flex min-h-[40px] items-center`} href="/verify?code=CMP-DEMO26">
             CMP-DEMO26
           </Link>
         </p>
@@ -207,7 +207,7 @@ export default async function Verify({
                 </div>
               </dl>
               <p className="mt-3 text-sm">
-                <Link className={link} href={`/documents/${doc.verificationCode}`}>
+                <Link className={`${link} inline-flex min-h-[40px] items-center`} href={`/documents/${doc.verificationCode}`}>
                   Open the printable certificate →
                 </Link>
               </p>

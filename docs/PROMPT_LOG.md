@@ -183,3 +183,26 @@ security patches, so the upgrade was postponed to avoid breaking the app
 before the competition deadline, and upgrading to a supported version is
 the first task after the competition. `TESTING.md` states this honestly.
 Docs-only change; no code, design or test changes.
+
+## 2026-12-13 — UI/interaction polish (no new features)
+
+Prompt intent (paraphrased): polish UI/interactions so CAMPUSOS feels
+professional — keep layout, colours and branding; no new features, no
+business-logic changes, no heavy libraries; prototype disclaimer exactly
+once. Every clickable element gets hover/pressed/focus states, pointer
+cursor and 150–200 ms transitions, and non-clickable cards/rows must not
+look clickable; spinners/skeletons while loading and disabled buttons
+during actions; clear success/error feedback and confirmation before
+reject/revoke/cancel/delete; helpful empty states with a next step and an
+error state with retry; current page highlighted and an easy mobile menu;
+clear form labels with inline field errors and input kept after errors;
+consistent spacing/buttons/status colours, status words not colour alone,
+reduced motion respected; every page checked at 360 px with no sideways
+scrolling and easy tap targets; certificate and print view checked; all
+tests kept passing; revert anything not working by 17 December.
+Outcome: three commits (interaction states/navigation/consistency CSS;
+loading/feedback/confirmations/empty-error/forms; mobile tap targets +
+docs). Headless Chromium at 360 px across public/student/faculty/officer/
+admin pages showed zero horizontal overflow; print-emulated certificate
+kept the SAMPLE, NOT VALID watermark with no overflow. 12 UI checks added;
+266 tests passing.

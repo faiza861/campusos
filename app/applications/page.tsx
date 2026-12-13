@@ -114,7 +114,7 @@ export default async function Applications() {
           <ul className="space-y-2 text-sm">
             {decidedByMe.map((s) => (
               <li key={s.id} className="rowline flex flex-wrap items-center justify-between gap-3 pb-2">
-                <Link className="link" href={`/applications/${s.applicationId}`}>
+                <Link className="link link-action" href={`/applications/${s.applicationId}`}>
                   {TYPE_LABEL[s.application.type] || s.application.type} #{s.applicationId} — {s.application.applicant.name}
                 </Link>
                 <span className="muted">You: {s.decision}</span>
