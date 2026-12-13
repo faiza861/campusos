@@ -26,7 +26,7 @@ appear only in this README and the project docs, not in the product UI.
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 247 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 254 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
@@ -146,7 +146,7 @@ with fixed code `CMP-DEMO26`** so verification can be tested instantly (see belo
 ## Evaluator walkthrough — the judge success test (v3)
 
 1. Open the deployed link → the login page has **role tabs** (Student / Faculty / Admin) with the demo accounts. Pick **Student** and log in with registration number **SP25-BCS-004 / demo1234** (students sign in by registration number, not email). Note the student navigation: Dashboard, My Requests, AI Assistant, Notices, Timetable (view only — students cannot book).
-2. Go to **AI Assistant** and ask: *"When is the fee deadline?"* — expect a cited answer from the Fee sample-policy article, with a confidence label. With no Gemini key set the badge reads **"Offline KB mode — Gemini unavailable"**; with a key set it reads **Gemini**. Then ask in Roman Urdu: *"mujhe character certificate kaise milega?"* — expect the Character Certificate Procedure source, answered in Roman Urdu.
+2. Go to **AI Assistant** and ask: *"When is the fee deadline?"* — expect a cited answer from the Fee sample-policy article, with a confidence label. With no Gemini key set the badge reads **"Offline KB mode — Gemini unavailable"**; with a key set it reads **Gemini**. Then ask in Roman Urdu: *"mujhe character certificate kaise milega?"* — expect the Character Certificate Procedure source, answered in Roman Urdu. Ask it to *"approve my application"* — it refuses, changes nothing, and points you to My Requests (action requests in English/Urdu/Roman Urdu are guardrailed; how-to questions still work).
 3. Go to **My Requests → New request → Character certificate**, purpose "Job application" → Submit. The required-information verification checklist (enrolment, dues, discipline, attendance) is shown; status SUBMITTED with a deadline. (There is no generic "leave" form: a short absence needs no application — attendance simply drops. Long/medical breaks use Medical leave / condonation.)
 4. Log out, pick the **Faculty** tab, log in as **faculty@campusos.demo** → the faculty dashboard and **Review Queue** show SUBMITTED requests awaiting Batch Advisor / Department Faculty review. Approve → FACULTY_APPROVED. Faculty can also book rooms/labs under **Timetable & Booking** (try Lab 1 on the seeded date shown in the bookings list (two days after the seed run), 10:00–12:00 → 409 conflict with a suggested free slot, because Lab 1 is seeded 09:00–11:00 that day; a past booking or one outside 08:00–16:00 Pakistan time is rejected 400).
 5. Log out, pick the **Admin** tab, log in as **admin@campusos.demo** → the admin dashboard and **Applications** show FACULTY_APPROVED requests awaiting final approval. Approve → APPROVED. Then check **Analytics** (top bottleneck + suggested action first, 3-bullet insight, attendance, fees, at-risk students, 4-week forecast from labelled simulated history), **Audit Log** (searchable history of every action), and publish a notice from **Notices** (admin only; student/faculty are read-only).

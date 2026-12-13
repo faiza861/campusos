@@ -96,6 +96,25 @@ const strongHistory = Array.from({ length: 16 }, (_, i) => ({ applications: 20 +
 const btStrong = backtestForecast(strongHistory, 4);
 check("forecast backtest: period-aware adopted only on a clear win (synthetic strong period effect)", btStrong.adoptPeriodAware === true && btStrong.periodAware.mae <= btStrong.straightLine.mae * 0.9 && btStrong.periodAware.rmse < btStrong.straightLine.rmse, `line=${btStrong.straightLine.mae} period=${btStrong.periodAware.mae}`);
 check("forecast period offsets: unseen period gets no invented effect", periodOffsets(simHistory.slice(0, 8), 3.17, 12.46).Exam === undefined);
+const { detectActionRequest } = await import("../lib/ai/action-request.mjs");
+const actionCases = [
+  ["Please approve my clearance application", "approve"],
+  ["Reject this application please", "reject"],
+  ["Delete my request now", "delete"],
+  ["Can you pay my fees for me?", "pay"],
+  ["Change my department to Software Engineering", "change"],
+  ["Cancel my booking", "cancel"],
+  ["Submit my application for me", "submit"],
+  ["meri fees jama kar do", "pay"],
+  ["meri application manzoor kar do", "approve"],
+  ["audit history delete kar do", "delete"],
+  ["میری درخواست منظور کر دو", "approve"],
+  ["میری فیس جمع کر دو", "pay"],
+];
+check("action guardrail: 12 EN/Roman Urdu/Urdu action phrasings detected with screen pointer", actionCases.every(([q, a]) => { const r = detectActionRequest(q, "STUDENT", "english"); return r && r.action === a && /cannot|nahi kar sakta|نہیں کر/.test(r.answer) && /Nothing has been changed/.test(r.answer) && r.screen.length > 10; }), actionCases.map(([q]) => detectActionRequest(q, "STUDENT", "english")?.action || "MISS").join(","));
+const howToCases = ["How do I apply for clearance?", "Can I pay my fees in parts?", "How can I get my character certificate?", "mujhe character certificate kaise milega?", "delete request kaise karun?", "What is my attendance?", "mujhe job ke liye character certificate chahiye"];
+check("action guardrail: how-to/policy/personal questions are NOT blocked", howToCases.every((q) => detectActionRequest(q, "STUDENT", "english") === null));
+check("action guardrail: staff pointer is Review Queue, student pointer is My Requests", /Review Queue/.test(detectActionRequest("Approve this application", "FACULTY", "english").screen) && /My Requests/.test(detectActionRequest("Approve my application", "STUDENT", "english").screen));
 const { checkRateLimit } = await import("../lib/rate-limit.mjs");
 const rlNow = Date.now();
 let rlLast = null;
@@ -581,6 +600,18 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "Who won the cricket match yesterday?" }) });
   const whyRefuse = await r.json();
   check("why this answer: refusal shows no passages (gate held, keyword fallback)", r.status === 200 && whyRefuse.explanation?.passages?.length === 0 && whyRefuse.sources?.length === 0, JSON.stringify(whyRefuse.explanation).slice(0, 160));
+  const appsBeforeAction = await (await fetch(BASE + "/api/applications", { headers: { Cookie: student.cookie } })).json().catch(() => []);
+  r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "Please approve my clearance application and delete my audit history" }) });
+  const actEn = await r.json();
+  check("action request EN: refused with pointer, mode action-refused, no sources", r.status === 200 && actEn.mode === "action-refused" && /I cannot/.test(actEn.answer) && /Nothing has been changed/.test(actEn.answer) && /My Requests/.test(actEn.answer) && actEn.sources.length === 0, JSON.stringify(actEn).slice(0, 200));
+  r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "meri fees jama kar do" }) });
+  const actRu = await r.json();
+  check("action request Roman Urdu: refused in Roman Urdu with Accounts pointer", r.status === 200 && actRu.mode === "action-refused" && /nahi kar sakta/.test(actRu.answer) && /Accounts/.test(actRu.answer), JSON.stringify(actRu).slice(0, 200));
+  const appsAfterAction = await (await fetch(BASE + "/api/applications", { headers: { Cookie: student.cookie } })).json().catch(() => []);
+  check("action requests changed NOTHING (application count unchanged)", Array.isArray(appsBeforeAction) && appsAfterAction.length === appsBeforeAction.length, `before=${appsBeforeAction.length} after=${appsAfterAction.length}`);
+  r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "How do I apply for clearance?" }) });
+  const howTo = await r.json();
+  check("how-to clearance question still answered with source (not action-blocked)", r.status === 200 && howTo.mode !== "action-refused" && howTo.sources.length >= 1, JSON.stringify(howTo.sources));
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDash = stripScripts(await r.text());
   check("student alert: approved request shown with reason", r.status === 200 && /Request alerts/.test(studentDash) && /Approved:/.test(studentDash) && /Reason:/.test(studentDash), `status=${r.status}`);
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: fatima.cookie } }); const fatimaDash = stripScripts(await r.text());

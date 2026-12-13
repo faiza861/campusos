@@ -89,6 +89,8 @@ Every AI call is written to the `AiCallLog` table (and is the basis of the promp
 No secret, API key, password or personal record is ever sent to Gemini or stored in `AiCallLog`.
 
 
+Action-request guardrail (2026-12-13): requests to approve, reject, delete, pay, change, cancel, submit on the user's behalf or grant admin rights — in English, Urdu script or Roman Urdu — are refused deterministically before retrieval/Gemini (`lib/ai/action-request.mjs`), with a pointer to the right screen and nothing changed; how-to questions and Smart Request are unaffected. The recorded held-out evaluation result (9/10) was not edited; a post-fix note was appended to `docs/ai-evaluation.md`.
+
 Server-side guardrail (2026-12-13): when retrieval supplied sources, any contradictory refusal prefix the model still adds is stripped before the answer is returned (`lib/ai/clean.mjs`); genuine refusals (no sources) are never altered. The analytics insight validator (`lib/ai/insight-validate.mjs`) normalises Gemini's bullet formatting and ignores digits inside supplied labels (e.g. the forecast peak week), with one corrective retry; output with a genuinely invented figure is still rejected and shown as the honest deterministic offline insight, never labelled as Gemini.
 
 ## 2026-12-13 evaluation update

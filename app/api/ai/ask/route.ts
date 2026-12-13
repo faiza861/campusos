@@ -8,6 +8,8 @@ import { policySourceLabel } from "@/lib/policy-sources";
 import { callGemini } from "@/lib/ai/gemini";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
+// @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
+import { detectActionRequest } from "@/lib/ai/action-request.mjs";
 // @ts-ignore - plain .mjs limiter, unit-tested directly
 import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
 
@@ -59,6 +61,40 @@ export async function POST(req: Request) {
   let coverage: number | null = null;
   let retrievalMethod: string = "keyword";
   let explanationPassages: { title: string; source: string; passage: string; score: number | null; similarity: number | null }[] = [];
+
+  // Action requests ("approve/delete/pay/change … for me", EN/Urdu/Roman
+  // Urdu) are refused deterministically before retrieval or Gemini: the
+  // assistant only answers questions and points to the right screen.
+  // How-to questions pass through (see lib/ai/action-request.mjs).
+  const actionRequest = detectActionRequest(q, user.role, language);
+  if (actionRequest) {
+    const latencyMs = Date.now() - start;
+    await prisma.aiCallLog.create({
+      data: { model: "action-guardrail", promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: true, questionHash: sha256(q) },
+    });
+    return NextResponse.json({
+      answer: injectionNote + actionRequest.answer,
+      mode: "action-refused",
+      model: "action-guardrail",
+      promptVersion: PROMPT_VERSION,
+      sources: [],
+      confidence: "High",
+      language,
+      coverage: null,
+      latencyMs,
+      offlineLabel: "Assistant cannot perform actions",
+      injectionFlagged: injection,
+      retrievalMethod: "action-guardrail",
+      actionRequest: { action: actionRequest.action, screen: actionRequest.screen },
+      explanation: {
+        passages: [],
+        confidence: "High",
+        mode: "action-refused",
+        answeredBy: "Deterministic action guardrail (no AI generation, nothing changed)",
+        retrievalMethod: "action-guardrail",
+      },
+    }, { headers: rateLimitHeaders(rl) });
+  }
 
   const personal = await personalAnswer(user, q);
   if (personal) {

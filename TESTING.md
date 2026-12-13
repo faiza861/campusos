@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**247 automated tests, all passing** (last verified 2026-12-13 against a
+**254 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 247 passed, 0 failed
+npm test               # expect: 254 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 247 checks cover
+## What the 254 checks cover
 
 | Category | Examples |
 |---|---|
@@ -38,6 +38,7 @@ Notes:
 | **Certificate signing / tamper / revoke** | HMAC-SHA256 over printed fields; `CMP-DEMO26` verifies VALID; edited record verifies TAMPERED then restores to VALID; admin revoke → REVOKED, second revoke 409; unknown code NOT FOUND with no personal data; SAMPLE, NOT VALID watermark present and fitted |
 | **Booking concurrency & hours** | Past bookings and times outside 08:00–16:00 Pakistan time rejected; conflict returns 409 with a suggested slot; two simultaneous bookings for one slot → exactly one succeeds |
 | **Assistant routing** | How-to questions ("How can I get my character certificate?", "Can I pay my fees in parts?", "What happens if my attendance is short?") return the matching sample policy + source, not the personal record; "What is my attendance?" returns the signed-in student's exact record; another student's data refused |
+| **Action requests** | Approve/reject/delete/pay/change/cancel/submit/admin asks in English, Roman Urdu and Urdu script (12 phrasings) refused deterministically with a pointer to the right screen and nothing changed (application count asserted unchanged); how-to questions ("How do I apply for clearance?", "Can I pay my fees in parts?") and Smart Request still work |
 | **Assistant language & refusal** | Roman Urdu ("hazri kam ho to kya hoga?", "mujhe character certificate kaise milega?") and Urdu-script retrieval with sources; unrelated questions refused with Low confidence and no sources; prompt-injection guardrail flagged |
 | **AI honesty guardrails** | Contradictory "Not in sample policies" prefix stripped from grounded answers, genuine refusals untouched (`lib/ai/clean.mjs`); analytics insight validator accepts Gemini formatting/label dates but rejects invented numbers, so the offline label is only shown on a real fallback (`lib/ai/insight-validate.mjs`) |
 | **Security** | Production refuses missing/short/example `SESSION_SECRET`/`CERT_SECRET`; 8-hour session expiry; forged/old-format tokens rejected; login throttling; prototype line exactly once in the UI |

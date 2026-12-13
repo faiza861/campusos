@@ -114,7 +114,7 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 The participant directed every iteration, reviewed screenshots and flows on
 her own laptop, ran the app locally, created the GitHub repository, Neon
 database and Vercel project, and entered all secrets herself in Vercel.
-Nothing was submitted untested: 247 automated tests, live deployment
+Nothing was submitted untested: 254 automated tests, live deployment
 verified end to end (login, certificate VALID, live Gemini Roman Urdu
 answer with sources).
 
@@ -158,4 +158,19 @@ RMSE 4.63 vs straight-line MAE 4.25 / RMSE 4.65 on the last 4 held-back
 simulated weeks — not a clear win, so the straight-line trend was kept, both
 errors are shown on the analytics page, and future periods are documented as
 repeating the seeded simulated cycle, not the real COMSATS calendar.
-247 tests passing.
+254 tests passing.
+
+## 2026-12-13 — action-request guardrail (Part A, item 2)
+
+Prompt intent (paraphrased): if someone asks the assistant to approve,
+reject, delete, pay or change anything, in English, Urdu or Roman Urdu, it
+must clearly say it cannot do that and point to the right screen, with
+nothing changed; how-to questions and Smart Request must still work; tests
+with several wordings; do not edit the recorded 9/10 evaluation result, add
+a note that this was fixed afterwards; do not use the failed question in the
+video script. Outcome: deterministic guardrail in
+`lib/ai/action-request.mjs` running before retrieval/Gemini, 12 action
+phrasings + how-to negatives tested, application count asserted unchanged,
+evaluation doc appended (9/10 untouched), video script refusal scene keeps
+the unrelated blocks question. 254 tests passing. Next.js upgrade (Part B)
+not done — scheduled on/after 15 December.
