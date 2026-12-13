@@ -1,14 +1,19 @@
 import type { Config } from "tailwindcss";
+// Colours come from the single branding config (lib/branding.mjs).
+// Token names (navy/brand/peri/maroon) are legacy class names kept so
+// no layout classes change; their values are the teal/amber palette.
+import { BRANDING } from "./lib/branding.mjs";
+const c = BRANDING.colors;
 const config: Config = {
   darkMode: "class",
   content: ["./app/**/*.{js,ts,jsx,tsx,mdx}", "./lib/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        navy: { 950: "#070b2e", 900: "#0b1035", 800: "#11164a", 700: "#1b2260", 600: "#232e7d" },
-        brand: { 50: "#eef0fb", 100: "#dfe4f8", 500: "#3b4cc0", 600: "#2e3a9e", 700: "#232e7d" },
-        peri: { 300: "#a5b4fc", 400: "#8b9cf9" },
-        maroon: { DEFAULT: "#7a1e2b", dark: "#5c1420" },
+        navy: { 950: "#03211f", 900: c.primaryDark, 800: "#0a3f39", 700: "#0d5249", 600: c.primary },
+        brand: { 50: "#e6f4f2", 100: "#ccebe6", 500: "#14919b", 600: c.primary, 700: c.primary },
+        peri: { 300: "#5eead4", 400: "#2dd4bf" },
+        maroon: { DEFAULT: c.accent, dark: "#92400e" },
       },
     },
   },

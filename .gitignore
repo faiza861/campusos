@@ -16,11 +16,8 @@ prisma/.demo-tamper-backup.json
 app/icon.png
 app/apple-icon.png
 app/favicon.ico
-public/comsats-logo.png
-public/sahiwal-campus.png
 public/icon-192.png
 public/icon-512.png
 public/icon-32.png
-public/design-screenshots/*.png
 tsconfig.tsbuildinfo
 CAMPUSOS_Documentation.pdf

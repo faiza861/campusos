@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CampusOS Demo University logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14919b"/>
+      <stop offset="0.55" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#06302c"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <!-- Original mark: an open book with a rising amber sun/dot. -->
+  <circle cx="256" cy="150" r="42" fill="#f59e0b"/>
+  <path d="M256 238c-42-34-96-44-152-36v168c56-8 110 2 152 36 42-34 96-44 152-36V202c-56-8-110 2-152 36z" fill="#ffffff"/>
+  <path d="M256 238v168" stroke="#0f766e" stroke-width="14" stroke-linecap="round"/>
+  <path d="M140 248c34-4 66 2 92 18M140 292c34-4 66 2 92 18M280 266c26-16 58-22 92-18M280 310c26-16 58-22 92-18" stroke="#99d8d0" stroke-width="13" fill="none" stroke-linecap="round"/>
+</svg>
