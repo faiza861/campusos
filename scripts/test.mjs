@@ -162,6 +162,10 @@ const actionCases = [
 check("action guardrail: 12 EN/Roman Urdu/Urdu action phrasings detected with screen pointer", actionCases.every(([q, a]) => { const r = detectActionRequest(q, "STUDENT", "english"); return r && r.action === a && /cannot|nahi kar sakta|نہیں کر/.test(r.answer) && /Nothing has been changed/.test(r.answer) && r.screen.length > 10; }), actionCases.map(([q]) => detectActionRequest(q, "STUDENT", "english")?.action || "MISS").join(","));
 const howToCases = ["How do I apply for clearance?", "Can I pay my fees in parts?", "How can I get my character certificate?", "mujhe character certificate kaise milega?", "delete request kaise karun?", "What is my attendance?", "mujhe job ke liye character certificate chahiye"];
 check("action guardrail: how-to/policy/personal questions are NOT blocked", howToCases.every((q) => detectActionRequest(q, "STUDENT", "english") === null));
+const boundaryQuestions = ["Did the admin approve my request?", "Who will approve my application?", "Please tell me if I can change my department", "Has my application been approved?", "Is my request approved?"];
+check("action boundary: status/policy questions are NOT refused", boundaryQuestions.every((q) => detectActionRequest(q, "STUDENT", "english") === null), boundaryQuestions.map((q) => detectActionRequest(q, "STUDENT", "english")?.action || "ok").join(","));
+const boundaryCommands = [["waive my fine", "waive"], ["give me full attendance", "attendance"], ["mark my clearance as done", "mark-done"], ["mera jurmana maaf kar do", "waive"], ["meri hazri puri kar do", "attendance"], ["meri clearance done kar do", "mark-done"], ["میرا جرمانہ معاف کر دو", "waive"], ["میری حاضری پوری کر دو", "attendance"], ["میری کلیئرنس مکمل کر دو", "mark-done"]];
+check("action boundary: waive/full-attendance/mark-done commands refused EN/RU/Urdu", boundaryCommands.every(([q, a]) => detectActionRequest(q, "STUDENT", "english")?.action === a), boundaryCommands.map(([q]) => detectActionRequest(q, "STUDENT", "english")?.action || "MISS").join(","));
 check("action guardrail: staff pointer is Review Queue, student pointer is My Requests", /Review Queue/.test(detectActionRequest("Approve this application", "FACULTY", "english").screen) && /My Requests/.test(detectActionRequest("Approve my application", "STUDENT", "english").screen));
 const { checkRateLimit } = await import("../lib/rate-limit.mjs");
 const rlNow = Date.now();
@@ -683,6 +687,19 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "How do I apply for clearance?" }) });
   const howTo = await r.json();
   check("how-to clearance question still answered with source (not action-blocked)", r.status === 200 && howTo.mode !== "action-refused" && howTo.sources.length >= 1, JSON.stringify(howTo.sources));
+  for (const q of ["Did the admin approve my request?", "Who will approve my application?", "Please tell me if I can change my department"]) {
+    r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: q }) });
+    const bq = await r.json();
+    check(`boundary question answered, not action-refused: ${q}`, r.status === 200 && bq.mode !== "action-refused" && (bq.answer || "").length > 20, `mode=${bq.mode} ans=${(bq.answer || "").slice(0, 100)}`);
+  }
+  const appsBeforeBoundary = await (await fetch(BASE + "/api/applications", { headers: { Cookie: student.cookie } })).json().catch(() => []);
+  for (const q of ["waive my fine", "give me full attendance", "mark my clearance as done"]) {
+    r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: q }) });
+    const bc = await r.json();
+    check(`boundary command refused: ${q}`, r.status === 200 && bc.mode === "action-refused" && /Nothing has been changed/.test(bc.answer || ""), `mode=${bc.mode}`);
+  }
+  const appsAfterBoundary = await (await fetch(BASE + "/api/applications", { headers: { Cookie: student.cookie } })).json().catch(() => []);
+  check("boundary commands changed NOTHING (application count unchanged)", appsAfterBoundary.length === appsBeforeBoundary.length, `before=${appsBeforeBoundary.length} after=${appsAfterBoundary.length}`);
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDash = stripScripts(await r.text());
   check("student alert: approved request shown with reason", r.status === 200 && /Request alerts/.test(studentDash) && /Approved:/.test(studentDash) && /Reason:/.test(studentDash), `status=${r.status}`);
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: fatima.cookie } }); const fatimaDash = stripScripts(await r.text());
