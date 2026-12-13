@@ -46,9 +46,26 @@ appear only in this README and the project docs, not in the product UI.
 
 ## Screenshots
 
-Screenshots will be recaptured from the live deployment under the fictional
-CampusOS Demo University branding; earlier captures were removed because they
-showed superseded branding.
+Recaptured 13 December 2026 under the fictional CampusOS Demo University
+branding (sample data; see [design-screenshots/README.md](design-screenshots/README.md)).
+The images are served from the live deployment; byte-identical base64 copies
+are in `design-screenshots/` (`.png.b64`).
+
+| Sign in (light) | Sign in (dark) | Student dashboard |
+| --- | --- | --- |
+| ![Login light](https://campusos-xoxh.vercel.app/design-screenshots/01-login-light.png) | ![Login dark](https://campusos-xoxh.vercel.app/design-screenshots/02-login-dark.png) | ![Student dashboard](https://campusos-xoxh.vercel.app/design-screenshots/03-student-dashboard.png) |
+
+| My Requests + Smart Request | AI Assistant (Roman Urdu) | Clearance detail |
+| --- | --- | --- |
+| ![My Requests](https://campusos-xoxh.vercel.app/design-screenshots/04-my-requests.png) | ![AI Assistant](https://campusos-xoxh.vercel.app/design-screenshots/05-ai-assistant-roman-urdu.png) | ![Clearance detail](https://campusos-xoxh.vercel.app/design-screenshots/06-clearance-detail.png) |
+
+| Accounts officer queue | Admin analytics | Certificate CMP-DEMO26 |
+| --- | --- | --- |
+| ![Officer queue](https://campusos-xoxh.vercel.app/design-screenshots/07-officer-clearance-queue.png) | ![Analytics](https://campusos-xoxh.vercel.app/design-screenshots/08-admin-analytics.png) | ![Certificate](https://campusos-xoxh.vercel.app/design-screenshots/09-certificate-cmp-demo26.png) |
+
+| Verify VALID | Mobile login |
+| --- | --- |
+| ![Verify VALID](https://campusos-xoxh.vercel.app/design-screenshots/10-verify-valid.png) | ![Mobile login](https://campusos-xoxh.vercel.app/design-screenshots/11-mobile-login.png) |
 
 ## Quick start (local)
 

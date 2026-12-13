@@ -14,6 +14,17 @@ const assets = [
   "public/icon-192.png",
   "public/icon-512.png",
   "public/icon-32.png",
+  "public/design-screenshots/01-login-light.png",
+  "public/design-screenshots/02-login-dark.png",
+  "public/design-screenshots/03-student-dashboard.png",
+  "public/design-screenshots/04-my-requests.png",
+  "public/design-screenshots/05-ai-assistant-roman-urdu.png",
+  "public/design-screenshots/06-clearance-detail.png",
+  "public/design-screenshots/07-officer-clearance-queue.png",
+  "public/design-screenshots/08-admin-analytics.png",
+  "public/design-screenshots/09-certificate-cmp-demo26.png",
+  "public/design-screenshots/10-verify-valid.png",
+  "public/design-screenshots/11-mobile-login.png",
 ];
 
 for (const rel of assets) {
