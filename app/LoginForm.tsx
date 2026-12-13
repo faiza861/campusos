@@ -104,8 +104,8 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
         ))}
       </div>
 
-      <h1 className="font-display mt-4 text-2xl sm:mt-8 sm:text-3xl font-bold leading-tight text-[var(--heading)]">{t("Sign in to CampusOS")}</h1>
-      <p className="mt-2 leading-relaxed text-[var(--muted)]">
+      <h1 dir="auto" className="font-display mt-4 text-2xl sm:mt-8 sm:text-3xl font-bold leading-tight text-[var(--heading)]">{t("Sign in to CampusOS")}</h1>
+      <p dir="auto" className="mt-2 leading-relaxed text-[var(--muted)]">
         {isStudent
           ? t("Students sign in with their unique registration number and password.")
           : t("Use the campus email and password issued by the university.")}
@@ -130,9 +130,9 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
             aria-invalid={fieldErr.identifier ? true : undefined}
             aria-describedby={fieldErr.identifier ? "identifier-error" : undefined}
           />
-          {fieldErr.identifier && <p id="identifier-error" className="field-error" role="alert">{fieldErr.identifier}</p>}
+          {fieldErr.identifier && <p dir="auto" id="identifier-error" className="field-error" role="alert">{fieldErr.identifier}</p>}
           {isStudent && (
-            <p className="mt-1.5 text-xs text-[var(--faint)]">
+            <p dir="auto" className="mt-1.5 text-xs text-[var(--faint)]">
               {t("Your registration number is printed on your university ID card.")}
             </p>
           )}
@@ -161,10 +161,10 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
               {show ? t("Hide") : t("Show")}
             </button>
           </div>
-          {fieldErr.password && <p id="password-error" className="field-error" role="alert">{fieldErr.password}</p>}
+          {fieldErr.password && <p dir="auto" id="password-error" className="field-error" role="alert">{fieldErr.password}</p>}
         </div>
         {err && (
-          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-300/30 dark:bg-red-500/10 dark:text-red-200">
+          <p dir="auto" role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-300/30 dark:bg-red-500/10 dark:text-red-200">
             {err}
           </p>
         )}
@@ -179,8 +179,8 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
       </form>
 
       <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <p className="font-semibold text-[var(--heading)]">{t("Demonstration accounts")}</p>
-        <p className="mt-1 text-sm text-[var(--muted)]">
+        <p dir="auto" className="font-semibold text-[var(--heading)]">{t("Demonstration accounts")}</p>
+        <p dir="auto" className="mt-1 text-sm text-[var(--muted)]">
           {t("Tap an account to fill it, then enter the password:")}{" "}
           <span className="font-mono font-semibold text-[var(--heading)]">demo1234</span>
         </p>
@@ -210,14 +210,14 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
             </button>
           ))}
         </div>
-        <p className="mt-3 break-all text-sm text-[var(--muted)]" aria-live="polite">
+        <p dir="auto" className="mt-3 break-all text-sm text-[var(--muted)]" aria-live="polite">
           {t("Selected")}: <span className="font-mono font-semibold text-[var(--heading)]">{identifier}</span>
           {" — "}
           {[...ROLES, ...OFFICERS].find((a) => a.identifier === identifier)?.name || t("your own account")}
         </p>
       </div>
 
-      <p className="mt-6 text-center text-sm text-[var(--muted)]">
+      <p dir="auto" className="mt-6 text-center text-sm text-[var(--muted)]">
         {t("Employers and third parties can")}{" "}
         <Link href="/verify" className="link inline-flex min-h-[44px] items-center font-semibold">
           {t("verify a certificate")}

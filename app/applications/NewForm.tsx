@@ -190,7 +190,7 @@ export default function NewForm({
         aria-describedby={fieldError(k, opts.required) ? `req-${k}-error` : undefined}
       />
       {fieldError(k, opts.required) && (
-        <p id={`req-${k}-error`} className="field-error" role="alert">{fieldError(k, opts.required)}</p>
+        <p dir="auto" id={`req-${k}-error`} className="field-error" role="alert">{fieldError(k, opts.required)}</p>
       )}
     </div>
   );
@@ -209,7 +209,7 @@ export default function NewForm({
         aria-describedby={fieldError(k, true) ? `req-${k}-error` : undefined}
       />
       {fieldError(k, true) && (
-        <p id={`req-${k}-error`} className="field-error" role="alert">{fieldError(k, true)}</p>
+        <p dir="auto" id={`req-${k}-error`} className="field-error" role="alert">{fieldError(k, true)}</p>
       )}
     </div>
   );
@@ -229,7 +229,7 @@ export default function NewForm({
         <span>{t(label)}</span>
       </label>
       {attempted && !checked(k) && (
-        <p id={`req-${k}-error`} className="field-error" role="alert">{t("Please tick this declaration yourself to continue.")}</p>
+        <p dir="auto" id={`req-${k}-error`} className="field-error" role="alert">{t("Please tick this declaration yourself to continue.")}</p>
       )}
     </div>
   );
@@ -252,10 +252,10 @@ export default function NewForm({
             {smartBusy ? <><Spinner /> {t("Filling…")}</> : t("Fill form with AI")}
           </button>
         </div>
-        <p className="faint text-xs">
+        <p dir="auto" className="faint text-xs">
           {t("English, Urdu or Roman Urdu. AI only fills the form — it never submits or approves anything. You review and submit.")}
         </p>
-        {smartMsg && <p role="status" className="alert-info">{smartMsg}</p>}
+        {smartMsg && <p dir="auto" role="status" className="alert-info">{smartMsg}</p>}
       </div>
       <div>
         <label className="label" htmlFor="req-type">{t("Application type")}</label>
@@ -270,11 +270,11 @@ export default function NewForm({
             <option key={t} value={t}>{typeLabel(lang, t)}</option>
           ))}
         </select>
-        <p className="muted mt-1.5 text-sm">{t(meta.description)}</p>
-        <p className="faint mt-1 text-xs">
+        <p dir="auto" className="muted mt-1.5 text-sm">{t(meta.description)}</p>
+        <p dir="auto" className="faint mt-1 text-xs">
           {t("Approval chain")}: {t("You submit")} → {t(meta.chain[0])} → {t(meta.chain[1])}. {t("Decision deadline: {days} working days.", { days: meta.deadlineDays })}
         </p>
-        <ul className="muted mt-1 list-disc space-y-0.5 pl-5 text-xs">
+        <ul dir="auto" className="muted mt-1 list-disc space-y-0.5 px-5 text-xs">
           {meta.guidance.map((g) => <li key={g}>{t(g)}</li>)}
         </ul>
       </div>
@@ -282,9 +282,9 @@ export default function NewForm({
       {type === "CHARACTER_CERTIFICATE" && (
         <>
           <div className="card space-y-1.5 text-sm" aria-label="Required information verification checklist">
-            <p className="font-medium">{t("Required-information verification (checked from your record)")}</p>
+            <p dir="auto" className="font-medium">{t("Required-information verification (checked from your record)")}</p>
             {checklist.map((c) => (
-              <p key={c.label}>
+              <p dir="auto" key={c.label}>
                 <span aria-hidden="true">{c.ok ? "✓" : "✕"}</span> <b>{c.label}:</b>{" "}
                 <span className="muted">{c.detail}</span>
               </p>
@@ -298,7 +298,7 @@ export default function NewForm({
       {type === "MEDICAL_LEAVE_CONDONATION" && (
         <>
           {attendance.pct !== null && (
-            <p className={attendance.warnings.length ? "alert-error" : "alert-info"} role="status">
+            <p dir="auto" className={attendance.warnings.length ? "alert-error" : "alert-info"} role="status">
               Your attendance overall average is <b>{attendance.pct}%</b>.{" "}
               {attendance.warnings.length
                 ? `Below the ${ATTENDANCE_THRESHOLD}% required in every lecture and lab: ${attendance.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}% (attend the next ${w.classesNeeded} in a row to reach ${ATTENDANCE_THRESHOLD}%)`).join(", ")}. This application asks the HOD to condone the shortfall on medical grounds.`
@@ -315,19 +315,19 @@ export default function NewForm({
             placeholder: "e.g. City Hospital, cert. no. 1234, dated 10 Dec 2026",
           })}
           {text("coursesAffected", "Course(s) affected (optional)", { placeholder: "e.g. CS-201, CS-203" })}
-          <p className="faint text-xs">{t("A short absence of a day or two needs no application — attendance simply drops. Bring the original medical certificate to the department office.")}</p>
+          <p dir="auto" className="faint text-xs">{t("A short absence of a day or two needs no application — attendance simply drops. Bring the original medical certificate to the department office.")}</p>
         </>
       )}
 
       {type === "SEMESTER_FREEZE" && (
         <>
           {semester < 2 ? (
-            <p className="alert-error" role="alert">
+            <p dir="auto" className="alert-error" role="alert">
               Your record shows semester {semester}. Semester freeze is available from the 2nd semester onwards, so you
               are not eligible yet — please contact your Batch Advisor / Department Faculty if this record is wrong.
             </p>
           ) : (
-            <p className="alert-info" role="status">Your record shows semester {semester} — you meet the “2nd semester onwards” eligibility rule.</p>
+            <p dir="auto" className="alert-info" role="status">Your record shows semester {semester} — you meet the “2nd semester onwards” eligibility rule.</p>
           )}
           {area("reason", "Reason for freezing", "e.g. Family circumstances; will rejoin next semester")}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -341,7 +341,7 @@ export default function NewForm({
 
       {type === "SEMESTER_WITHDRAWAL" && (
         <>
-          <p className="alert-error" role="alert">
+          <p dir="auto" className="alert-error" role="alert">
             <b>Warning:</b> withdrawal records a “WD” grade on your transcript for every course this semester and the
             semester fee is <b>not</b> rolled over or refunded. If you only need to pause, a semester freeze holds your
             seat and rolls dues over instead.
@@ -367,24 +367,24 @@ export default function NewForm({
         <>
           {area("purpose", "Purpose", "e.g. Degree issuance on completion of BCS")}
           <div className="card space-y-1.5 text-sm" aria-label="Clearance records checked by each office">
-            <p className="font-medium">{t("Decided from office records — nothing to self-declare")}</p>
-            <p className="muted text-xs">
+            <p dir="auto" className="font-medium">{t("Decided from office records — nothing to self-declare")}</p>
+            <p dir="auto" className="muted text-xs">
               {t("There are no library/hostel/accounts checkboxes. Each officer checks their own records and approves or returns only their part; the Registrar then gives final approval.")}
             </p>
-            <p>
+            <p dir="auto">
               <span aria-hidden="true">{clearance.libraryRecordClear ? "✓" : "✕"}</span> <b>{t("Library record")}:</b>{" "}
               <span className="muted">{clearance.library}</span>
             </p>
-            <p>
+            <p dir="auto">
               <span aria-hidden="true">{clearance.hostelRecordClear ? "✓" : "✕"}</span> <b>{t("Hostel record")}:</b>{" "}
               <span className="muted">{clearance.hostel}</span>
             </p>
-            <p>
+            <p dir="auto">
               <span aria-hidden="true">{clearance.accountsRecordClear ? "✓" : "✕"}</span> <b>{t("Accounts record")}:</b>{" "}
               <span className="muted">{clearance.accounts}</span>
             </p>
             {!clearance.accountsRecordClear && (
-              <p className="alert-error" role="alert">
+              <p dir="auto" className="alert-error" role="alert">
                 Your Accounts part will show <b>BLOCKED</b> while a fee balance is unpaid, and no
                 clearance certificate can be issued until the Accounts officer records the payment.
                 You can still submit now and track each office&apos;s status.
@@ -419,7 +419,7 @@ export default function NewForm({
         {busy ? <><Spinner /> {t("Submitting…")}</> : lang === "ur" ? `${typeLabel(lang, type)} — ${t("application")} جمع کریں` : `Submit ${meta.short.toLowerCase()} application`}
       </button>
       {msg && (
-        <p role={msg.kind === "error" ? "alert" : "status"} className={msg.kind === "success" ? "alert-success" : "alert-error"}>
+        <p dir="auto" role={msg.kind === "error" ? "alert" : "status"} className={msg.kind === "success" ? "alert-success" : "alert-error"}>
           {msg.text}
         </p>
       )}

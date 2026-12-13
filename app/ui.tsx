@@ -68,7 +68,7 @@ export function PageHeader({
       <nav aria-label="Breadcrumb" className="crumb mb-1.5 flex flex-wrap items-center gap-1.5">
         <Link href="/dashboard">{tr(lang, "Home")}</Link>
         {trail.map((c, i) => (
-          <span key={i} className="flex items-center gap-1.5">
+          <span key={i} dir="auto" className="flex items-center gap-1.5">
             <span aria-hidden="true">›</span>
             {typeof c === "string" ? (
               <span aria-current={i === trail.length - 1 ? "page" : undefined} className={i === trail.length - 1 ? "font-semibold" : undefined}>
@@ -80,8 +80,8 @@ export function PageHeader({
           </span>
         ))}
       </nav>
-      <h1 className="h-page">{title}</h1>
-      {intro ? <p className="muted mt-1 max-w-3xl text-sm leading-relaxed">{intro}</p> : null}
+      <h1 dir="auto" className="h-page">{title}</h1>
+      {intro ? <p dir="auto" className="muted mt-1 max-w-3xl text-sm leading-relaxed">{intro}</p> : null}
     </div>
   );
 }
@@ -154,9 +154,9 @@ export function EmptyState({
 }) {
   return (
     <div className="empty-state" role="status">
-      <p className="empty-title">{title}</p>
-      {children ? <p className="mt-1">{children}</p> : null}
-      {action ? <p className="mt-3">{action}</p> : null}
+      <p dir="auto" className="empty-title">{title}</p>
+      {children ? <p dir="auto" className="mt-1">{children}</p> : null}
+      {action ? <p dir="auto" className="mt-3">{action}</p> : null}
     </div>
   );
 }
@@ -207,17 +207,17 @@ export function ActionCard({
   const shown = items.slice(0, 3);
   return (
     <section className="card border-l-4 border-l-violet-600" aria-label={tr(lang, "What needs your action")}>
-      <h2 className="h-card">{tr(lang, "What needs your action")}</h2>
+      <h2 dir="auto" className="h-card">{tr(lang, "What needs your action")}</h2>
       {shown.length === 0 ? (
-        <p className="muted mt-2 text-sm">{emptyText}</p>
+        <p dir="auto" className="muted mt-2 text-sm">{emptyText}</p>
       ) : (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+        <ul dir="auto" className="mt-2 list-disc space-y-1 px-5 text-sm leading-relaxed">
           {shown.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       )}
-      <p className="mt-3">
+      <p dir="auto" className="mt-3">
         <Link className="btn" href={buttonHref}>{buttonLabel}</Link>
       </p>
     </section>

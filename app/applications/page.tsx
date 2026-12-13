@@ -112,13 +112,13 @@ export default async function Applications({ searchParams }: { searchParams?: { 
       )}
       {user.role === "STUDENT" && tab === "support" && (
         <>
-          <p className="muted text-sm">{t("A friendly invitation to get help early, your agreed plan, dates and contact person.")}</p>
+          <p dir="auto" className="muted text-sm">{t("A friendly invitation to get help early, your agreed plan, dates and contact person.")}</p>
           <SupportClient cases={JSON.parse(JSON.stringify(myCases))} owners={[]} me={{ id: user.id, role: user.role }} />
         </>
       )}
       {user.role === "STUDENT" && tab === "new" && (
         <div className="card">
-          <h2 className="h-card mb-3">{t("New request")}</h2>
+          <h2 dir="auto" className="h-card mb-3">{t("New request")}</h2>
           {formProps && <NewForm {...formProps} lang={lang} />}
         </div>
       )}
@@ -126,16 +126,16 @@ export default async function Applications({ searchParams }: { searchParams?: { 
       {user.role === "STUDENT" && <StudentAlerts alerts={studentAlerts(apps)} lang={lang} />}
       {user.role === "STUDENT" && tracks.length > 0 && (
         <div className="card">
-          <h2 className="h-card mb-1">{t("Where each request has reached")}</h2>
-          <p className="faint mb-3 text-sm">{t("This page refreshes every 15 seconds.")}</p>
+          <h2 dir="auto" className="h-card mb-1">{t("Where each request has reached")}</h2>
+          <p dir="auto" className="faint mb-3 text-sm">{t("This page refreshes every 15 seconds.")}</p>
           <AutoRefresh />
-          <ul className="space-y-3 text-sm">
+          <ul dir="auto" className="space-y-3 text-sm">
             {tracks.map((tk: any) => (
               <li key={tk.id} className="rowline pb-3 last:border-0">
                 <Link className="link font-medium" href={`/applications/${tk.id}`}>{typeLabel(lang, tk.type)} #{tk.id}</Link>
                 <span className="muted block">{t("Stage")}: {tk.stage} · {t("Waiting with")}: {tk.waitingWith}</span>
                 <span className="muted block">{t("Next step")}: {tk.nextStep}</span>
-                {tk.rejectionReason && <span className="block text-red-700 dark:text-red-300">{`${t("Reason")}: ${tk.rejectionReason}`}</span>}
+                {tk.rejectionReason && <span className="block text-red-700 dark:text-red-300">{t("Reason")}: <span dir="auto">{tk.rejectionReason}</span></span>}
                 {tk.download && <Link className="link font-semibold" href={tk.download.href}>{`${t("Download")} ${tk.download.title} (${tk.download.code})`}</Link>}
               </li>
             ))}
@@ -143,7 +143,7 @@ export default async function Applications({ searchParams }: { searchParams?: { 
         </div>
       )}
       <div className="card">
-        <h2 className="h-card mb-3">
+        <h2 dir="auto" className="h-card mb-3">
           {user.role === "STUDENT" ? `${t("Your requests")} (${apps.length})` : user.role === "FACULTY" ? `Waiting for your review (${apps.length})` : `All requests (${apps.length})`}
         </h2>
         <SearchFilter
@@ -162,8 +162,8 @@ export default async function Applications({ searchParams }: { searchParams?: { 
       </>) : null}
       {user.role === "FACULTY" && decidedByMe.length > 0 && (
         <div className="card">
-          <h2 className="h-card mb-3">Recently decided by you</h2>
-          <ul className="space-y-2 text-sm">
+          <h2 dir="auto" className="h-card mb-3">Recently decided by you</h2>
+          <ul dir="auto" className="space-y-2 text-sm">
             {decidedByMe.map((s) => (
               <li key={s.id} className="rowline flex flex-wrap items-center justify-between gap-3 pb-2">
                 <Link className="link link-action" href={`/applications/${s.applicationId}`}>

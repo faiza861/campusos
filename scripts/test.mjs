@@ -1291,6 +1291,21 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
     const toggleSrc = fs.readFileSync("app/components/LangToggle.tsx", "utf8");
     check("urdu switch remembered per user (cookie + per-user localStorage key)",
       toggleSrc.includes("campusos-lang:") && toggleSrc.includes("campusos-lang=") && i18nSrc.includes("LANG_COOKIE"));
+    // Bug fix: English/mixed sentences in Urdu mode carry dir="auto" so
+    // punctuation lands correctly (home warning, checklist, status detail).
+    check("urdu mode: dir=auto on home warning/checklist/status English text",
+      urDash.includes('dir="auto"') && /alert-error[^>]*dir="auto"|dir="auto"[^>]*alert-error/.test(urDash) &&
+      urNew.includes('dir="auto"') && urTrack.includes('dir="auto"') &&
+      (urDash.match(/dir="auto"/g) || []).length >= 10,
+      `dash dir-auto=${(urDash.match(/dir="auto"/g) || []).length}`);
+    const urAssistant = await (await fetch(BASE + "/assistant", { headers: { Cookie: urCookie } })).text();
+    check("urdu assistant: title + breadcrumb translated (معاون, ہوم)",
+      urAssistant.includes("معاون") && urAssistant.includes("ہوم") &&
+      !/>Assistant</.test(urAssistant), "assistant urdu title");
+    const videoSrc = fs.readFileSync("docs/video-script-final.md", "utf8");
+    check("video script: fewer queues/fewer lost forms, no absolute claim",
+      /fewer queues/.test(videoSrc) && /fewer lost forms/.test(videoSrc) &&
+      !/no queues|no lost forms/.test(videoSrc));
   }
   // --- V7 item 2: production server refuses example secrets -------------------
   const badServer = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3102"], {

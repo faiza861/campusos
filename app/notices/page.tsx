@@ -35,7 +35,7 @@ export default async function Notices({ searchParams }: { searchParams?: { tab?:
       />
       {tab === "timetable" ? (
         <div className="card">
-          <h2 className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
+          <h2 dir="auto" className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
           {sorted.length === 0 ? (
             <EmptyState title="No classes scheduled">The weekly timetable will appear here once classes are scheduled.</EmptyState>
           ) : (
@@ -45,8 +45,8 @@ export default async function Notices({ searchParams }: { searchParams?: { tab?:
                 <tbody>
                   {sorted.map((e) => (
                     <tr key={e.id}>
-                      <td className="whitespace-nowrap font-medium">{e.day}</td><td className="whitespace-nowrap">{e.startTime}–{e.endTime}</td>
-                      <td>{e.course}</td><td className="whitespace-nowrap">{e.room}</td><td>{e.teacher}</td>
+                      <td dir="auto" className="whitespace-nowrap font-medium">{e.day}</td><td dir="auto" className="whitespace-nowrap">{e.startTime}–{e.endTime}</td>
+                      <td dir="auto">{e.course}</td><td dir="auto" className="whitespace-nowrap">{e.room}</td><td dir="auto">{e.teacher}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -58,7 +58,7 @@ export default async function Notices({ searchParams }: { searchParams?: { tab?:
         <>
       {user.role === "ADMIN" && (
         <div className="card">
-          <h2 className="mb-3 h-card">Publish a notice</h2>
+          <h2 dir="auto" className="mb-3 h-card">Publish a notice</h2>
           <NoticeForm />
         </div>
       )}

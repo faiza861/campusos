@@ -46,15 +46,15 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
 
       {tab === "timetable" && (
       <div className="card">
-        <h2 className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
+        <h2 dir="auto" className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
         <div className="overflow-x-auto">
           <table className="tbl min-w-[560px]">
             <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th><th>Teacher</th></tr></thead>
             <tbody>
               {sorted.map((e) => (
                 <tr key={e.id}>
-                  <td className="whitespace-nowrap font-medium">{e.day}</td><td className="whitespace-nowrap">{e.startTime}–{e.endTime}</td>
-                  <td>{e.course}</td><td className="whitespace-nowrap">{e.room}</td><td>{e.teacher}</td>
+                  <td dir="auto" className="whitespace-nowrap font-medium">{e.day}</td><td dir="auto" className="whitespace-nowrap">{e.startTime}–{e.endTime}</td>
+                  <td dir="auto">{e.course}</td><td dir="auto" className="whitespace-nowrap">{e.room}</td><td dir="auto">{e.teacher}</td>
                 </tr>
               ))}
             </tbody>
@@ -67,18 +67,18 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
       <div className={`grid gap-5 ${canBook ? "md:grid-cols-2" : ""}`}>
         {canBook && (
           <div className="card">
-            <h2 className="mb-3 h-card">Book a room / lab / equipment</h2>
+            <h2 dir="auto" className="mb-3 h-card">Book a room / lab / equipment</h2>
             <BookingForm />
           </div>
         )}
         <div className="card">
-          <h2 className="mb-3 h-card">
+          <h2 dir="auto" className="mb-3 h-card">
             {user.role === "FACULTY" ? "My bookings" : user.role === "ADMIN" ? "All upcoming bookings" : "Upcoming room, lab & equipment bookings"}
           </h2>
           {bookings.length === 0 ? (
             <EmptyState title="No upcoming bookings">{user.role === "FACULTY" ? "Use the booking form on this page to reserve a room, lab or equipment — conflicts are checked automatically." : "Approved room, lab and equipment bookings will appear here."}</EmptyState>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul dir="auto" className="space-y-2 text-sm">
               {bookings.map((b) => (
                 <li key={b.id} className="rowline pb-2 last:border-0">
                   <b>{b.resource}</b>{" "}
@@ -91,7 +91,7 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
             </ul>
           )}
           {user.role === "STUDENT" && (
-            <p className="mt-3 text-xs faint">Need a lab or equipment booked for a class activity? Ask your teacher — students cannot book rooms, labs or equipment directly.</p>
+            <p dir="auto" className="mt-3 text-xs faint">Need a lab or equipment booked for a class activity? Ask your teacher — students cannot book rooms, labs or equipment directly.</p>
           )}
         </div>
       </div>
@@ -99,8 +99,8 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
       )}
       {tab === "usage" && utilisation && (
         <section className="card" aria-label="Booking utilisation">
-          <h2 className="h-card mb-2">Utilisation summary</h2>
-          <p className="muted text-sm">
+          <h2 dir="auto" className="h-card mb-2">Utilisation summary</h2>
+          <p dir="auto" className="muted text-sm">
             {utilisation.totalBookings} confirmed bookings totalling {utilisation.totalBookedHours} booked hours
             {utilisation.windowStart
               ? ` between ${utilisation.windowStart} and ${utilisation.windowEnd} (${utilisation.windowWeekdays} weekdays × ${utilisation.bookableHoursPerDay} bookable hours = ${utilisation.capacityHoursPerResource} capacity hours per resource)`
@@ -115,12 +115,12 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
               <tbody>
                 {utilisation.resources.map((r) => (
                   <tr key={r.resource}>
-                    <td className="font-medium">{r.resource}</td>
-                    <td>{r.resourceType}</td>
-                    <td>{r.bookingCount}</td>
-                    <td>{r.bookedHours}</td>
-                    <td><b>{r.utilisationPct}%</b></td>
-                    <td className="min-w-[110px]">
+                    <td dir="auto" className="font-medium">{r.resource}</td>
+                    <td dir="auto">{r.resourceType}</td>
+                    <td dir="auto">{r.bookingCount}</td>
+                    <td dir="auto">{r.bookedHours}</td>
+                    <td dir="auto"><b>{r.utilisationPct}%</b></td>
+                    <td dir="auto" className="min-w-[110px]">
                       <span className="block h-2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
                         <span
                           className="block h-2 rounded-full bg-violet-600 dark:bg-violet-400"
@@ -133,7 +133,7 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
               </tbody>
             </table>
           </div>
-          <ul className="mt-3 space-y-1 text-sm">
+          <ul dir="auto" className="mt-3 space-y-1 text-sm">
             {utilisation.byType.map((t) => (
               <li key={t.resourceType} className="rowline flex flex-wrap justify-between gap-2 py-1">
                 <span>{t.resourceType} ({t.resourceCount} resources)</span>
@@ -151,8 +151,8 @@ export default async function Timetable({ searchParams }: { searchParams?: { tab
           </ul>
           {utilisation.suggestions.length > 0 && (
             <>
-              <h3 className="mt-3 text-sm font-semibold">Optimisation suggestion</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              <h3 dir="auto" className="mt-3 text-sm font-semibold">Optimisation suggestion</h3>
+              <ul dir="auto" className="mt-1 list-disc space-y-1 px-5 text-sm">
                 {utilisation.suggestions.map((s) => (
                   <li key={s}>{s}</li>
                 ))}

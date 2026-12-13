@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
-
-export const metadata: Metadata = { title: "AI Assistant" };
-
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { getLang } from "@/lib/lang";
 import AssistantClient from "./AssistantClient";
 import { PageHeader } from "../ui";
 // @ts-ignore plain JS module
 import { ASSISTANT_SUGGESTIONS } from "@/lib/navigation.mjs";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
+
+export function generateMetadata(): Metadata {
+  return { title: tr(getLang(), "AI Assistant") };
+}
 
 export default async function Assistant() {
   const user = await getSessionUser();
   if (!user) redirect("/");
+  const lang = getLang();
+  const t = (en: string) => tr(lang, en);
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Assistant"
-        intro="Ask in English, Roman Urdu or Urdu. Answers come only from sample policies or data your role may see, with the source shown."
+        lang={lang}
+        title={t("Assistant")}
+        intro={t("Ask in English, Roman Urdu or Urdu. Answers come only from sample policies or data your role may see, with the source shown.")}
       />
       <AssistantClient suggestions={(ASSISTANT_SUGGESTIONS as Record<string, string[]>)[user.role] || ASSISTANT_SUGGESTIONS.STUDENT} />
     </div>

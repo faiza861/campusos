@@ -452,3 +452,11 @@ once, spoken numbers matched to repo records, local-vs-live AI test
 runs stated. Live site still the older deployment (Vercel rate
 limit): final live check table reports live items NOT TESTED, local
 equivalents separately. 431 tests passed, 0 failed. Code freeze 17 Dec.
+
+Bug fix only (2026-12-13): dir="auto" on English/mixed text elements
+(home warnings, checklists, status details and other student-screen
+text) so punctuation is correct in Urdu mode; Assistant page title and
+breadcrumb translated; video script "no queues, no lost forms" changed
+to "fewer queues, fewer lost forms". User-reported laptop npm audit
+(2026-12-13): 1 critical (next), 1 high (postcss), recorded in
+TESTING.md; no audit fix run. 434 tests passed, 0 failed.

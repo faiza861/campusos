@@ -399,6 +399,6 @@ h1, h2, .h-page, .font-display { font-family: var(--font-serif), Georgia, serif;
 [dir="rtl"] input, [dir="rtl"] select, [dir="rtl"] textarea { text-align: start; }
 [dir="rtl"] .badge { white-space: normal; text-align: start; }
 
-[dir="rtl"] ul.list-disc, [dir="rtl"] ol { padding-inline-start: 1.25rem; padding-left: 0; }
+[dir="rtl"] ul.list-disc, [dir="rtl"] ol { padding-inline-start: 1.25rem; padding-inline-end: 1.25rem; }
 [dir="rtl"] [role="tab"] { padding-top: 0.85rem; line-height: 2.1; }
 [dir="rtl"] .crumb { flex-wrap: wrap; }

@@ -29,22 +29,22 @@ export default function SupportClient({ cases, owners, me }: { cases: any[]; own
     setBusy("");
   }
 
-  if (!cases.length) return <div className="empty-state" role="status"><p className="empty-title">No support cases here</p><p className="mt-1">When a student needs support, their case will appear here with the exact reasons.</p></div>;
+  if (!cases.length) return <div className="empty-state" role="status"><p dir="auto" className="empty-title">No support cases here</p><p dir="auto" className="mt-1">When a student needs support, their case will appear here with the exact reasons.</p></div>;
 
   return (
     <div className="space-y-4">
-      {msg && <p className="alert-info" role="status">{msg}</p>}
+      {msg && <p dir="auto" className="alert-info" role="status">{msg}</p>}
       {cases.map((c) => {
         const isOwner = c.owner?.id === me.id;
         const isStudent = me.role === "STUDENT";
         return (
           <section key={c.id} className="card" aria-label={`Support case for ${c.student.name}`}>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="h-card">{isStudent ? "Your support case" : `${c.student.name} (${c.student.studentId || "—"})`}</h2>
+              <h2 dir="auto" className="h-card">{isStudent ? "Your support case" : `${c.student.name} (${c.student.studentId || "—"})`}</h2>
               <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">{c.statusLabel}</span>
               <span className="faint text-xs">{c.department} · opened {fmt(c.createdAt)}</span>
             </div>
-            <ol className="mt-2 flex flex-wrap gap-1 text-xs" aria-label="Case steps">
+            <ol dir="auto" className="mt-2 flex flex-wrap gap-1 text-xs" aria-label="Case steps">
               {CASE_STEPS.map((s: string) => (
                 <li key={s} className={"rounded-full border px-2 py-1 " + (s === c.status ? "border-violet-600 font-bold" : "opacity-60")}>
                   {(CASE_STEP_LABEL as Record<string,string>)[s]}{s === c.status ? " (current)" : ""}
@@ -52,15 +52,15 @@ export default function SupportClient({ cases, owners, me }: { cases: any[]; own
               ))}
             </ol>
             {isStudent && (
-              <p className="mt-2 text-sm">
+              <p dir="auto" className="mt-2 text-sm">
                 Hello {c.student.name.split(" ")[0]} — you are warmly invited to meet{" "}
                 <b>{c.owner ? c.owner.name : "your support contact (being assigned)"}</b> for a friendly chat about
                 getting back on track. This is support, not punishment.
               </p>
             )}
-            <p className="mt-2 text-sm"><b>{isStudent ? "Why you are being offered support:" : "Why this case was opened:"}</b></p>
-            <ul className="list-disc pl-5 text-sm">{c.reasons.map((r: string) => <li key={r}>{r}</li>)}</ul>
-            <p className="mt-2 text-sm">
+            <p dir="auto" className="mt-2 text-sm"><b>{isStudent ? "Why you are being offered support:" : "Why this case was opened:"}</b></p>
+            <ul dir="auto" className="list-disc px-5 text-sm">{c.reasons.map((r: string) => <li key={r}>{r}</li>)}</ul>
+            <p dir="auto" className="mt-2 text-sm">
               {isStudent ? "Your support contact" : "Case owner"}: <b>{c.owner ? `${c.owner.name} (${c.owner.role === "COUNSELLOR" ? "Counsellor" : "Teacher"})` : isStudent ? "being arranged — we will let you know" : "not assigned yet"}</b>
               {" · "}Next follow-up: <b>{fmt(c.nextFollowUp)}</b>
             </p>
@@ -71,15 +71,15 @@ export default function SupportClient({ cases, owners, me }: { cases: any[]; own
               {c.flags.noContact3Days && <span className="badge bg-amber-100 text-amber-900">No contact in over 3 days</span>}
             </div>
             )}
-            {c.plan && <p className="mt-2 text-sm"><b>Agreed plan:</b> {c.plan}</p>}
+            {c.plan && <p dir="auto" className="mt-2 text-sm"><b>Agreed plan:</b> {c.plan}</p>}
             {c.legacyActions.length > 0 && (
               <div className="mt-2 text-sm"><b>Earlier support:</b>
-                <ul className="list-disc pl-5">{c.legacyActions.map((a: any) => <li key={a.id}>{a.kind} — {a.note} ({a.recordedByName}, {fmt(a.actionDate)})</li>)}</ul>
+                <ul dir="auto" className="list-disc px-5">{c.legacyActions.map((a: any) => <li key={a.id}>{a.kind} — {a.note} ({a.recordedByName}, {fmt(a.actionDate)})</li>)}</ul>
               </div>
             )}
             {c.contacts.length > 0 && (
               <div className="mt-2 text-sm"><b>Contacts recorded</b> (the app records calls; it does not make them):
-                <ul className="list-disc pl-5">
+                <ul dir="auto" className="list-disc px-5">
                   {c.contacts.map((x: any) => (
                     <li key={x.id}>
                       {(CONTACT_KIND_LABEL as Record<string,string>)[x.kind] || x.kind} — {x.result === "REACHED" ? "reached" : "not reached"}
@@ -92,15 +92,15 @@ export default function SupportClient({ cases, owners, me }: { cases: any[]; own
             )}
             {c.replies.length > 0 && (
               <div className="mt-2 text-sm"><b>Student replies:</b>
-                <ul className="list-disc pl-5">{c.replies.map((r: any) => <li key={r.id}>{r.message} ({fmt(r.createdAt)})</li>)}</ul>
+                <ul dir="auto" className="list-disc px-5">{c.replies.map((r: any) => <li key={r.id}>{r.message} ({fmt(r.createdAt)})</li>)}</ul>
               </div>
             )}
             {c.status === "CLOSED" && (
               <div className="mt-2 text-sm">
-                <p><b>Outcome:</b> {c.outcome} (closed {fmt(c.closedAt)})</p>
-                <p><b>When opened:</b> {snapshotText(c.openedSnapshot)}</p>
-                <p><b>When closed:</b> {snapshotText(c.closedSnapshot)}</p>
-                <p className="faint text-xs">These figures are shown side by side for information only. We do not claim the support caused any change.</p>
+                <p dir="auto"><b>Outcome:</b> {c.outcome} (closed {fmt(c.closedAt)})</p>
+                <p dir="auto"><b>When opened:</b> {snapshotText(c.openedSnapshot)}</p>
+                <p dir="auto"><b>When closed:</b> {snapshotText(c.closedSnapshot)}</p>
+                <p dir="auto" className="faint text-xs">These figures are shown side by side for information only. We do not claim the support caused any change.</p>
               </div>
             )}
 

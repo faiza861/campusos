@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**431 automated tests, all passing** (last verified 2026-12-13 against a
+**434 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 431 passed, 0 failed
+npm test               # expect: 434 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 431 checks cover
+## What the 434 checks cover
 
 Stage 5 support cases: enforced transitions, one open case per student,
 admin-only assignment (department teacher or counsellor), owner-only
@@ -98,8 +98,15 @@ task after the competition.**
 
 `npm audit` still could not run in this environment: the registry audit
 endpoint returned **403 policy_denied** (re-run 2026-12-13, same result).
-No clean-audit claim is made; the audit must be run on a machine whose
-registry allows it. `npm audit fix --force` was **not** run.
+No clean-audit claim is made. `npm audit fix --force` was **not** run.
+
+**Laptop audit result (user-reported, run on her laptop 2026-12-13):**
+`npm audit` reported **1 critical (next)** and **1 high (postcss)**.
+This is her laptop's result, recorded as reported; it was not re-run in
+this environment (endpoint denied above) and no audit fix was run. The
+critical `next` finding is the unsupported-14.x exposure documented
+below; the fix remains upgrading to a supported Next.js after the
+competition, not `npm audit fix --force` before the deadline.
 
 ### Which Next.js advisories apply to this app (checked 2026-12-13)
 

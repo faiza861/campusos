@@ -219,30 +219,30 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
       </div>
 
       <div className="card space-y-1.5 text-sm">
-        <p>
+        <p dir="auto">
           <b>Student:</b> {app.applicant.name} ({app.applicant.studentId || app.applicant.email}) ·{" "}
           {app.applicant.department} · Semester {app.applicant.semester}
         </p>
-        <p><b>Reason / purpose:</b> {app.reason}</p>
-        {app.startDate && <p><b>Medical break:</b> {app.startDate} to {app.endDate}</p>}
+        <p dir="auto"><b>Reason / purpose:</b> {app.reason}</p>
+        {app.startDate && <p dir="auto"><b>Medical break:</b> {app.startDate} to {app.endDate}</p>}
         {rows.map(([k, v]) => (
-          <p key={k}><b>{k}:</b> {v}</p>
+          <p dir="auto" key={k}><b>{k}:</b> {v}</p>
         ))}
-        <p><b>Submitted:</b> {new Date(app.createdAt).toLocaleString()}</p>
-        <p>
+        <p dir="auto"><b>Submitted:</b> {new Date(app.createdAt).toLocaleString()}</p>
+        <p dir="auto">
           <b>Decision deadline:</b> {deadlineText}
           {meta ? ` (${meta.deadlineDays} working days)` : ""}
           {overdue && <span className="badge ml-2 bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-200">Overdue</span>}
         </p>
         {meta && (
-          <ul className="muted list-disc space-y-0.5 pl-5 text-xs">
+          <ul dir="auto" className="muted list-disc space-y-0.5 px-5 text-xs">
             {meta.guidance.map((g) => <li key={g}>{g}</li>)}
           </ul>
         )}
       </div>
 
       {att && att.pct !== null && (
-        <p className={att.belowThreshold ? "alert-error" : "alert-info"} role="status">
+        <p dir="auto" className={att.belowThreshold ? "alert-error" : "alert-info"} role="status">
           Applicant attendance overall average: <b>{att.pct}%</b> ({att.attended}/{att.total} classes)
           {att.belowThreshold
             ? ` — below ${ATTENDANCE_THRESHOLD}% in: ${att.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}% (needs ${w.classesNeeded} in a row)`).join(", ")}. The rule applies to every lecture and lab. Condonation is at the HOD's discretion and needs the medical certificate on file.`
@@ -252,10 +252,10 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
 
       {isCharacter && (
         <div className="card space-y-1.5 text-sm">
-          <h2 className="h-card">Required-information verification checklist</h2>
-          <p className="faint text-xs">Computed from the student record for the Batch Advisor / Department Faculty and Department Admin / Registrar reviewers.</p>
+          <h2 dir="auto" className="h-card">Required-information verification checklist</h2>
+          <p dir="auto" className="faint text-xs">Computed from the student record for the Batch Advisor / Department Faculty and Department Admin / Registrar reviewers.</p>
           {checklist.map((c) => (
-            <p key={c.label}>
+            <p dir="auto" key={c.label}>
               <span aria-hidden="true">{c.ok ? "✓" : "✕"}</span> <b>{c.label}:</b>{" "}
               <span className="muted">{c.detail}</span>
             </p>
@@ -266,8 +266,8 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
       {isClearance && clearance && (
         <div className="card space-y-4">
           <div>
-            <h2 className="h-card">Office clearance — Library, Hostel and Accounts (parallel)</h2>
-            <p className="faint mt-1 text-xs">
+            <h2 dir="auto" className="h-card">Office clearance — Library, Hostel and Accounts (parallel)</h2>
+            <p dir="auto" className="faint mt-1 text-xs">
               Each part is decided by that office&apos;s officer from its own records — there is no
               self-declaration. The clearance certificate is generated only after all three offices
               approve and the Department Admin / Registrar gives final approval.
@@ -275,7 +275,7 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
           </div>
           {clearanceViews.map((v) => (
             <div key={v.office} className="rowline space-y-2 pb-4 last:border-0">
-              <p className="flex flex-wrap items-center gap-2 text-sm">
+              <p dir="auto" className="flex flex-wrap items-center gap-2 text-sm">
                 <b>{v.label} office</b>
                 <span
                   className={`badge ${
@@ -295,16 +295,16 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
                   {v.resubmittedAt ? ` · Resubmitted ${new Date(v.resubmittedAt).toLocaleString()}` : ""}
                 </span>
               </p>
-              <p className="muted text-sm">
+              <p dir="auto" className="muted text-sm">
                 <b>{v.label} record:</b> {v.recordDetail}
               </p>
               {v.blocked && v.blockReason && (
-                <p className="alert-error" role="alert">
+                <p dir="auto" className="alert-error" role="alert">
                   <b>BLOCKED:</b> {v.blockReason}
                 </p>
               )}
               {v.comment && (
-                <p className="text-sm">
+                <p dir="auto" className="text-sm">
                   <b>{v.label} officer comment:</b> {v.comment}
                 </p>
               )}
@@ -326,8 +326,8 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
       )}
 
       <div className="card">
-        <h2 className="mb-3 h-card">Approval timeline</h2>
-        <ol className="space-y-2.5 text-sm">
+        <h2 dir="auto" className="mb-3 h-card">Approval timeline</h2>
+        <ol dir="auto" className="space-y-2.5 text-sm">
           {timeline.map((s) => (
             <li key={s.label} className="flex items-start gap-2">
               <span aria-hidden="true">{s.state === "done" ? "✓" : s.state === "rejected" ? "✕" : "○"}</span>
@@ -356,8 +356,8 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
         </ol>
         {app.steps.some((s) => s.comment) && (
           <>
-            <h3 className="mb-1 mt-5 h-card">Reviewer comments</h3>
-            <ul className="space-y-1 text-sm">
+            <h3 dir="auto" className="mb-1 mt-5 h-card">Reviewer comments</h3>
+            <ul dir="auto" className="space-y-1 text-sm">
               {app.steps.filter((s) => s.comment).map((s) => (
                 <li key={s.id}>
                   {s.role === "FACULTY" ? "Batch Advisor / Department Faculty" : "Department Admin / Registrar"} — {s.approver.name}: {s.comment}
@@ -370,14 +370,14 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
 
       {app.documents[0] && (
         <div className="card" style={{ background: "var(--success-bg)", borderColor: "var(--success-border)" }}>
-          <h2 className="h-card">Document generated — {app.documents[0].title}</h2>
-          <p className="mt-1 text-sm">
+          <h2 dir="auto" className="h-card">Document generated — {app.documents[0].title}</h2>
+          <p dir="auto" className="mt-1 text-sm">
             Verification code:{" "}
             <Link className="link font-mono font-bold" href={`/documents/${app.documents[0].verificationCode}`}>
               {app.documents[0].verificationCode}
             </Link>
           </p>
-          <p className="mt-1 text-sm muted">
+          <p dir="auto" className="mt-1 text-sm muted">
             <Link className="link font-semibold" href={`/documents/${app.documents[0].verificationCode}`}>View / download document</Link>
             {" "}— it carries a QR code linking to its verification page. Anyone — for example an employer — can
             check whether it matches the CAMPUSOS demo record by scanning the QR code or entering the code on the{" "}
@@ -388,21 +388,21 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
 
       {isOwn && user.role === "STUDENT" && (
         <div className="card">
-          <h2 className="mb-2 h-card">Made a mistake?</h2>
+          <h2 dir="auto" className="mb-2 h-card">Made a mistake?</h2>
           {canDelete ? (
             <>
-              <p className="muted mb-3 text-sm">You can delete this request before a final decision. It will also be removed from the reviewer queues{isClearance ? " (Library, Hostel and Accounts)" : " (Batch Advisor / Department Faculty)"} and the Department Admin / Registrar console.</p>
+              <p dir="auto" className="muted mb-3 text-sm">You can delete this request before a final decision. It will also be removed from the reviewer queues{isClearance ? " (Library, Hostel and Accounts)" : " (Batch Advisor / Department Faculty)"} and the Department Admin / Registrar console.</p>
               <DeleteRequestButton id={app.id} label={TYPE_LABEL[app.type] || app.type} redirectTo="/applications" />
             </>
           ) : (
-            <p className="muted text-sm">This request has been finally decided and is part of the final record, so it can no longer be deleted. Contact the Department Admin / Registrar office if you believe this is an error.</p>
+            <p dir="auto" className="muted text-sm">This request has been finally decided and is part of the final record, so it can no longer be deleted. Contact the Department Admin / Registrar office if you believe this is an error.</p>
           )}
         </div>
       )}
 
       <div className="card">
-        <h2 className="mb-2 h-card">Decision</h2>
-        <p className="mb-3 text-sm muted">{decisionNote}</p>
+        <h2 dir="auto" className="mb-2 h-card">Decision</h2>
+        <p dir="auto" className="mb-3 text-sm muted">{decisionNote}</p>
         <DecisionForm id={app.id} canDecide={canDecide} />
       </div>
     </div>

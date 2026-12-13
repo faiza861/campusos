@@ -64,10 +64,10 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
   return (
     <div className="space-y-4">
       <div className="card">
-        <p className="muted text-sm">Try one of these, or type your own question:</p>
+        <p dir="auto" className="muted text-sm">Try one of these, or type your own question:</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {suggestions.map((s) => (
-            <button key={s} type="button" className="btn-secondary text-xs" disabled={loading} onClick={() => ask(s)}>
+            <button key={s} dir="auto" type="button" className="btn-secondary text-xs" disabled={loading} onClick={() => ask(s)}>
               {s}
             </button>
           ))}
@@ -76,8 +76,8 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
 
       {msgs.map((m, i) => (
         <div key={i} className="card">
-          <p className="text-sm font-medium">You: {m.q}</p>
-          <p className="mt-1.5 text-xs">
+          <p dir="auto" className="text-sm font-medium">You: {m.q}</p>
+          <p dir="auto" className="mt-1.5 text-xs">
             <span
               className={`badge ${
                 m.mode === "gemini"
@@ -105,28 +105,28 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
               {m.confidence ? ` · Confidence: ${m.confidence}` : ""}
             </span>
           </p>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{linkify(m.a)}</p>
+          <p dir="auto" className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{linkify(m.a)}</p>
           {m.mode === "error" && (
             <button type="button" className="btn-secondary mt-2" disabled={loading} onClick={() => ask(m.q)}>
               Retry this question
             </button>
           )}
-          {m.sources.length > 0 && <p className="faint mt-2 text-xs">Sources: {m.sources.join("; ")}</p>}
+          {m.sources.length > 0 && <p dir="auto" className="faint mt-2 text-xs">Sources: {m.sources.join("; ")}</p>}
           {m.explanation && (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs font-medium">Why this answer</summary>
               <div className="muted mt-1.5 space-y-1.5 text-xs leading-relaxed">
-                <p>
+                <p dir="auto">
                   Answered by: <b>{m.explanation.answeredBy}</b>
                 </p>
                 {m.explanation.passages.length === 0 ? (
-                  <p>No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>
+                  <p dir="auto">No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>
                 ) : (
                   m.explanation.passages.map((p) => (
                     <div key={p.title} className="card">
-                      <p className="break-words"><b>{p.title}</b> <span className="faint break-words">({p.source}
+                      <p dir="auto" className="break-words"><b>{p.title}</b> <span className="faint break-words">({p.source}
                         )</span></p>
-                      <p className="mt-1 whitespace-pre-wrap">{p.passage}</p>
+                      <p dir="auto" className="mt-1 whitespace-pre-wrap">{p.passage}</p>
                     </div>
                   ))
                 )}
@@ -137,7 +137,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
       ))}
 
       {loading && (
-        <p className="alert-info flex items-center gap-2" role="status" aria-busy="true">
+        <p dir="auto" className="alert-info flex items-center gap-2" role="status" aria-busy="true">
           <Spinner /> Asking the campus assistant…
         </p>
       )}
@@ -164,7 +164,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
           {loading ? <><Spinner /> Asking…</> : "Ask"}
         </button>
       </form>
-      <p className="faint text-xs">
+      <p dir="auto" className="faint text-xs">
         The assistant only answers questions — it cannot approve, change or delete anything. Your question text is not stored.
       </p>
     </div>

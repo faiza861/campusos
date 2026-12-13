@@ -42,13 +42,13 @@ export default async function SupportPage() {
           emptyText="Nothing needs your action right now."
         />
       )}
-      <p className="alert-info" role="note">{SUPPORT_WORDING} Sample data.</p>
+      <p dir="auto" className="alert-info" role="note">{SUPPORT_WORDING} Sample data.</p>
       {user.role !== "STUDENT" && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="stat"><p className="h-page">{open.length}</p><p className="text-xs faint">Open cases</p></div>
-          <div className="stat"><p className="h-page">{open.filter((c: any) => c.flags.noOwner).length}</p><p className="text-xs faint">No owner yet</p></div>
-          <div className="stat"><p className="h-page">{open.filter((c: any) => c.flags.overdueFollowUp).length}</p><p className="text-xs faint">Overdue follow-ups</p></div>
-          <div className="stat"><p className="h-page">{open.filter((c: any) => c.flags.noContact3Days).length}</p><p className="text-xs faint">No contact in over 3 days</p></div>
+          <div className="stat"><p dir="auto" className="h-page">{open.length}</p><p dir="auto" className="text-xs faint">Open cases</p></div>
+          <div className="stat"><p dir="auto" className="h-page">{open.filter((c: any) => c.flags.noOwner).length}</p><p dir="auto" className="text-xs faint">No owner yet</p></div>
+          <div className="stat"><p dir="auto" className="h-page">{open.filter((c: any) => c.flags.overdueFollowUp).length}</p><p dir="auto" className="text-xs faint">Overdue follow-ups</p></div>
+          <div className="stat"><p dir="auto" className="h-page">{open.filter((c: any) => c.flags.noContact3Days).length}</p><p dir="auto" className="text-xs faint">No contact in over 3 days</p></div>
         </div>
       )}
       <SupportClient cases={JSON.parse(JSON.stringify(cases))} owners={owners} me={{ id: user.id, role: user.role }} />

@@ -56,8 +56,8 @@ function ProductPreview({ lang = "en" }: { lang?: string }) {
         <div className="flex items-center gap-3">
           <Logo size={34} variant="dark" />
           <div>
-            <p className="font-display text-base font-bold leading-none text-white">{tr(lang, "Student dashboard")}</p>
-            <p className="mt-1 text-xs text-indigo-200/80">{tr(lang, "What you should do, first")}</p>
+            <p dir="auto" className="font-display text-base font-bold leading-none text-white">{tr(lang, "Student dashboard")}</p>
+            <p dir="auto" className="mt-1 text-xs text-indigo-200/80">{tr(lang, "What you should do, first")}</p>
           </div>
           <span className="ml-auto rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white">{tr(lang, "Student")}</span>
         </div>
@@ -68,7 +68,7 @@ function ProductPreview({ lang = "en" }: { lang?: string }) {
             [tr(lang, "Request progress"), "86%"],
           ].map(([label, w]) => (
             <div key={label}>
-              <p className="text-xs font-medium text-indigo-100/90">{label}</p>
+              <p dir="auto" className="text-xs font-medium text-indigo-100/90">{label}</p>
               <div className="mt-1.5 h-2 rounded-full bg-white/15">
                 <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-indigo-300" style={{ width: w }} />
               </div>
@@ -105,16 +105,16 @@ export default async function Home() {
             <Wordmark onDark />
           </div>
           <div className="mt-4 sm:mt-8 lg:mt-auto lg:pt-16">
-            <h2 className="font-display max-w-lg text-[23px] font-bold leading-[1.15] sm:text-[34px] tracking-tight sm:text-5xl">
+            <h2 dir="auto" className="font-display max-w-lg text-[23px] font-bold leading-[1.15] sm:text-[34px] tracking-tight sm:text-5xl">
               {tr(lang, "Your campus, without the queues")}
             </h2>
-            <p className="mt-4 hidden max-w-md text-base leading-relaxed text-indigo-100/90 sm:block">
+            <p dir="auto" className="mt-4 hidden max-w-md text-base leading-relaxed text-indigo-100/90 sm:block">
               CAMPUSOS is the smart campus portal of {BRANDING.universityName}: requests, approvals,
               notices, timetables and room booking in one place.
             </p>
             <ul className="mt-6 hidden max-w-xl gap-3 sm:mt-8 sm:grid sm:gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               {BENEFITS.map((b) => (
-                <li key={b.title} className="flex items-center gap-3 sm:flex-col sm:items-start">
+                <li dir="auto" key={b.title} className="flex items-center gap-3 sm:flex-col sm:items-start">
                   <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-indigo-100" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       {b.icon}

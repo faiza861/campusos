@@ -22,7 +22,7 @@ export function RulesBox() {
   return (
     <details className="mt-3">
       <summary className="link link-action text-sm">How these flags work (the exact rules)</summary>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+      <ul dir="auto" className="mt-2 list-disc space-y-1 px-5 text-sm">
         {EARLY_WARNING_RULES.map((r: string) => (
           <li key={r}>{r}</li>
         ))}
@@ -62,7 +62,7 @@ function Bar({
           <span className="absolute -top-0.5 h-3 w-0.5 bg-slate-900 dark:bg-white" style={{ left: "80%" }} aria-hidden="true" />
         )}
       </div>
-      {show80Line && <p className="faint mt-0.5 text-right text-[10px]">| 80% line</p>}
+      {show80Line && <p dir="auto" className="faint mt-0.5 text-right text-[10px]">| 80% line</p>}
     </div>
   );
 }
@@ -89,23 +89,23 @@ export function StudentWhatToDo({
   return (
     <section className="card border-l-4 !border-l-violet-700" aria-label={tr(lang, "What you should do")}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="h-card">{tr(lang, "What you should do")}</h2>
+        <h2 dir="auto" className="h-card">{tr(lang, "What you should do")}</h2>
         <LevelBadge level={me.level} />
         <span className="faint text-xs">(sample marks and attendance; clear rules, not AI guesses)</span>
       </div>
       {me.level === "safe" ? (
-        <p className="mt-2 text-sm">
+        <p dir="auto" className="mt-2 text-sm">
           You are in the <b>Safe</b> range: every lecture and lab is at or above 85%, and your marks so far are at or
           above 60% in every course. Keep attending and keep up with quizzes and assignments.
         </p>
       ) : (
         <>
-          <p className="mt-2 text-sm">
+          <p dir="auto" className="mt-2 text-sm">
             {me.level === "at-risk"
               ? "You need support in the course(s) below. This is a prompt to get help early — it is not a prediction about your result."
               : "You are in the Watch range in the course(s) below. A little extra attention now keeps you safe."}
           </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+          <ul dir="auto" className="mt-2 list-disc space-y-1 px-5 text-sm">
             {me.reasons.map((r) => (
               <li key={r}>{r}</li>
             ))}
@@ -113,15 +113,15 @@ export function StudentWhatToDo({
         </>
       )}
 
-      <h3 className="mt-4 text-sm h-card">{tr(lang, "Attendance and marks by course")}</h3>
-      <p className="faint text-xs">
+      <h3 dir="auto" className="mt-4 text-sm h-card">{tr(lang, "Attendance and marks by course")}</h3>
+      <p dir="auto" className="faint text-xs">
         Attendance bars show the 80% line. Marks are quizzes/assignments (out of 20) + Mid (out of 30) = out of 50 so
         far; the Terminal (out of 50) is still pending.
       </p>
-      <ul className="mt-2 space-y-4">
+      <ul dir="auto" className="mt-2 space-y-4">
         {me.perCourse.map((c: any) => (
           <li key={c.courseCode} className="rowline pb-3 last:border-0">
-            <p className="text-sm">
+            <p dir="auto" className="text-sm">
               <b>{c.course}</b> <span className="faint">· {c.teacher}</span> <LevelBadge level={c.level} />
             </p>
             {c.lecture && (
@@ -137,7 +137,7 @@ export function StudentWhatToDo({
                   pctExact={c.marks.pctExact}
                   level={c.marks.level}
                 />
-                <p className="mt-1 text-xs">
+                <p dir="auto" className="mt-1 text-xs">
                   {c.marks.terminalNeeded.alreadyReached
                     ? `Terminal: you already have 50 of the 100 course marks, so 50% overall is reached before the Terminal.`
                     : c.marks.terminalNeeded.possible
@@ -152,8 +152,8 @@ export function StudentWhatToDo({
 
       <div className="mt-4 grid gap-3 text-sm md:grid-cols-2">
         <div>
-          <h3 className="text-sm h-card">{tr(lang, "Who to contact")}</h3>
-          <p className="mt-1">
+          <h3 dir="auto" className="text-sm h-card">{tr(lang, "Who to contact")}</h3>
+          <p dir="auto" className="mt-1">
             {flagged.length > 0
               ? `Course teacher(s): ${[...new Set(flagged.map((c: any) => `${c.teacher} (${c.courseCode})`))].join(", ")}.`
               : "Your course teachers, listed above."}
@@ -161,11 +161,11 @@ export function StudentWhatToDo({
           </p>
         </div>
         <div>
-          <h3 className="text-sm h-card">{tr(lang, "Pending requests and fees")}</h3>
+          <h3 dir="auto" className="text-sm h-card">{tr(lang, "Pending requests and fees")}</h3>
           {pending.length === 0 ? (
-            <p className="mt-1">No pending requests.</p>
+            <p dir="auto" className="mt-1">No pending requests.</p>
           ) : (
-            <ul className="mt-1 space-y-1">
+            <ul dir="auto" className="mt-1 space-y-1">
               {pending.map((p) => (
                 <li key={p.id}>
                   <Link className="link link-action" href="/track">{p.label} #{p.id}</Link> — {p.stage}
@@ -174,7 +174,7 @@ export function StudentWhatToDo({
               ))}
             </ul>
           )}
-          <p className="mt-1">
+          <p dir="auto" className="mt-1">
             {fee
               ? fee.outstanding > 0
                 ? `Fees due: PKR ${fee.outstanding.toLocaleString()} outstanding for ${fee.semester} (due ${fee.dueDate}, status ${fee.status}).`
@@ -186,8 +186,8 @@ export function StudentWhatToDo({
 
       {supportActions.length > 0 && (
         <>
-          <h3 className="mt-4 text-sm h-card">{tr(lang, "Support recorded for you")}</h3>
-          <ul className="mt-1 space-y-1 text-sm">
+          <h3 dir="auto" className="mt-4 text-sm h-card">{tr(lang, "Support recorded for you")}</h3>
+          <ul dir="auto" className="mt-1 space-y-1 text-sm">
             {supportActions.map((a) => (
               <li key={a.id} className="rowline py-1">
                 <b>{kindLabel[a.kind] || a.kind}</b> · {new Date(a.actionDate).toLocaleDateString()} · {a.recordedByName}: {a.note}
@@ -196,7 +196,7 @@ export function StudentWhatToDo({
           </ul>
         </>
       )}
-      <p className="mt-3 text-sm">You are warmly invited to use your support case: <Link className="link link-action" href="/support">Your Support — plan, dates and contact person</Link></p>
+      <p dir="auto" className="mt-3 text-sm">You are warmly invited to use your support case: <Link className="link link-action" href="/support">Your Support — plan, dates and contact person</Link></p>
       <RulesBox />
     </section>
   );
@@ -214,17 +214,17 @@ export function FacultyEarlyWarning({
   const flagged = students.filter((s) => s.level !== "safe");
   return (
     <section className="card" aria-label="Students needing support">
-      <h2 className="h-card">{`Students needing support — ${department} only`}</h2>
-      <p className="faint mt-1 text-xs">
+      <h2 dir="auto" className="h-card">{`Students needing support — ${department} only`}</h2>
+      <p dir="auto" className="faint mt-1 text-xs">
         Clear rules on sample attendance and marks, at-risk first. Fee details are never shown to faculty.
       </p>
       {flagged.length === 0 ? (
-        <p className="mt-2 text-sm">No student in your department is at risk or on watch right now.</p>
+        <p dir="auto" className="mt-2 text-sm">No student in your department is at risk or on watch right now.</p>
       ) : (
-        <ul className="mt-2 space-y-3 text-sm">
+        <ul dir="auto" className="mt-2 space-y-3 text-sm">
           {flagged.map((s) => (
             <li key={s.userId} className="rowline pb-2 last:border-0">
-              <p>
+              <p dir="auto">
                 <b>{s.name}</b> ({s.studentId || "—"}) <LevelBadge level={s.level} />
                 {s.supportActionCount > 0 ? (
                   <span className="faint"> · support history recorded — see case queue</span>
@@ -232,7 +232,7 @@ export function FacultyEarlyWarning({
                   <span className="faint"> · see support case queue</span>
                 )}
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <ul dir="auto" className="mt-1 list-disc space-y-0.5 px-5">
                 {s.reasons.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
@@ -242,8 +242,8 @@ export function FacultyEarlyWarning({
         </ul>
       )}
 
-      <h3 className="mt-4 text-sm h-card">Students needing support by course</h3>
-      <ul className="mt-2 space-y-2 text-sm">
+      <h3 dir="auto" className="mt-4 text-sm h-card">Students needing support by course</h3>
+      <ul dir="auto" className="mt-2 space-y-2 text-sm">
         {byCourse.map((c) => (
           <li key={c.courseCode}>
             <div className="flex flex-wrap justify-between gap-2 text-xs">
@@ -265,7 +265,7 @@ export function FacultyEarlyWarning({
         ))}
       </ul>
 
-      <p className="mt-4 text-sm">Support is now handled as cases with an assigned owner, a plan and follow-ups. <Link className="link link-action" href="/support">Open the student support case queue</Link></p>
+      <p dir="auto" className="mt-4 text-sm">Support is now handled as cases with an assigned owner, a plan and follow-ups. <Link className="link link-action" href="/support">Open the student support case queue</Link></p>
       <RulesBox />
     </section>
   );

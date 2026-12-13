@@ -128,7 +128,7 @@ export default function NoticeList({
             </select>
           </div>
         </div>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400" role="status">
+        <p dir="auto" className="mt-2 text-xs text-slate-500 dark:text-slate-400" role="status">
           Showing {visible.length} of {notices.length} notice{notices.length === 1 ? "" : "s"}
           {filtering ? (
             <>
@@ -150,10 +150,10 @@ export default function NoticeList({
 
       {visible.length === 0 ? (
         <div className="card text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="font-semibold text-navy-900 dark:text-slate-100">
+          <p dir="auto" className="font-semibold text-navy-900 dark:text-slate-100">
             {notices.length === 0 ? "No notices published yet" : "No notices match your search"}
           </p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p dir="auto" className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {notices.length === 0
               ? "When the Admin Office publishes a notice, it will appear here with a short summary."
               : "Try different words, or clear the search and category filter."}
@@ -185,7 +185,7 @@ export default function NoticeList({
                 </button>
               )}
             </div>
-            <h2 className="mt-1 font-semibold text-navy-900 dark:text-slate-50">{n.title}</h2>
+            <h2 dir="auto" className="mt-1 font-semibold text-navy-900 dark:text-slate-50">{n.title}</h2>
 
             {n.aiSummary ? (
               <>
@@ -193,17 +193,17 @@ export default function NoticeList({
                   <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100">
                     {n.summaryLabel}
                   </span>
-                  <p className="mt-1.5 text-sm text-slate-800 dark:text-slate-100">{n.aiSummary}</p>
+                  <p dir="auto" className="mt-1.5 text-sm text-slate-800 dark:text-slate-100">{n.aiSummary}</p>
                 </div>
                 <details className="mt-3">
                   <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-violet-800 underline decoration-violet-300 underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100">
                     Read full notice
                   </summary>
-                  <p className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>
+                  <p dir="auto" className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>
                 </details>
               </>
             ) : (
-              <p className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>
+              <p dir="auto" className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>
             )}
           </article>
         ))
@@ -222,10 +222,10 @@ export default function NoticeList({
             className="card w-full max-w-md dark:border-slate-700 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="delete-notice-title" className="font-semibold text-navy-900 dark:text-slate-50">
+            <h2 dir="auto" id="delete-notice-title" className="font-semibold text-navy-900 dark:text-slate-50">
               Delete this notice?
             </h2>
-            <p id="delete-notice-desc" className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            <p dir="auto" id="delete-notice-desc" className="mt-2 text-sm text-slate-600 dark:text-slate-300">
               “{pendingDelete.title}” will be removed for all students and faculty. This cannot be
               undone, and the deletion is recorded in the audit log.
             </p>

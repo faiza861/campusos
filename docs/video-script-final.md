@@ -91,15 +91,15 @@ the certificate approval.)*
 *(Show `architecture.svg` / README briefly; end on the live login page
 with the URL visible.)*
 > "One Next.js app, role-based access enforced on the server, Gemini
-> only on the server, signed verifiable documents. Impact: no queues,
-> no lost forms, help before a student fails. Limits, honestly: free
+> only on the server, signed verifiable documents. Impact: fewer queues,
+> fewer lost forms, help before a student fails. Limits, honestly: free
 > hosting and Gemini quota, in-memory rate limiting, and it is not
-> offline — the server needs a connection. Behind this are 431
+> offline — the server needs a connection. Behind this are 434
 > automated tests. Thank you."
 
 ## Spoken numbers — checked against the repo records
 
-- 431 automated tests (`TESTING.md`, last verified run in the repo).
+- 434 automated tests (`TESTING.md`, last verified run in the repo).
 - 88% overall average / CS-203 lab 75% / PKR 42,500 unpaid: seeded
   sample records (`prisma/seed.ts`), labelled sample data on screen.
 - AI evaluation records (`docs/ai-evaluation.md`) — say this only if
@@ -117,7 +117,7 @@ with the URL visible.)*
 - [ ] Urdu switch shown once, clearly (scene b)
 - [ ] Sources + confidence readable (pause 1 second); refusal readable
 - [ ] QR verify VALID readable; BLOCKED clearance readable
-- [ ] Spoken numbers match the repo on recording day (431 tests)
+- [ ] Spoken numbers match the repo on recording day (434 tests)
 - [ ] Captions checked word-for-word; total length 2:55 or under
 - [ ] Upload as the public Google Drive video; test the link in a
       private window before submitting
