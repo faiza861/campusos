@@ -1,6 +1,6 @@
 # CAMPUSOS — Final 3-minute demo video script
 
-Target length **2:52**, never over 3:00. Record the **live site**
+Target length **2:55**, never over 3:00. Record the **live site**
 (https://campusos-xoxh.vercel.app), full-screen browser, 1080p, zoom so
 text is readable. Voiceover in clear English (Roman Urdu only for the one
 assistant question, read as written). Turn captions ON in your editor and
@@ -20,7 +20,7 @@ muted. No background music, or keep it very low under the voice.
 
 ## Timed scenes and exact spoken lines
 
-Total planned length: **2:52** (under 3:00).
+Total planned length: **2:55** (under 3:00).
 
 ### 0:00–0:12 — Problem (login page on screen)
 > "University paperwork means queues, lost forms and no way to verify a
@@ -71,9 +71,9 @@ simulated-history label visible.)*
 > computed from the database, at-risk students show their reasons, and the
 > weekly history is labelled simulated."
 
-### 2:30–2:52 — Evaluation, engineering proof + close
+### 2:30–2:55 — Evaluation, engineering proof + close
 *(Briefly show the GitHub README/TESTING.md/ai-evaluation.md; do not linger.)*
-> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. Behind this are 266 automated tests, a public prompt log
+> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. Behind this are 286 automated tests, a public prompt log
 > and AI disclosure. CAMPUSOS: paperless, verifiable, and honest about its
 > limits. Thank you."
 
@@ -83,7 +83,7 @@ simulated-history label visible.)*
 - [ ] Live URL visible at least once; no localhost in frame
 - [ ] Sources + confidence readable in the assistant scene (pause 1 second)
 - [ ] VALID and TAMPERED both clearly readable
-- [ ] Spoken numbers match reality on recording day (266 tests)
+- [ ] Spoken numbers match reality on recording day (286 tests)
 - [ ] Captions checked word-for-word; total length under 3:00
 - [ ] Upload as the public Google Drive video the portal asks for; test
       the link in a private window before submitting

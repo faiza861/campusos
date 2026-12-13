@@ -206,3 +206,23 @@ docs). Headless Chromium at 360 px across public/student/faculty/officer/
 admin pages showed zero horizontal overflow; print-emulated certificate
 kept the SAMPLE, NOT VALID watermark with no overflow. 12 UI checks added;
 266 tests passing.
+
+### 2026-12-13 — Five targeted fixes only
+
+Prompt intent (paraphrased): fix only five problems, no new features or
+design changes, disclaimer in one place, no test deleted or weakened, and
+do not edit the recorded evaluation results. (1) Analytics must only
+suggest a resource of the same kind (lab for a lab, room for a room),
+never equipment replacing a room/lab, and say nothing if there is no
+suitable same-kind alternative. (2) Outdated Spring 2026 sample dates
+(fees, notices, exams, timetable) updated to Spring 2027 consistently.
+(3) Roman Urdu and Urdu questions about my own fees, attendance and
+requests ("meri fees kitni baqi hai?") must answer from my record.
+(4) Status/policy questions ("Did the admin approve my request?", "Who
+will approve my application?", "Please tell me if I can change my
+department") must be answered, not refused, while commands ("waive my
+fine", "give me full attendance", "mark my clearance as done") must be
+refused, with tests for both. (5) Video script adds "On 10 new
+questions, it passed 9." and stays under 3:00.
+Outcome: five separate commits; recorded evaluation results untouched;
+286 tests passing.
