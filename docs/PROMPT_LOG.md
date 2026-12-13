@@ -248,3 +248,13 @@ explain each, report real test output; revert if not fully working by
 Outcome: fictional branding from `lib/branding.mjs`, original teal/amber
 open-book logo, old assets and old-branding screenshots removed; see
 README/TESTING for the verified test count.
+
+## 2026-12-13 — Documentation PDF + screenshots under fictional branding
+
+Prompt intent (paraphrased): rebuild the documentation PDF and recapture
+the design screenshots under the new CampusOS Demo University branding.
+Outcome: `build_documentation.py` updated to the live build (288 tests,
+Smart Request, embeddings, evaluation 30/30 + held-out 9/10, forecast
+backtest honesty, action guardrail, UI polish, Next.js 14.2.35 status) and
+the PDF rebuilt at 10 pages; 11 screenshots recaptured and restored to
+`design-screenshots/` with the README gallery served from the live site.
