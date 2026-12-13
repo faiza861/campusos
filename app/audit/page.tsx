@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PageHeader } from "../ui";
+import { PageHeader, EmptyState } from "../ui";
 
 const PAGE_SIZE = 200;
 
@@ -144,14 +144,12 @@ export default async function Audit({
 
       <div className="card">
         {logs.length === 0 ? (
-          <p className="muted py-3 text-sm">
-            No audit entries match the current filters.{" "}
-            {filtering && (
-              <Link className="link" href="/audit">
-                Show all entries
-              </Link>
-            )}
-          </p>
+          <EmptyState
+            title="No audit entries match the current filters"
+            action={filtering ? <Link href="/audit">Show all entries</Link> : undefined}
+          >
+            Try a different action or date filter, or show every recorded action.
+          </EmptyState>
         ) : (
           <div className="overflow-x-auto">
             <table className="tbl min-w-[720px]">

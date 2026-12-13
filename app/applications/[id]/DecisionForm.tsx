@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { toast } from "../../components/Toast";
+import { Spinner } from "../../ui";
 
 export default function DecisionForm({ id, canDecide }: { id: number; canDecide: boolean }) {
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -44,11 +45,11 @@ export default function DecisionForm({ id, canDecide }: { id: number; canDecide:
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button className="btn" type="button" disabled={busy !== null} onClick={() => decide("APPROVE")}>
-        {busy === "APPROVE" ? "Approving…" : "Approve"}
+      <button className="btn" type="button" disabled={busy !== null} aria-busy={busy === "APPROVE"} onClick={() => decide("APPROVE")}>
+        {busy === "APPROVE" ? <><Spinner /> Approving…</> : "Approve"}
       </button>
-      <button className="btn-danger" type="button" disabled={busy !== null} onClick={() => decide("REJECT")}>
-        {busy === "REJECT" ? "Rejecting…" : "Reject"}
+      <button className="btn-danger" type="button" disabled={busy !== null} aria-busy={busy === "REJECT"} onClick={() => decide("REJECT")}>
+        {busy === "REJECT" ? <><Spinner /> Rejecting…</> : "Reject"}
       </button>
       {msg && (
         <p role={msg.kind === "error" ? "alert" : "status"} className={`w-full ${msg.kind === "success" ? "alert-success" : "alert-error"}`}>

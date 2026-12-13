@@ -1,6 +1,7 @@
 export default function Loading() {
   return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-4">
+    <div aria-busy="true" role="status" aria-label="Loading page" className="space-y-4">
+      <span className="sr-only">Loading…</span>
       <div className="skeleton h-8 w-56" />
       <div className="skeleton h-4 w-80 max-w-full" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

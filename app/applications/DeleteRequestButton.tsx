@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "../components/Toast";
+import { Spinner } from "../ui";
 
 /**
  * Student deletes own mistaken request (before a final decision).
@@ -67,8 +68,8 @@ export default function DeleteRequestButton({
               <button ref={cancelRef} type="button" className="btn-secondary" disabled={busy} onClick={() => setOpen(false)}>
                 Keep request
               </button>
-              <button type="button" className="btn-danger" disabled={busy} onClick={confirmDelete}>
-                {busy ? "Deleting…" : "Yes, delete it"}
+              <button type="button" className="btn-danger" disabled={busy} aria-busy={busy} onClick={confirmDelete}>
+                {busy ? <><Spinner /> Deleting…</> : "Yes, delete it"}
               </button>
             </div>
           </div>

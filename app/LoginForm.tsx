@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Roundel } from "./ui";
+import { Roundel, Spinner } from "./ui";
 
 // Students sign in with their unique registration number; Faculty, the
 // Library/Hostel/Accounts officers and Admin with their campus email. The whole panel follows the chosen theme:
@@ -26,6 +26,7 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
+  const [fieldErr, setFieldErr] = useState<{ identifier?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
   const isStudent = role === "STUDENT";
 
@@ -38,6 +39,11 @@ export default function LoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    const fe: { identifier?: string; password?: string } = {};
+    if (!identifier.trim()) fe.identifier = isStudent ? "Enter your registration number." : "Enter your campus email.";
+    if (!password) fe.password = "Enter your password.";
+    setFieldErr(fe);
+    if (fe.identifier || fe.password) return;
     setErr("");
     setBusy(true);
     try {
@@ -101,7 +107,7 @@ export default function LoginForm() {
           : "Use the campus email and password issued by the university."}
       </p>
 
-      <form onSubmit={submit} className="mt-8 space-y-5">
+      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-navy-900 dark:text-white" htmlFor="identifier">
             {isStudent ? "Registration No." : "Email"}
@@ -110,15 +116,17 @@ export default function LoginForm() {
             id="identifier"
             className={inputCls + (isStudent ? " font-mono tracking-wide" : "")}
             value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
+            onChange={(e) => { setIdentifier(e.target.value); setFieldErr((f) => ({ ...f, identifier: undefined })); }}
             type="text"
             autoComplete="username"
             autoCapitalize={isStudent ? "characters" : "none"}
             spellCheck={false}
             placeholder={isStudent ? "e.g. SP25-BCS-004" : "name@campusos.demo"}
             disabled={busy}
-            required
+            aria-invalid={fieldErr.identifier ? true : undefined}
+            aria-describedby={fieldErr.identifier ? "identifier-error" : undefined}
           />
+          {fieldErr.identifier && <p id="identifier-error" className="field-error" role="alert">{fieldErr.identifier}</p>}
           {isStudent && (
             <p className="mt-1.5 text-xs text-slate-500 dark:text-indigo-200/60">
               Your registration number is printed on your university ID card.
@@ -132,12 +140,13 @@ export default function LoginForm() {
               id="password"
               className={`${inputCls} pr-16`}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); setFieldErr((f) => ({ ...f, password: undefined })); }}
               type={show ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password"
               disabled={busy}
-              required
+              aria-invalid={fieldErr.password ? true : undefined}
+              aria-describedby={fieldErr.password ? "password-error" : undefined}
             />
             <button
               type="button"
@@ -148,6 +157,7 @@ export default function LoginForm() {
               {show ? "Hide" : "Show"}
             </button>
           </div>
+          {fieldErr.password && <p id="password-error" className="field-error" role="alert">{fieldErr.password}</p>}
         </div>
         {err && (
           <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-300/30 dark:bg-red-500/10 dark:text-red-200">
@@ -158,8 +168,9 @@ export default function LoginForm() {
           className="min-h-[48px] w-full rounded-lg bg-brand-500 px-4 py-3 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-brand-600 active:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:focus-visible:ring-peri-300"
           type="submit"
           disabled={busy}
+          aria-busy={busy}
         >
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? <><Spinner /> Signing in…</> : "Sign in"}
         </button>
       </form>
 

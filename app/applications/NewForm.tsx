@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "../components/Toast";
+import { Spinner } from "../ui";
 import {
   ATTENDANCE_THRESHOLD,
   PROCEDURE_META,
@@ -43,6 +44,7 @@ export default function NewForm({
   const [smartText, setSmartText] = useState("");
   const [smartBusy, setSmartBusy] = useState(false);
   const [smartMsg, setSmartMsg] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
 
   // Smart Request: AI only fills the form. Nothing is submitted here —
   // the student reviews/edits, ticks declarations personally, and presses
@@ -77,12 +79,39 @@ export default function NewForm({
   }
   const meta = PROCEDURE_META[type];
   const set = (k: string, v: string | boolean) => setFields((f) => ({ ...f, [k]: v }));
+  const fieldError = (k: string, required?: boolean) =>
+    attempted && required && !val(k).trim() ? "This field is required." : undefined;
   const val = (k: string) => (typeof fields[k] === "string" ? (fields[k] as string) : "");
   const checked = (k: string) => fields[k] === true;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    setAttempted(true);
+    // Required-field check mirrors the rendered form; input is kept so the
+    // student only fills the highlighted fields (errors sit beside them).
+    const requiredKeys: Record<string, string[]> = {
+      CHARACTER_CERTIFICATE: ["purpose"],
+      MEDICAL_LEAVE_CONDONATION: ["startDate", "endDate", "reason", "medicalCertificateRef"],
+      SEMESTER_FREEZE: ["reason"],
+      SEMESTER_WITHDRAWAL: ["reason"],
+      FEE_INSTALLMENT: ["amount", "reason"],
+      CLEARANCE_CERTIFICATE: ["purpose"],
+      BONAFIDE_TRANSCRIPT: ["purpose"],
+    };
+    const missing = (requiredKeys[type] || []).filter((k) => !val(k).trim());
+    const missingChecks = (
+      type === "SEMESTER_FREEZE"
+        ? ["beforeCommencementDeclared", "duesRolloverAcknowledged"]
+        : type === "SEMESTER_WITHDRAWAL"
+          ? ["beforeMidtermDeclared", "wdAcknowledged"]
+          : []
+    ).filter((k) => !checked(k));
+    if (missing.length || missingChecks.length) {
+      setMsg({ kind: "error", text: "Please complete the highlighted required fields — your entries are kept." });
+      document.getElementById(`req-${missing[0] || missingChecks[0]}`)?.focus();
+      return;
+    }
     if (
       type === "SEMESTER_WITHDRAWAL" &&
       !window.confirm(
@@ -119,6 +148,7 @@ export default function NewForm({
         setMsg({ kind: "success", text });
         toast(text);
         setFields({});
+        setAttempted(false);
         router.refresh();
       } else {
         const text = d.error || "Submission failed. Please try again.";
@@ -149,10 +179,14 @@ export default function NewForm({
         max={opts.max}
         value={val(k)}
         onChange={(e) => set(k, e.target.value)}
-        required={opts.required}
         disabled={busy}
         placeholder={opts.placeholder}
+        aria-invalid={fieldError(k, opts.required) ? true : undefined}
+        aria-describedby={fieldError(k, opts.required) ? `req-${k}-error` : undefined}
       />
+      {fieldError(k, opts.required) && (
+        <p id={`req-${k}-error`} className="field-error" role="alert">{fieldError(k, opts.required)}</p>
+      )}
     </div>
   );
   const area = (k: string, label: string, placeholder: string) => (
@@ -164,28 +198,39 @@ export default function NewForm({
         rows={3}
         value={val(k)}
         onChange={(e) => set(k, e.target.value)}
-        required
         disabled={busy}
         placeholder={placeholder}
+        aria-invalid={fieldError(k, true) ? true : undefined}
+        aria-describedby={fieldError(k, true) ? `req-${k}-error` : undefined}
       />
+      {fieldError(k, true) && (
+        <p id={`req-${k}-error`} className="field-error" role="alert">{fieldError(k, true)}</p>
+      )}
     </div>
   );
   const check = (k: string, label: string) => (
-    <label className="flex items-start gap-2 text-sm">
-      <input
-        type="checkbox"
-        className="mt-0.5"
-        checked={checked(k)}
-        onChange={(e) => set(k, e.target.checked)}
-        required
-        disabled={busy}
-      />
-      <span>{label}</span>
-    </label>
+    <div>
+      <label className="flex min-h-[40px] items-start gap-2 text-sm">
+        <input
+          id={`req-${k}`}
+          type="checkbox"
+          className="mt-0.5 h-5 w-5 shrink-0"
+          checked={checked(k)}
+          onChange={(e) => set(k, e.target.checked)}
+          disabled={busy}
+          aria-invalid={attempted && !checked(k) ? true : undefined}
+          aria-describedby={attempted && !checked(k) ? `req-${k}-error` : undefined}
+        />
+        <span>{label}</span>
+      </label>
+      {attempted && !checked(k) && (
+        <p id={`req-${k}-error`} className="field-error" role="alert">Please tick this declaration yourself to continue.</p>
+      )}
+    </div>
   );
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <div className="card space-y-2">
         <label className="label" htmlFor="smart-request">Smart Request — describe it in one sentence</label>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -198,7 +243,7 @@ export default function NewForm({
             disabled={smartBusy || busy}
           />
           <button type="button" className="btn-secondary shrink-0" onClick={smartFill} disabled={smartBusy || busy || !smartText.trim()}>
-            {smartBusy ? "Filling…" : "Fill form with AI"}
+            {smartBusy ? <><Spinner /> Filling…</> : "Fill form with AI"}
           </button>
         </div>
         <p className="faint text-xs">
@@ -365,8 +410,8 @@ export default function NewForm({
         </>
       )}
 
-      <button className="btn" type="submit" disabled={busy || (type === "SEMESTER_FREEZE" && semester < 2)}>
-        {busy ? "Submitting…" : `Submit ${meta.short.toLowerCase()} application`}
+      <button className="btn" type="submit" disabled={busy || (type === "SEMESTER_FREEZE" && semester < 2)} aria-busy={busy}>
+        {busy ? <><Spinner /> Submitting…</> : `Submit ${meta.short.toLowerCase()} application`}
       </button>
       {msg && (
         <p role={msg.kind === "error" ? "alert" : "status"} className={msg.kind === "success" ? "alert-success" : "alert-error"}>

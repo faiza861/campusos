@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { Spinner } from "../ui";
 
 type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
 type Msg = {
@@ -44,7 +45,7 @@ export default function AssistantClient() {
           explanation: d.explanation,
         },
       ]);
-      setQ("");
+      if (r.ok) setQ("");
     } catch {
       setMsgs((m) => [
         ...m,
@@ -101,6 +102,11 @@ export default function AssistantClient() {
             </span>
           </p>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{m.a}</p>
+          {m.mode === "error" && (
+            <button type="button" className="btn-secondary mt-2" disabled={loading} onClick={() => ask(m.q)}>
+              Retry this question
+            </button>
+          )}
           {m.sources.length > 0 && <p className="faint mt-2 text-xs">Sources: {m.sources.join("; ")}</p>}
           {m.explanation && (
             <details className="mt-2">
@@ -128,8 +134,8 @@ export default function AssistantClient() {
       ))}
 
       {loading && (
-        <p className="alert-info" role="status">
-          Asking the campus assistant…
+        <p className="alert-info flex items-center gap-2" role="status" aria-busy="true">
+          <Spinner /> Asking the campus assistant…
         </p>
       )}
 
@@ -138,9 +144,11 @@ export default function AssistantClient() {
           e.preventDefault();
           ask(q);
         }}
-        className="flex gap-2"
+        className="flex flex-col gap-2 sm:flex-row"
       >
+        <label className="sr-only" htmlFor="assistant-question">Ask a campus question</label>
         <input
+          id="assistant-question"
           ref={inputRef}
           className="input"
           value={q}
@@ -149,8 +157,8 @@ export default function AssistantClient() {
           aria-label="Ask a campus question"
           disabled={loading}
         />
-        <button className="btn shrink-0" type="submit" disabled={loading || !q.trim()}>
-          {loading ? "Asking…" : "Ask"}
+        <button className="btn shrink-0" type="submit" disabled={loading || !q.trim()} aria-busy={loading}>
+          {loading ? <><Spinner /> Asking…</> : "Ask"}
         </button>
       </form>
       <p className="faint text-xs">

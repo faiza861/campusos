@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "../components/Toast";
+import { Spinner } from "../ui";
 
 const RESOURCES: Record<string, string[]> = {
   LAB: ["Lab 1", "Lab 2", "Lab 3"],
@@ -31,6 +32,7 @@ export default function BookingForm() {
   const [purpose, setPurpose] = useState("");
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fieldErr, setFieldErr] = useState<{ date?: string; start?: string; end?: string }>({});
 
   function changeType(next: string) {
     setResourceType(next);
@@ -40,6 +42,16 @@ export default function BookingForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    const fe: { date?: string; start?: string; end?: string } = {};
+    if (!date) fe.date = "Choose a date.";
+    else if (date < new Date().toISOString().slice(0, 10)) fe.date = "Choose a future date — past bookings are not allowed.";
+    if (!start) fe.start = "Choose a start time.";
+    else if (start < "08:00" || start > "16:00") fe.start = "Start must be within campus hours, 08:00–16:00.";
+    if (!end) fe.end = "Choose an end time.";
+    else if (end <= start) fe.end = "End time must be after the start time.";
+    else if (end > "16:00") fe.end = "End must be by 16:00 (campus hours).";
+    setFieldErr(fe);
+    if (fe.date || fe.start || fe.end) return;
     setMsg(null);
     setBusy(true);
     try {
@@ -72,7 +84,7 @@ export default function BookingForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="bk-type">Resource type</label>
@@ -99,16 +111,19 @@ export default function BookingForm() {
       </div>
       <div>
         <label className="label" htmlFor="bk-date">Date</label>
-        <input id="bk-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} required disabled={busy} />
+        <input id="bk-date" className="input" type="date" value={date} onChange={(e) => { setDate(e.target.value); setFieldErr((f) => ({ ...f, date: undefined })); }} disabled={busy} aria-invalid={fieldErr.date ? true : undefined} aria-describedby={fieldErr.date ? "bk-date-error" : undefined} />
+        {fieldErr.date && <p id="bk-date-error" className="field-error" role="alert">{fieldErr.date}</p>}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="bk-start">Start</label>
-          <input id="bk-start" className="input" type="time" min="08:00" max="16:00" value={start} onChange={(e) => setStart(e.target.value)} required disabled={busy} />
+          <input id="bk-start" className="input" type="time" min="08:00" max="16:00" value={start} onChange={(e) => { setStart(e.target.value); setFieldErr((f) => ({ ...f, start: undefined })); }} disabled={busy} aria-invalid={fieldErr.start ? true : undefined} aria-describedby={fieldErr.start ? "bk-start-error" : undefined} />
+          {fieldErr.start && <p id="bk-start-error" className="field-error" role="alert">{fieldErr.start}</p>}
         </div>
         <div>
           <label className="label" htmlFor="bk-end">End</label>
-          <input id="bk-end" className="input" type="time" min="08:00" max="16:00" value={end} onChange={(e) => setEnd(e.target.value)} required disabled={busy} />
+          <input id="bk-end" className="input" type="time" min="08:00" max="16:00" value={end} onChange={(e) => { setEnd(e.target.value); setFieldErr((f) => ({ ...f, end: undefined })); }} disabled={busy} aria-invalid={fieldErr.end ? true : undefined} aria-describedby={fieldErr.end ? "bk-end-error" : undefined} />
+          {fieldErr.end && <p id="bk-end-error" className="field-error" role="alert">{fieldErr.end}</p>}
         </div>
       </div>
       <div>
@@ -123,8 +138,8 @@ export default function BookingForm() {
         />
       </div>
       <p className="faint text-xs">Campus hours: 08:00–16:00 Pakistan time (Asia/Karachi), future bookings only.</p>
-      <button className="btn" type="submit" disabled={busy}>
-        {busy ? "Checking & booking…" : "Check & book"}
+      <button className="btn" type="submit" disabled={busy} aria-busy={busy}>
+        {busy ? <><Spinner /> Checking &amp; booking…</> : "Check & book"}
       </button>
       {msg && (
         <p role={msg.kind === "error" ? "alert" : "status"} className={msg.kind === "success" ? "alert-success" : "alert-error"}>

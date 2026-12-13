@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { StatusBadge, STATUS_LABEL, TYPE_LABEL } from "../ui";
+import { StatusBadge, STATUS_LABEL, TYPE_LABEL, EmptyState } from "../ui";
 import DeleteRequestButton from "../applications/DeleteRequestButton";
 
 export type ApplicationRow = {
@@ -58,29 +58,34 @@ export default function SearchFilter({
     });
   }, [rows, query, status]);
 
-  if (rows.length === 0) return <p className="muted text-sm">{emptyText}</p>;
+  if (rows.length === 0) return <EmptyState title="Nothing here yet">{emptyText}</EmptyState>;
 
   return (
     <div>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
+        <div className="flex-1">
+          <label className="label" htmlFor="request-search">Search requests</label>
+          <div className="relative">
           <span aria-hidden="true" className="faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm">
             ⌕
           </span>
           <input
+            id="request-search"
             className="input pl-8"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={showApplicant ? "Search by ID, type, student, registration no…" : "Search by ID, type or reason…"}
-            aria-label="Search requests"
           />
+          </div>
         </div>
+        <div className="sm:w-56">
+          <label className="label" htmlFor="request-status-filter">Filter by status</label>
         <select
-          className="input sm:w-56"
+          id="request-status-filter"
+          className="input"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          aria-label="Filter by status"
         >
           <option value="ALL">All statuses</option>
           {statuses.map((s) => (
@@ -89,10 +94,11 @@ export default function SearchFilter({
             </option>
           ))}
         </select>
+        </div>
         {(query || status !== "ALL") && (
           <button
             type="button"
-            className="btn-secondary shrink-0"
+            className="btn-secondary shrink-0 self-end"
             onClick={() => {
               setQuery("");
               setStatus("ALL");
@@ -110,7 +116,16 @@ export default function SearchFilter({
       </p>
 
       {filtered.length === 0 ? (
-        <p className="muted py-3 text-sm">No requests match your search. Try a different term or clear the filter.</p>
+        <EmptyState
+          title="No requests match your search"
+          action={
+            <button type="button" className="btn-secondary" onClick={() => { setQuery(""); setStatus("ALL"); }}>
+              Clear search and filter
+            </button>
+          }
+        >
+          Try a different term, or clear the search and status filter to see every request.
+        </EmptyState>
       ) : (
         <div className="overflow-x-auto">
           <table className="tbl min-w-[560px]">
@@ -142,13 +157,13 @@ export default function SearchFilter({
                   </td>
                   <td className="whitespace-nowrap">{a.deadline || "—"}</td>
                   <td className="whitespace-nowrap">
-                    <Link className="link" href={`/applications/${a.id}`}>
+                    <Link className="link link-action" href={`/applications/${a.id}`}>
                       Open
                     </Link>
                     {a.certificateCode ? (
                       <>
                         {" · "}
-                        <Link className="link" href={`/documents/${a.certificateCode}`}>
+                        <Link className="link link-action" href={`/documents/${a.certificateCode}`}>
                           View / download document
                         </Link>
                       </>

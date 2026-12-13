@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Analytics" };
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { computeAnalytics, generateInsight } from "@/lib/analytics";
-import { PageHeader, STATUS_LABEL } from "../ui";
+import { PageHeader, STATUS_LABEL, EmptyState } from "../ui";
 import PrintButton from "./PrintButton";
 
 const pkr = (n: number) => `PKR ${n.toLocaleString("en-US")}`;
@@ -222,7 +222,7 @@ export default async function Analytics() {
             {a.attendance.courseRiskCount} course records below threshold.
           </p>
           {a.attendance.atRiskStudents.length === 0 ? (
-            <p className="muted mt-2 text-sm">No student is currently below the threshold.</p>
+            <div className="mt-2"><EmptyState title="No students below the threshold">No student is currently below the attendance threshold. Students who fall below it will be listed here with the reason.</EmptyState></div>
           ) : (
             <ul className="mt-2 space-y-1 text-sm">
               {a.attendance.atRiskStudents.map((s) => (

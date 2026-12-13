@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../components/Toast";
+import { Spinner } from "../ui";
 
 export interface NoticeItem {
   id: number;
@@ -134,7 +135,7 @@ export default function NoticeList({
               {" · "}
               <button
                 type="button"
-                className="font-medium text-indigo-800 underline underline-offset-2 dark:text-indigo-300"
+                className="inline-flex min-h-[40px] items-center font-medium text-indigo-800 underline underline-offset-2 transition-colors hover:text-indigo-950 active:text-indigo-600 dark:text-indigo-300 dark:hover:text-indigo-100"
                 onClick={() => {
                   setQuery("");
                   setCategory("All");
@@ -155,8 +156,13 @@ export default function NoticeList({
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {notices.length === 0
               ? "When the Admin Office publishes a notice, it will appear here with a short summary."
-              : "Try different words, or clear the search and category filter above."}
+              : "Try different words, or clear the search and category filter."}
           </p>
+          {notices.length > 0 && (
+            <button type="button" className="btn-secondary mt-3" onClick={() => { setQuery(""); setCategory("All"); }}>
+              Clear search and filter
+            </button>
+          )}
         </div>
       ) : (
         visible.map((n) => (
@@ -190,7 +196,7 @@ export default function NoticeList({
                   <p className="mt-1.5 text-sm text-slate-800 dark:text-slate-100">{n.aiSummary}</p>
                 </div>
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-950 dark:text-indigo-300 dark:hover:text-indigo-100">
+                  <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-2 transition-colors hover:text-indigo-950 active:text-indigo-600 dark:text-indigo-300 dark:hover:text-indigo-100">
                     Read full notice
                   </summary>
                   <p className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>
@@ -237,9 +243,10 @@ export default function NoticeList({
                 type="button"
                 className="btn-danger"
                 disabled={deleting}
+                aria-busy={deleting}
                 onClick={confirmDelete}
               >
-                {deleting ? "Deleting…" : "Delete notice"}
+                {deleting ? <><Spinner /> Deleting…</> : "Delete notice"}
               </button>
             </div>
           </div>

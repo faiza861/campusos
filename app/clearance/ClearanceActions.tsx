@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { toast } from "../components/Toast";
+import { Spinner } from "../ui";
 
 /** Officer approve/return for their own office part, with comment + deadline. */
 export function OfficerDecisionForm({
@@ -25,6 +26,13 @@ export function OfficerDecisionForm({
     if (busy) return;
     if (decision === "RETURN" && comment.trim().length < 3) {
       setMsg({ kind: "error", text: "Please write a comment telling the student what to fix." });
+      document.getElementById(`clr-comment-${applicationId}-${office}`)?.focus();
+      return;
+    }
+    if (
+      decision === "RETURN" &&
+      !window.confirm(`Return the ${officeLabel} part to the student? They will see your comment${deadline ? " and deadline" : ""} and must fix it, then resubmit this part.`)
+    ) {
       return;
     }
     setBusy(decision);
@@ -73,6 +81,8 @@ export function OfficerDecisionForm({
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           disabled={busy !== null}
+          aria-invalid={msg?.kind === "error" && comment.trim().length < 3 ? true : undefined}
+          aria-describedby={msg?.kind === "error" && comment.trim().length < 3 ? `clr-comment-error-${applicationId}-${office}` : undefined}
           placeholder={
             office === "ACCOUNTS"
               ? "e.g. Unpaid balance must be paid at the Accounts office first"
@@ -81,6 +91,11 @@ export function OfficerDecisionForm({
                 : "e.g. Please clear the hostel dues for your room"
           }
         />
+        {msg?.kind === "error" && comment.trim().length < 3 && (
+          <p id={`clr-comment-error-${applicationId}-${office}`} className="field-error" role="alert">
+            A comment is required when returning this part — tell the student what to fix.
+          </p>
+        )}
       </div>
       <div>
         <label className="label" htmlFor={`clr-deadline-${applicationId}-${office}`}>
@@ -103,10 +118,10 @@ export function OfficerDecisionForm({
           title={blocked ? "Blocked by this office's records — see above" : undefined}
           onClick={() => decide("APPROVE")}
         >
-          {busy === "APPROVE" ? "Approving…" : `Approve ${officeLabel} part`}
+          {busy === "APPROVE" ? <><Spinner /> Approving…</> : `Approve ${officeLabel} part`}
         </button>
         <button className="btn-danger" type="button" disabled={busy !== null} onClick={() => decide("RETURN")}>
-          {busy === "RETURN" ? "Returning…" : `Return ${officeLabel} part`}
+          {busy === "RETURN" ? <><Spinner /> Returning…</> : `Return ${officeLabel} part`}
         </button>
       </div>
       {msg && (
@@ -159,7 +174,7 @@ export function ResubmitPartButton({
   return (
     <span className="inline-block">
       <button className="btn" type="button" disabled={busy} onClick={resubmit}>
-        {busy ? "Resubmitting…" : `I have fixed this — resubmit ${officeLabel} part`}
+        {busy ? <><Spinner /> Resubmitting…</> : `I have fixed this — resubmit ${officeLabel} part`}
       </button>
       {msg && (
         <p role={msg.kind === "error" ? "alert" : "status"} className={`mt-2 ${msg.kind === "success" ? "alert-success" : "alert-error"}`}>
@@ -184,9 +199,14 @@ export function FeePaymentForm({
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [amountErr, setAmountErr] = useState("");
   async function pay(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    const amt = Number(amount);
+    if (!amount.trim() || Number.isNaN(amt) || amt < 1) { setAmountErr("Enter a payment amount of at least PKR 1."); return; }
+    if (amt > balance) { setAmountErr(`Amount cannot exceed the outstanding balance of PKR ${balance.toLocaleString()}.`); return; }
+    setAmountErr("");
     setBusy(true);
     setMsg(null);
     try {
@@ -212,7 +232,7 @@ export function FeePaymentForm({
     setBusy(false);
   }
   return (
-    <form onSubmit={pay} className="space-y-2">
+    <form onSubmit={pay} className="space-y-2" noValidate>
       <div className="flex flex-wrap items-end gap-2">
         <div>
           <label className="label" htmlFor={`pay-amount-${feeRecordId}`}>
@@ -225,10 +245,12 @@ export function FeePaymentForm({
             min={1}
             max={balance}
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
+            onChange={(e) => { setAmount(e.target.value); setAmountErr(""); }}
             disabled={busy}
+            aria-invalid={amountErr ? true : undefined}
+            aria-describedby={amountErr ? `pay-amount-error-${feeRecordId}` : undefined}
           />
+          {amountErr && <p id={`pay-amount-error-${feeRecordId}`} className="field-error" role="alert">{amountErr}</p>}
         </div>
         <div>
           <label className="label" htmlFor={`pay-ref-${feeRecordId}`}>
@@ -244,7 +266,7 @@ export function FeePaymentForm({
           />
         </div>
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? "Recording…" : "Record fee payment"}
+          {busy ? <><Spinner /> Recording…</> : "Record fee payment"}
         </button>
       </div>
       {msg && (

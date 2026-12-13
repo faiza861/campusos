@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "../ui";
 
 /** Small copy-to-clipboard button (verification code / fingerprint). */
 export function CopyButton({ value, label }: { value: string; label: string }) {
@@ -35,7 +36,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${label}`}
-      className="ml-2 inline-flex min-h-[40px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 align-middle text-xs font-medium text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 print:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-slate-700"
+      className="ml-2 inline-flex min-h-[40px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 align-middle text-xs font-medium text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 active:bg-indigo-100 print:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-slate-700"
     >
       {state === "copied" ? "Copied ✓" : state === "failed" ? "Copy failed" : "Copy"}
     </button>
@@ -48,7 +49,7 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex min-h-[40px] items-center rounded-lg bg-[#2e3a9e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#232e7d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 print:hidden"
+      className="inline-flex min-h-[40px] items-center rounded-lg bg-[#2e3a9e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#232e7d] active:bg-[#1b2260] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 print:hidden"
     >
       Print / save as PDF
     </button>
@@ -90,11 +91,12 @@ export function RevokeCertificateButton({ code }: { code: string }) {
         type="button"
         onClick={revoke}
         disabled={state === "busy"}
-        className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#7a1e2b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5f1621] disabled:opacity-50 print:hidden"
+        aria-busy={state === "busy"}
+        className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#7a1e2b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5f1621] active:bg-[#4a1019] disabled:opacity-50 print:hidden"
       >
-        {state === "busy" ? "Revoking…" : "Revoke document (admin)"}
+        {state === "busy" ? <><Spinner /> Revoking…</> : "Revoke document (admin)"}
       </button>
-      {state === "failed" && <p className="text-sm font-medium text-red-700">Revoke failed — are you signed in as admin?</p>}
+      {state === "failed" && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Revoke failed — are you signed in as admin? Your reason is kept above; please try again.</p>}
     </div>
   );
 }

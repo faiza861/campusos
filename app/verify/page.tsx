@@ -119,10 +119,11 @@ export default async function Verify({
       </div>
 
       <div className={`${card} max-w-xl`}>
-        <form action="/verify" method="get" className="flex flex-col gap-2 sm:flex-row">
-          <label className="sr-only" htmlFor="verify-code">
+        <form action="/verify" method="get">
+          <label className="label" htmlFor="verify-code">
             Certificate verification code
           </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="verify-code"
             className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-indigo-800"
@@ -134,11 +135,12 @@ export default async function Verify({
             spellCheck={false}
           />
           <button
-            className="min-h-[44px] shrink-0 rounded-lg bg-[#2e3a9e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#232e7d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="min-h-[44px] shrink-0 rounded-lg bg-[#2e3a9e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#232e7d] active:bg-[#1b2260] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             type="submit"
           >
             Verify
           </button>
+          </div>
         </form>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           The code is printed on the certificate, next to “Verification code”. Demonstration code:{" "}

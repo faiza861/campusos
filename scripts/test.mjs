@@ -56,6 +56,46 @@ check("ui: spinner, field-error, empty-state and tap-target styles exist", /\.sp
 const shellSrc = fs.readFileSync("app/components/Shell.tsx", "utf8");
 check("ui: nav current page + mobile drawer aria-expanded/controls/Escape/backdrop", /aria-current=\{active \? "page"/.test(shellSrc) && /aria-expanded=\{open\}/.test(shellSrc) && /aria-controls="portal-nav-drawer"/.test(shellSrc) && /e\.key === "Escape"/.test(shellSrc) && /aria-label="Close navigation"/.test(shellSrc));
 check("ui: shared Spinner + EmptyState helpers exported", /export function Spinner/.test(fs.readFileSync("app/ui.tsx", "utf8")) && /export function EmptyState/.test(fs.readFileSync("app/ui.tsx", "utf8")));
+// ---- UI polish 2: loading, feedback, confirm, empty/error, forms ----
+{
+  const read = (f) => fs.readFileSync(f, "utf8");
+  const exists = (f) => fs.existsSync(f);
+  check("ui: error state has retry + next step; 404 has next steps",
+    exists("app/error.tsx") && read("app/error.tsx").includes("Try again") && read("app/error.tsx").includes("reset()") &&
+    read("app/error.tsx").includes("Go to dashboard") && exists("app/not-found.tsx") &&
+    read("app/not-found.tsx").includes("Page not found") && read("app/not-found.tsx").includes("/verify"));
+  const routes = ["dashboard","applications","assistant","notices","timetable","analytics","audit","clearance","verify","documents/[code]","applications/[id]"];
+  check("ui: every route has a loading skeleton",
+    routes.every((r) => exists(`app/${r}/loading.tsx`)) && read("app/loading.tsx").includes('role="status"'));
+  const clearanceActions = read("app/clearance/ClearanceActions.tsx");
+  check("ui: clearance RETURN asks for confirmation; comment + fee amount field errors",
+    clearanceActions.includes("window.confirm") && clearanceActions.includes("Return the ${officeLabel} part") &&
+    clearanceActions.includes("field-error") && clearanceActions.includes("pay-amount-error") &&
+    clearanceActions.includes("aria-invalid"));
+  check("ui: spinners on mutating buttons across pages",
+    ["app/LoginForm.tsx","app/applications/[id]/DecisionForm.tsx","app/applications/DeleteRequestButton.tsx",
+     "app/assistant/AssistantClient.tsx","app/timetable/BookingForm.tsx","app/notices/NoticeForm.tsx",
+     "app/notices/NoticeList.tsx","app/verify/VerifyActions.tsx","app/applications/NewForm.tsx",
+     "app/clearance/ClearanceActions.tsx"].every((f) => read(f).includes("<Spinner")) &&
+    read("app/LoginForm.tsx").includes("aria-busy"));
+  check("ui: inline field errors beside wrong field (login/booking/notice/new request)",
+    read("app/LoginForm.tsx").includes("identifier-error") && read("app/LoginForm.tsx").includes("password-error") &&
+    read("app/timetable/BookingForm.tsx").includes("bk-date-error") && read("app/timetable/BookingForm.tsx").includes("bk-end-error") &&
+    read("app/notices/NoticeForm.tsx").includes("notice-title-error") && read("app/notices/NoticeForm.tsx").includes("notice-body-error") &&
+    read("app/applications/NewForm.tsx").includes("This field is required.") &&
+    read("app/applications/NewForm.tsx").includes("your entries are kept"));
+  check("ui: empty states with next step on dashboard/lists/audit/timetable/clearance/analytics/notices",
+    read("app/dashboard/page.tsx").includes("EmptyState") && read("app/components/SearchFilter.tsx").includes("Clear search and filter") &&
+    read("app/audit/page.tsx").includes("Show all entries") && read("app/timetable/page.tsx").includes("No upcoming bookings") &&
+    read("app/clearance/page.tsx").includes("queue is clear") && read("app/analytics/page.tsx").includes("No students below the threshold") &&
+    read("app/notices/NoticeList.tsx").includes("Clear search and filter"));
+  check("ui: visible labels for search/filter/assistant/verify; assistant retry",
+    read("app/components/SearchFilter.tsx").includes('htmlFor="request-search"') &&
+    read("app/components/SearchFilter.tsx").includes('htmlFor="request-status-filter"') &&
+    read("app/assistant/AssistantClient.tsx").includes('htmlFor="assistant-question"') &&
+    read("app/verify/page.tsx").includes('htmlFor="verify-code"') &&
+    read("app/assistant/AssistantClient.tsx").includes("Retry this question"));
+}
 // --- Polish: contradictory refusal prefix + insight label honesty ---------
 const { cleanGroundedAnswer } = await import("../lib/ai/clean.mjs");
 const grounded = cleanGroundedAnswer("Not in sample policies. Hazri 80% se kam ho to condonation ke liye HOD ko application dein. Source: Attendance Policy and the 80% Rule", { hasSources: true, language: "roman-urdu" });

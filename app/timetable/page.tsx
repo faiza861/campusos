@@ -10,7 +10,7 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { bookingUtilisation } from "@/lib/analytics";
 import BookingForm from "./BookingForm";
-import { PageHeader } from "../ui";
+import { PageHeader, EmptyState } from "../ui";
 
 export default async function Timetable() {
   const user = await getSessionUser();
@@ -72,7 +72,7 @@ export default async function Timetable() {
             {user.role === "FACULTY" ? "My bookings" : user.role === "ADMIN" ? "All upcoming bookings" : "Upcoming room, lab & equipment bookings"}
           </h2>
           {bookings.length === 0 ? (
-            <p className="text-sm faint">{user.role === "FACULTY" ? "You have no upcoming bookings. Use the form to book a room, lab or equipment." : "No upcoming bookings."}</p>
+            <EmptyState title="No upcoming bookings">{user.role === "FACULTY" ? "Use the booking form on this page to reserve a room, lab or equipment — conflicts are checked automatically." : "Approved room, lab and equipment bookings will appear here."}</EmptyState>
           ) : (
             <ul className="space-y-2 text-sm">
               {bookings.map((b) => (

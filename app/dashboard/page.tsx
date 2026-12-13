@@ -7,7 +7,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { forecastNext } from "@/lib/forecast";
-import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader } from "../ui";
+import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader, EmptyState } from "../ui";
 import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance";
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
@@ -16,7 +16,7 @@ function AppRow({ a, showApplicant }: { a: any; showApplicant?: boolean }) {
   return (
     <li className="flex flex-col items-start justify-between gap-2 rowline py-2 last:border-0 sm:flex-row sm:items-center sm:gap-3">
       <span className="min-w-0 break-words">
-        <Link className="link" href={`/applications/${a.id}`}>
+        <Link className="link link-action" href={`/applications/${a.id}`}>
           {TYPE_LABEL[a.type] || a.type} application #{a.id}
         </Link>
         {showApplicant && <span className="block truncate text-xs faint">{a.applicant.name} · {a.applicant.studentId || a.applicant.email}</span>}
@@ -31,7 +31,7 @@ function NoticesCard({ notices }: { notices: any[] }) {
   return (
     <div className="card">
       <h2 className="mb-3 h-card">Latest notices</h2>
-      {notices.length === 0 ? <p className="text-sm faint">No notices yet.</p> : (
+      {notices.length === 0 ? <EmptyState title="No notices yet">When the Admin Office publishes a notice, it will appear here. You can also check the Notices page.</EmptyState> : (
         <ul className="space-y-3 text-sm">
           {notices.map((n) => (
             <li key={n.id}>
@@ -41,7 +41,7 @@ function NoticesCard({ notices }: { notices: any[] }) {
           ))}
         </ul>
       )}
-      <Link className="link mt-3 inline-block text-sm" href="/notices">All notices →</Link>
+      <Link className="link link-action mt-3 text-sm" href="/notices">All notices →</Link>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export default async function Dashboard() {
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">
             <h2 className="mb-2 h-card">My requests</h2>
-            {mine.length === 0 ? <p className="text-sm faint">You have not submitted any requests yet.</p> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
+            {mine.length === 0 ? <EmptyState title="No requests yet">You have not submitted any requests. Use New request below to apply for a certificate, clearance, fee installments and more.</EmptyState> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className="btn" href="/applications">New request</Link>
               <Link className="btn-secondary" href="/assistant">Ask the AI assistant</Link>
@@ -125,7 +125,7 @@ export default async function Dashboard() {
           <div className="card">
             <h2 className="mb-2 h-card">Review queue — step 1 of 2</h2>
             <p className="mb-2 text-xs faint">You review new student applications first (Batch Advisor / Department Faculty, step 1). Approved applications then go to the Department Admin / Registrar for the final decision.</p>
-            {queue.length === 0 ? <p className="text-sm faint">Nothing is waiting for your review.</p> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
+            {queue.length === 0 ? <EmptyState title="Review queue is clear">Nothing is waiting for your review. New student applications will appear here.</EmptyState> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className="btn" href="/applications">Open review queue</Link>
               <Link className="btn-secondary" href="/timetable">Book a room / lab</Link>
@@ -140,13 +140,13 @@ export default async function Dashboard() {
           <div className="space-y-5">
             <div className="card">
               <h2 className="mb-2 h-card">Students needing support</h2>
-              {atRisk.length === 0 ? <p className="text-sm faint">No students are below 80% attendance (the credit threshold).</p> : (
+              {atRisk.length === 0 ? <EmptyState title="No students at risk">No students are below 80% attendance (the credit threshold). Keep monitoring attendance each week.</EmptyState> : (
                 <ul className="space-y-1 text-sm">{atRisk.map((p) => <li key={p.name}><b>{p.name}</b> ({p.studentId || "—"}) — {p.pct}% attendance</li>)}</ul>
               )}
             </div>
             <div className="card">
               <h2 className="mb-2 h-card">My bookings</h2>
-              {myBookings.length === 0 ? <p className="text-sm faint">You have no upcoming bookings.</p> : (
+              {myBookings.length === 0 ? <EmptyState title="No upcoming bookings" action={<Link href="/timetable">Book a room, lab or equipment</Link>}>You have no upcoming bookings.</EmptyState> : (
                 <ul className="space-y-1 text-sm">{myBookings.map((b) => <li key={b.id}><b>{b.resource}</b> · {b.date} {b.startTime}–{b.endTime}{b.purpose ? ` · ${b.purpose}` : ""}</li>)}</ul>
               )}
             </div>
@@ -189,7 +189,7 @@ export default async function Dashboard() {
           <div className="card">
             <h2 className="mb-2 h-card">{label} clearance queue</h2>
             <p className="mb-2 text-xs faint">You approve or return only the {label} part, from {label.toLowerCase()} records. The certificate is issued only after Library, Hostel and Accounts all approve and the Registrar gives final approval.{officerOffice === "ACCOUNTS" ? " You can also record fee payments in your queue, which unblocks an unpaid student's Accounts part." : ""}</p>
-            {queue.length === 0 ? <p className="text-sm faint">Nothing is waiting for your {label} decision.</p> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
+            {queue.length === 0 ? <EmptyState title={`${label} queue is clear`}>Nothing is waiting for your {label} decision. New clearance applications will appear here.</EmptyState> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className="btn" href="/clearance">Open {label} clearance queue</Link>
               <Link className="btn-secondary" href="/notices">Notices</Link>
@@ -227,7 +227,7 @@ export default async function Dashboard() {
         <div className="card">
           <h2 className="mb-2 h-card">Final-approval queue — step 2 of 2</h2>
           <p className="mb-2 text-xs faint">The Batch Advisor / Department Faculty has already reviewed these. Your Department Admin / Registrar approval is the final decision; approving automatically generates the verifiable digital document for the request.</p>
-          {finalQueue.length === 0 ? <p className="text-sm faint">Nothing is waiting for final approval.</p> : <ul>{finalQueue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
+          {finalQueue.length === 0 ? <EmptyState title="Final-approval queue is clear">Nothing is waiting for final approval. Faculty-approved and office-cleared applications will appear here.</EmptyState> : <ul>{finalQueue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link className="btn" href="/applications">All applications</Link>
             <Link className="btn-secondary" href="/analytics">Analytics &amp; forecast</Link>
@@ -239,14 +239,14 @@ export default async function Dashboard() {
             <h2 className="mb-2 h-card">Workload outlook</h2>
             <p className="text-sm">Forecast applications for the next 4 weeks: <b>{fc.forecast.join(", ")}</b> per week (trend {fc.slope >= 0 ? "rising" : "falling"}, {Math.abs(fc.slope).toFixed(1)} per week).</p>
             <p className="mt-2 text-sm muted">Pending now: {counts.submitted + counts.facultyApproved + counts.clearancePending} requests ({counts.submitted} with Batch Advisor / Department Faculty, {counts.clearancePending} with Library/Hostel/Accounts officers, {counts.facultyApproved} with Department Admin / Registrar).</p>
-            <Link className="link mt-2 inline-block text-sm" href="/analytics">Full analytics and bottleneck report →</Link>
+            <Link className="link link-action mt-2 text-sm" href="/analytics">Full analytics and bottleneck report →</Link>
           </div>
           <div className="card">
             <h2 className="mb-2 h-card">Recent activity</h2>
-            {recentAudit.length === 0 ? <p className="text-sm faint">No activity recorded yet.</p> : (
+            {recentAudit.length === 0 ? <EmptyState title="No activity yet">Approvals, payments and other actions will be recorded here as they happen.</EmptyState> : (
               <ul className="space-y-1 text-sm muted">{recentAudit.map((l) => <li key={l.id}>{l.actorName} — {l.action} {l.entity}{l.entityId ? ` #${l.entityId}` : ""} <span className="text-xs faint">({new Date(l.createdAt).toLocaleString()})</span></li>)}</ul>
             )}
-            <Link className="link mt-2 inline-block text-sm" href="/audit">Full audit log →</Link>
+            <Link className="link link-action mt-2 text-sm" href="/audit">Full audit log →</Link>
           </div>
           <NoticesCard notices={notices} />
         </div>

@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "../components/Toast";
+import { Spinner } from "../ui";
 
 interface SummaryPreview {
   summary: string;
@@ -25,6 +27,7 @@ export default function NoticeForm() {
   const [previewing, setPreviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErr, setFieldErr] = useState<{ title?: string; body?: string }>({});
   const [published, setPublished] = useState<Published | null>(null);
 
   // Editing the notice invalidates any previewed summary, so a stale summary
@@ -39,14 +42,11 @@ export default function NoticeForm() {
   }
 
   function validate(): boolean {
-    if (title.trim().length < 3) {
-      setError("Please enter a notice title (at least 3 characters).");
-      return false;
-    }
-    if (body.trim().length < 10) {
-      setError("Please write the notice body (at least 10 characters) before generating a summary.");
-      return false;
-    }
+    const fe: { title?: string; body?: string } = {};
+    if (title.trim().length < 3) fe.title = "Enter a notice title (at least 3 characters).";
+    if (body.trim().length < 10) fe.body = "Write the notice body (at least 10 characters).";
+    setFieldErr(fe);
+    if (fe.title || fe.body) return false;
     setError("");
     return true;
   }
@@ -108,6 +108,7 @@ export default function NoticeForm() {
         aiSummary: d.aiSummary || "",
         summaryLabel: d.summaryLabel || "Auto-summary — offline",
       });
+      toast(`Notice published: ${d.title}`);
       setTitle("");
       setBody("");
       setCategory("General");
@@ -123,7 +124,7 @@ export default function NoticeForm() {
   const busy = previewing || publishing;
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
         <div>
           <label className="label dark:text-slate-200" htmlFor="notice-title">Title</label>
@@ -131,10 +132,13 @@ export default function NoticeForm() {
             id="notice-title"
             className="input dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             value={title}
-            onChange={(e) => editTitle(e.target.value)}
-            required
+            onChange={(e) => { editTitle(e.target.value); setFieldErr((f) => ({ ...f, title: undefined })); }}
+            disabled={busy}
+            aria-invalid={fieldErr.title ? true : undefined}
+            aria-describedby={fieldErr.title ? "notice-title-error" : undefined}
             placeholder="e.g. Library timings extended for exams"
           />
+          {fieldErr.title && <p id="notice-title-error" className="field-error" role="alert">{fieldErr.title}</p>}
         </div>
         <div>
           <label className="label dark:text-slate-200" htmlFor="notice-category">Category</label>
@@ -157,10 +161,13 @@ export default function NoticeForm() {
           className="input dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
           rows={5}
           value={body}
-          onChange={(e) => editBody(e.target.value)}
-          required
+          onChange={(e) => { editBody(e.target.value); setFieldErr((f) => ({ ...f, body: undefined })); }}
+          disabled={busy}
+          aria-invalid={fieldErr.body ? true : undefined}
+          aria-describedby={fieldErr.body ? "notice-body-error" : undefined}
           placeholder="Write the full notice, including dates, venues and amounts. Then generate a short summary for the notices list, or publish directly and one is generated for you."
         />
+        {fieldErr.body && <p id="notice-body-error" className="field-error" role="alert">{fieldErr.body}</p>}
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {body.trim().length} characters. The summary below is what students and faculty see first on the notices list.
         </p>
@@ -222,10 +229,10 @@ export default function NoticeForm() {
           disabled={busy}
           className="btn-secondary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
         >
-          {previewing ? "Generating summary…" : preview ? "Regenerate summary" : "Generate summary"}
+          {previewing ? <><Spinner /> Generating summary…</> : preview ? "Regenerate summary" : "Generate summary"}
         </button>
-        <button className="btn" type="submit" disabled={busy}>
-          {publishing ? "Publishing…" : "Publish notice"}
+        <button className="btn" type="submit" disabled={busy} aria-busy={publishing}>
+          {publishing ? <><Spinner /> Publishing…</> : "Publish notice"}
         </button>
       </div>
     </form>

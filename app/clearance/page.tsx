@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PageHeader, StatusBadge } from "../ui";
+import { PageHeader, StatusBadge, EmptyState } from "../ui";
 import { OfficerDecisionForm, FeePaymentForm } from "./ClearanceActions";
 import {
   CLEARANCE_PENDING,
@@ -92,7 +92,7 @@ export default async function ClearanceQueue() {
       <div className="card">
         <h2 className="h-card mb-3">Waiting for your {label} decision ({waiting.length})</h2>
         {waiting.length === 0 ? (
-          <p className="text-sm faint">Nothing is waiting for your {label} decision right now.</p>
+          <EmptyState title={`${label} queue is clear`}>Nothing is waiting for your {label} decision right now. New clearance applications will appear here.</EmptyState>
         ) : (
           <ul className="space-y-5">
             {waiting.map(({ app, summary, step }) => {
