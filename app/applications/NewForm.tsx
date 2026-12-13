@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "../components/Toast";
-import { Spinner } from "../ui";
+import { Spinner, typeLabel } from "../ui";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 import {
   ATTENDANCE_THRESHOLD,
   PROCEDURE_META,
@@ -30,13 +32,16 @@ export default function NewForm({
   semester,
   checklist,
   clearance,
+  lang = "en",
 }: {
+  lang?: string;
   attendance: { pct: number | null; warnings: { course: string; kind: string; pctExact: number; classesNeeded: number }[] };
   semester: number;
   checklist: ChecklistItemView[];
   clearance: ClearanceRecordView;
 }) {
   const router = useRouter();
+  const t = (en: string, vars?: Record<string, unknown>) => tr(lang, en, vars);
   const [type, setType] = useState<ProcedureType>("CHARACTER_CERTIFICATE");
   const [fields, setFields] = useState<Record<string, string | boolean>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -80,7 +85,7 @@ export default function NewForm({
   const meta = PROCEDURE_META[type];
   const set = (k: string, v: string | boolean) => setFields((f) => ({ ...f, [k]: v }));
   const fieldError = (k: string, required?: boolean) =>
-    attempted && required && !val(k).trim() ? "This field is required." : undefined;
+    attempted && required && !val(k).trim() ? t("This field is required.") : undefined;
   const val = (k: string) => (typeof fields[k] === "string" ? (fields[k] as string) : "");
   const checked = (k: string) => fields[k] === true;
 
@@ -108,7 +113,7 @@ export default function NewForm({
           : []
     ).filter((k) => !checked(k));
     if (missing.length || missingChecks.length) {
-      setMsg({ kind: "error", text: "Please complete the highlighted required fields — your entries are kept." });
+      setMsg({ kind: "error", text: t("Please complete the highlighted required fields — your entries are kept.") });
       document.getElementById(`req-${missing[0] || missingChecks[0]}`)?.focus();
       return;
     }
@@ -151,12 +156,12 @@ export default function NewForm({
         setAttempted(false);
         router.refresh();
       } else {
-        const text = d.error || "Submission failed. Please try again.";
+        const text = d.error || t("Submission failed. Please try again.");
         setMsg({ kind: "error", text });
         toast(text, "error");
       }
     } catch {
-      const text = "Could not reach the server. Please try again.";
+      const text = t("Could not reach the server. Please try again.");
       setMsg({ kind: "error", text });
       toast(text, "error");
     } finally {
@@ -170,7 +175,7 @@ export default function NewForm({
     opts: { required?: boolean; placeholder?: string; type?: string; min?: number; max?: number } = {},
   ) => (
     <div>
-      <label className="label" htmlFor={`req-${k}`}>{label}</label>
+      <label className="label" htmlFor={`req-${k}`}>{t(label)}</label>
       <input
         id={`req-${k}`}
         className="input"
@@ -191,7 +196,7 @@ export default function NewForm({
   );
   const area = (k: string, label: string, placeholder: string) => (
     <div>
-      <label className="label" htmlFor={`req-${k}`}>{label}</label>
+      <label className="label" htmlFor={`req-${k}`}>{t(label)}</label>
       <textarea
         id={`req-${k}`}
         className="input"
@@ -221,10 +226,10 @@ export default function NewForm({
           aria-invalid={attempted && !checked(k) ? true : undefined}
           aria-describedby={attempted && !checked(k) ? `req-${k}-error` : undefined}
         />
-        <span>{label}</span>
+        <span>{t(label)}</span>
       </label>
       {attempted && !checked(k) && (
-        <p id={`req-${k}-error`} className="field-error" role="alert">Please tick this declaration yourself to continue.</p>
+        <p id={`req-${k}-error`} className="field-error" role="alert">{t("Please tick this declaration yourself to continue.")}</p>
       )}
     </div>
   );
@@ -232,7 +237,7 @@ export default function NewForm({
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
       <div className="card space-y-2">
-        <label className="label" htmlFor="smart-request">Smart Request — describe it in one sentence</label>
+        <label className="label" htmlFor="smart-request">{t("Smart Request — describe it in one sentence")}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="smart-request"
@@ -240,19 +245,20 @@ export default function NewForm({
             value={smartText}
             onChange={(e) => setSmartText(e.target.value)}
             placeholder="e.g. mujhe job ke liye character certificate chahiye"
+            dir="auto"
             disabled={smartBusy || busy}
           />
           <button type="button" className="btn-secondary shrink-0" onClick={smartFill} disabled={smartBusy || busy || !smartText.trim()}>
-            {smartBusy ? <><Spinner /> Filling…</> : "Fill form with AI"}
+            {smartBusy ? <><Spinner /> {t("Filling…")}</> : t("Fill form with AI")}
           </button>
         </div>
         <p className="faint text-xs">
-          English, Urdu or Roman Urdu. AI only fills the form — it never submits or approves anything. You review and submit.
+          {t("English, Urdu or Roman Urdu. AI only fills the form — it never submits or approves anything. You review and submit.")}
         </p>
         {smartMsg && <p role="status" className="alert-info">{smartMsg}</p>}
       </div>
       <div>
-        <label className="label" htmlFor="req-type">Application type</label>
+        <label className="label" htmlFor="req-type">{t("Application type")}</label>
         <select
           id="req-type"
           className="input"
@@ -261,22 +267,22 @@ export default function NewForm({
           disabled={busy}
         >
           {PROCEDURE_TYPES.map((t) => (
-            <option key={t} value={t}>{PROCEDURE_META[t].label}</option>
+            <option key={t} value={t}>{typeLabel(lang, t)}</option>
           ))}
         </select>
-        <p className="muted mt-1.5 text-sm">{meta.description}</p>
+        <p className="muted mt-1.5 text-sm">{t(meta.description)}</p>
         <p className="faint mt-1 text-xs">
-          Approval chain: You submit → {meta.chain[0]} → {meta.chain[1]}. Decision deadline: {meta.deadlineDays} working days.
+          {t("Approval chain")}: {t("You submit")} → {t(meta.chain[0])} → {t(meta.chain[1])}. {t("Decision deadline: {days} working days.", { days: meta.deadlineDays })}
         </p>
         <ul className="muted mt-1 list-disc space-y-0.5 pl-5 text-xs">
-          {meta.guidance.map((g) => <li key={g}>{g}</li>)}
+          {meta.guidance.map((g) => <li key={g}>{t(g)}</li>)}
         </ul>
       </div>
 
       {type === "CHARACTER_CERTIFICATE" && (
         <>
           <div className="card space-y-1.5 text-sm" aria-label="Required information verification checklist">
-            <p className="font-medium">Required-information verification (checked from your record)</p>
+            <p className="font-medium">{t("Required-information verification (checked from your record)")}</p>
             {checklist.map((c) => (
               <p key={c.label}>
                 <span aria-hidden="true">{c.ok ? "✓" : "✕"}</span> <b>{c.label}:</b>{" "}
@@ -309,7 +315,7 @@ export default function NewForm({
             placeholder: "e.g. City Hospital, cert. no. 1234, dated 10 Dec 2026",
           })}
           {text("coursesAffected", "Course(s) affected (optional)", { placeholder: "e.g. CS-201, CS-203" })}
-          <p className="faint text-xs">A short absence of a day or two needs no application — attendance simply drops. Bring the original medical certificate to the department office.</p>
+          <p className="faint text-xs">{t("A short absence of a day or two needs no application — attendance simply drops. Bring the original medical certificate to the department office.")}</p>
         </>
       )}
 
@@ -361,21 +367,20 @@ export default function NewForm({
         <>
           {area("purpose", "Purpose", "e.g. Degree issuance on completion of BCS")}
           <div className="card space-y-1.5 text-sm" aria-label="Clearance records checked by each office">
-            <p className="font-medium">Decided from office records — nothing to self-declare</p>
+            <p className="font-medium">{t("Decided from office records — nothing to self-declare")}</p>
             <p className="muted text-xs">
-              There are no library/hostel/accounts checkboxes. Each officer checks their own records
-              and approves or returns only their part; the Registrar then gives final approval.
+              {t("There are no library/hostel/accounts checkboxes. Each officer checks their own records and approves or returns only their part; the Registrar then gives final approval.")}
             </p>
             <p>
-              <span aria-hidden="true">{clearance.libraryRecordClear ? "✓" : "✕"}</span> <b>Library record:</b>{" "}
+              <span aria-hidden="true">{clearance.libraryRecordClear ? "✓" : "✕"}</span> <b>{t("Library record")}:</b>{" "}
               <span className="muted">{clearance.library}</span>
             </p>
             <p>
-              <span aria-hidden="true">{clearance.hostelRecordClear ? "✓" : "✕"}</span> <b>Hostel record:</b>{" "}
+              <span aria-hidden="true">{clearance.hostelRecordClear ? "✓" : "✕"}</span> <b>{t("Hostel record")}:</b>{" "}
               <span className="muted">{clearance.hostel}</span>
             </p>
             <p>
-              <span aria-hidden="true">{clearance.accountsRecordClear ? "✓" : "✕"}</span> <b>Accounts record:</b>{" "}
+              <span aria-hidden="true">{clearance.accountsRecordClear ? "✓" : "✕"}</span> <b>{t("Accounts record")}:</b>{" "}
               <span className="muted">{clearance.accounts}</span>
             </p>
             {!clearance.accountsRecordClear && (
@@ -392,7 +397,7 @@ export default function NewForm({
       {type === "BONAFIDE_TRANSCRIPT" && (
         <>
           <div>
-            <label className="label" htmlFor="req-documentKind">Document requested</label>
+            <label className="label" htmlFor="req-documentKind">{t("Document requested")}</label>
             <select
               id="req-documentKind"
               className="input"
@@ -400,9 +405,9 @@ export default function NewForm({
               onChange={(e) => set("documentKind", e.target.value)}
               disabled={busy}
             >
-              <option value="BONAFIDE">Bonafide certificate (proof of enrolment)</option>
-              <option value="TRANSCRIPT">Official transcript</option>
-              <option value="BOTH">Both</option>
+              <option value="BONAFIDE">{t("Bonafide certificate (proof of enrolment)")}</option>
+              <option value="TRANSCRIPT">{t("Official transcript")}</option>
+              <option value="BOTH">{t("Both")}</option>
             </select>
           </div>
           {area("purpose", "Purpose", "e.g. Scholarship application / bank account opening")}
@@ -411,7 +416,7 @@ export default function NewForm({
       )}
 
       <button className="btn" type="submit" disabled={busy || (type === "SEMESTER_FREEZE" && semester < 2)} aria-busy={busy}>
-        {busy ? <><Spinner /> Submitting…</> : `Submit ${meta.short.toLowerCase()} application`}
+        {busy ? <><Spinner /> {t("Submitting…")}</> : lang === "ur" ? `${typeLabel(lang, type)} — ${t("application")} جمع کریں` : `Submit ${meta.short.toLowerCase()} application`}
       </button>
       {msg && (
         <p role={msg.kind === "error" ? "alert" : "status"} className={msg.kind === "success" ? "alert-success" : "alert-error"}>

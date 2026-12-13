@@ -6,72 +6,78 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { trackForStudent } from "@/lib/track-server";
-import { StatusBadge, TYPE_LABEL, PageHeader } from "../ui";
+import { StatusBadge, typeLabel, PageHeader } from "../ui";
+import { getLang } from "@/lib/lang";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 import AutoRefresh from "./AutoRefresh";
 
 export default async function TrackPage() {
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (user.role !== "STUDENT") redirect("/applications");
-  const tracks = await trackForStudent(user);
+  const lang = getLang();
+  const t = (en: string) => tr(lang, en);
+  const tracks = await trackForStudent(user, lang);
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="My progress"
-        intro="Track My Requests: the stage, who it is waiting with, and your next step for every request."
+        lang={lang}
+        title={t("My progress")}
+        intro={t("Track My Requests: the stage, who it is waiting with, and your next step for every request.")}
       />
       <AutoRefresh />
       {tracks.length === 0 ? (
         <div className="card empty-state">
-          <p className="empty-title">You have not submitted any requests yet.</p>
+          <p className="empty-title">{t("You have not submitted any requests yet.")}</p>
           <p className="muted mt-1 text-sm">
-            When you submit one, it will appear here with its stage and who it is waiting with.{" "}
-            <Link href="/applications?tab=new">Start a new request under My Requests</Link>.
+            {t("When you submit one, it will appear here with its stage and who it is waiting with.")}{" "}
+            <Link href="/applications?tab=new">{t("Start a new request under My Requests")}</Link>.
           </p>
         </div>
       ) : (
-        tracks.map((t: any) => (
-          <section key={t.id} className="card space-y-3" aria-label={`${TYPE_LABEL[t.type] || t.type} request ${t.id}`}>
+        tracks.map((tk: any) => (
+          <section key={tk.id} className="card space-y-3" aria-label={`${typeLabel(lang, tk.type)} request ${tk.id}`}>
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="h-card">
-                <Link className="link" href={`/applications/${t.id}`}>
-                  {TYPE_LABEL[t.type] || t.type} #{t.id}
+                <Link className="link" href={`/applications/${tk.id}`}>
+                  {typeLabel(lang, tk.type)} #{tk.id}
                 </Link>
               </h2>
-              <StatusBadge status={t.status} />
-              <span className="faint text-xs">Submitted {t.submittedAt}{t.deadline ? ` · decision deadline ${t.deadline}` : ""}</span>
+              <StatusBadge status={tk.status} lang={lang} />
+              <span className="faint text-xs">{t("Submitted")} {tk.submittedAt}{tk.deadline ? ` · ${t("decision deadline")} ${tk.deadline}` : ""}</span>
             </div>
             <dl className="grid gap-2 text-sm sm:grid-cols-3">
-              <div><dt className="faint text-xs font-semibold uppercase">Current stage</dt><dd className="font-medium">{t.stage}</dd></div>
-              <div><dt className="faint text-xs font-semibold uppercase">Waiting with</dt><dd className="font-medium">{t.waitingWith}</dd></div>
-              <div><dt className="faint text-xs font-semibold uppercase">Next step</dt><dd>{t.nextStep}</dd></div>
+              <div><dt className="faint text-xs font-semibold uppercase">{t("Current stage")}</dt><dd className="font-medium">{tk.stage}</dd></div>
+              <div><dt className="faint text-xs font-semibold uppercase">{t("Waiting with")}</dt><dd className="font-medium">{tk.waitingWith}</dd></div>
+              <div><dt className="faint text-xs font-semibold uppercase">{t("Next step")}</dt><dd>{tk.nextStep}</dd></div>
             </dl>
-            {t.rejectionReason && (
-              <p className="alert-error" role="status"><b>Reason:</b> {t.rejectionReason}</p>
+            {tk.rejectionReason && (
+              <p className="alert-error" role="status"><b>{`${t("Reason")}:`}</b> {tk.rejectionReason}</p>
             )}
             <ol className="space-y-2.5 text-sm">
-              {t.steps.map((s: any) => (
+              {tk.steps.map((s: any) => (
                 <li key={s.label} className="flex items-start gap-2">
                   <span aria-hidden="true">{s.state === "done" ? "✓" : s.state === "rejected" ? "✕" : "○"}</span>
                   <span>
                     <b>{s.label}</b> <span className="faint">— {s.who}</span>
                     <span className="muted block text-xs">{s.when}</span>
                     {s.state === "current" && (
-                      <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">Current step</span>
+                      <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">{t("Current step")}</span>
                     )}
                   </span>
                 </li>
               ))}
             </ol>
-            {t.download && (
+            {tk.download && (
               <p className="text-sm">
-                <Link className="link font-semibold" href={t.download.href}>
-                  Download {t.download.title} ({t.download.code})
+                <Link className="link font-semibold" href={tk.download.href}>
+                  {`${t("Download")} ${tk.download.title} (${tk.download.code})`}
                 </Link>
-                {t.download.revoked ? <span className="badge ml-2 bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-200">REVOKED</span> : null}
-                <span className="muted"> — view/print the document; anyone can verify it on the </span>
-                <Link className="link" href="/verify">public verification page</Link>.
+                {tk.download.revoked ? <span className="badge ml-2 bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-200">REVOKED</span> : null}
+                <span className="muted"> — {t("view/print the document; anyone can verify it on the")} </span>
+                <Link className="link" href="/verify">{t("public verification page")}</Link>.
               </p>
             )}
           </section>

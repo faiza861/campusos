@@ -4,12 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, Wordmark, ROLE_LABEL } from "../ui";
 import ThemeToggle from "./ThemeToggle";
+import LangToggle from "./LangToggle";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 import Toaster from "./Toast";
 import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 // @ts-ignore plain JS module
 import { HOME_FOR_ROLE } from "@/lib/navigation.mjs";
 
 export type ShellUser = {
+  id?: number;
   name: string;
   department: string;
   studentId: string | null;
@@ -49,10 +53,12 @@ function NavIcon({ href, active }: { href: string; active: boolean }) {
 export default function Shell({
   user,
   nav,
+  lang = "en",
   children,
 }: {
   user: ShellUser;
   nav: [string, string][];
+  lang?: "en" | "ur";
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "";
@@ -89,7 +95,7 @@ export default function Shell({
         <Logo size={52} variant="dark" />
         <span className="leading-tight">
           <Wordmark onDark compact />
-          <span className="mt-1.5 block text-[11px] text-indigo-200/70">{BRANDING.campusName} · Smart Campus Portal</span>
+          <span className="mt-1.5 block text-[11px] text-indigo-200/70">{BRANDING.campusName} · {tr(lang, "Smart Campus Portal")}</span>
         </span>
       </Link>
 
@@ -105,7 +111,7 @@ export default function Shell({
             {user.studentId ? ` · ${user.studentId}` : ""}
           </span>
         </span>
-        <span className="badge ml-auto shrink-0 bg-violet-700 text-white">{ROLE_LABEL[user.role] || user.role}</span>
+        <span className="badge ml-auto shrink-0 bg-violet-700 text-white">{tr(lang, ROLE_LABEL[user.role] || user.role)}</span>
       </div>
 
       <nav aria-label="Portal" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
@@ -125,7 +131,7 @@ export default function Shell({
               }
             >
               <NavIcon href={pathOf(href)} active={active} />
-              {label}
+              {tr(lang, label)}
             </Link>
           );
         })}
@@ -143,7 +149,7 @@ export default function Shell({
       {open && (
         <div id="portal-nav-drawer" className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Portal navigation">
           <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-[min(84vw,300px)] shadow-2xl">
+          <div className="absolute inset-y-0 start-0 w-[min(84vw,300px)] shadow-2xl">
             {sidebar}
             <button
               ref={closeRef}
@@ -161,7 +167,7 @@ export default function Shell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top header */}
         <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]/95 shadow-sm backdrop-blur">
-          <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
             <button
               type="button"
               aria-label="Open navigation"
@@ -177,7 +183,7 @@ export default function Shell({
             </span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-bold text-[var(--heading)]">
-                {current ? current[1] : "CAMPUSOS"}
+                {current ? tr(lang, current[1]) : "CAMPUSOS"}
                 <span className="muted hidden font-medium sm:inline"> · {UNIVERSITY_CAMPUS}</span>
               </p>
               <p className="faint hidden truncate text-xs min-[420px]:block">
@@ -185,15 +191,16 @@ export default function Shell({
                 {user.studentId ? ` · ${user.studentId}` : ""}
               </p>
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-              <span className="hidden rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white sm:inline-block">{ROLE_LABEL[user.role] || user.role}</span>
+            <div className="ms-auto flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
+              <span className="hidden rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white sm:inline-block">{tr(lang, ROLE_LABEL[user.role] || user.role)}</span>
+              <LangToggle lang={lang} userKey={user.id ? `user-${user.id}` : "guest"} />
               <ThemeToggle />
               <form action="/api/auth/logout" method="post" className="inline">
                 <button
                   type="submit"
                   className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                 >
-                  Log out
+                  {tr(lang, "Log out")}
                 </button>
               </form>
             </div>

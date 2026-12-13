@@ -7,6 +7,10 @@ import { getSessionUser } from "@/lib/auth";
 import LoginForm from "./LoginForm";
 import { Logo, Wordmark } from "./ui";
 import ThemeToggle from "./components/ThemeToggle";
+import LangToggle from "./components/LangToggle";
+import { getLang } from "@/lib/lang";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 import { BRANDING } from "@/lib/branding.mjs";
 
 const BENEFITS = [
@@ -45,23 +49,23 @@ const BENEFITS = [
 
 /** Simple product preview drawn with CSS. It shows the shape of the
  *  student dashboard only — no sample figures are presented as data. */
-function ProductPreview() {
+function ProductPreview({ lang = "en" }: { lang?: string }) {
   return (
-    <figure aria-label="Preview of the student dashboard" className="mt-10 hidden max-w-md lg:block">
+    <figure aria-label={tr(lang, "Student dashboard")} className="mt-10 hidden max-w-md lg:block">
       <div aria-hidden="true" className="rounded-2xl border border-white/15 bg-white/[0.07] p-5 shadow-2xl backdrop-blur">
         <div className="flex items-center gap-3">
           <Logo size={34} variant="dark" />
           <div>
-            <p className="font-display text-base font-bold leading-none text-white">Student dashboard</p>
-            <p className="mt-1 text-xs text-indigo-200/80">What you should do, first</p>
+            <p className="font-display text-base font-bold leading-none text-white">{tr(lang, "Student dashboard")}</p>
+            <p className="mt-1 text-xs text-indigo-200/80">{tr(lang, "What you should do, first")}</p>
           </div>
-          <span className="ml-auto rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white">Student</span>
+          <span className="ml-auto rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white">{tr(lang, "Student")}</span>
         </div>
         <div className="mt-5 space-y-4">
           {[
-            ["Attendance by course", "72%"],
-            ["Marks so far", "54%"],
-            ["Request progress", "86%"],
+            [tr(lang, "Attendance by course"), "72%"],
+            [tr(lang, "Marks so far"), "54%"],
+            [tr(lang, "Request progress"), "86%"],
           ].map(([label, w]) => (
             <div key={label}>
               <p className="text-xs font-medium text-indigo-100/90">{label}</p>
@@ -72,17 +76,18 @@ function ProductPreview() {
           ))}
         </div>
         <div className="mt-5 flex gap-2">
-          <span className="rounded-lg px-3 py-1.5 text-xs font-semibold" style={{ background: "#ffffff", color: "#17173a" }}>New request</span>
-          <span className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white">Track my requests</span>
-          <span className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white">Ask the assistant</span>
+          <span className="rounded-lg px-3 py-1.5 text-xs font-semibold" style={{ background: "#ffffff", color: "#17173a" }}>{tr(lang, "New request")}</span>
+          <span className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white">{tr(lang, "Track my requests")}</span>
+          <span className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white">{tr(lang, "Ask the assistant")}</span>
         </div>
       </div>
-      <figcaption className="mt-2 text-xs text-indigo-200/70">A preview of the student dashboard.</figcaption>
+      <figcaption className="mt-2 text-xs text-indigo-200/70">{tr(lang, "A preview of the student dashboard.")}</figcaption>
     </figure>
   );
 }
 
 export default async function Home() {
+  const lang = getLang();
   const user = await getSessionUser();
   if (user) redirect("/dashboard");
   return (
@@ -101,7 +106,7 @@ export default async function Home() {
           </div>
           <div className="mt-4 sm:mt-8 lg:mt-auto lg:pt-16">
             <h2 className="font-display max-w-lg text-[23px] font-bold leading-[1.15] sm:text-[34px] tracking-tight sm:text-5xl">
-              Your campus, without the queues
+              {tr(lang, "Your campus, without the queues")}
             </h2>
             <p className="mt-4 hidden max-w-md text-base leading-relaxed text-indigo-100/90 sm:block">
               CAMPUSOS is the smart campus portal of {BRANDING.universityName}: requests, approvals,
@@ -116,24 +121,25 @@ export default async function Home() {
                     </svg>
                   </span>
                   <span>
-                    <span className="block text-sm font-semibold text-white">{b.title}</span>
-                    <span className="mt-0.5 hidden text-[13px] leading-relaxed text-indigo-200/85 sm:block">{b.text}</span>
+                    <span className="block text-sm font-semibold text-white">{tr(lang, b.title)}</span>
+                    <span className="mt-0.5 hidden text-[13px] leading-relaxed text-indigo-200/85 sm:block">{tr(lang, b.text)}</span>
                   </span>
                 </li>
               ))}
             </ul>
-            <ProductPreview />
+            <ProductPreview lang={lang} />
           </div>
         </div>
       </section>
 
       {/* Sign-in panel follows the chosen theme. */}
       <section data-login-panel="light-dark" className="relative flex flex-col bg-[var(--bg)] px-5 py-3 sm:py-6 text-[var(--text)] transition-colors sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
-        <div className="flex w-full justify-end">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2">
+          <LangToggle lang={lang} />
           <ThemeToggle />
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-start py-3 sm:justify-center sm:py-8 lg:py-0">
-          <LoginForm />
+          <LoginForm lang={lang} />
           <footer className="mt-10 text-center text-xs text-[var(--faint)]">
             {BRANDING.disclaimer}
           </footer>

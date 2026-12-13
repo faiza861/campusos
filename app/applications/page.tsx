@@ -12,7 +12,10 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import NewForm from "./NewForm";
 import SearchFilter from "../components/SearchFilter";
-import { StatusBadge, TYPE_LABEL, PageHeader, Tabs } from "../ui";
+import { StatusBadge, TYPE_LABEL, typeLabel, PageHeader, Tabs } from "../ui";
+import { getLang } from "@/lib/lang";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 import { visibleCases } from "@/lib/support-cases-server";
 import SupportClient from "../support/SupportClient";
 import { trackForStudent } from "@/lib/track-server";
@@ -23,6 +26,8 @@ import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
 
 export default async function Applications({ searchParams }: { searchParams?: { tab?: string } }) {
+  const lang = getLang();
+  const t = (en: string) => tr(lang, en);
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (officeForRole(user.role)) redirect("/clearance");
@@ -31,10 +36,10 @@ export default async function Applications({ searchParams }: { searchParams?: { 
     ? (searchParams!.tab as string)
     : "progress";
 
-  const title = user.role === "STUDENT" ? "My Requests" : user.role === "FACULTY" ? "Review Queue" : "Applications";
+  const title = user.role === "STUDENT" ? t("My Requests") : user.role === "FACULTY" ? t("Review Queue") : t("Applications");
   const intro =
     user.role === "STUDENT"
-      ? "Start a new request, follow its progress, or see your support — all in one place."
+      ? t("Start a new request, follow its progress, or see your support — all in one place.")
       : user.role === "FACULTY"
         ? `New applications from your department (Department of ${user.department}) waiting for your Batch Advisor / Department Faculty review (step 1 of 2). Approving sends an application to the Department Admin / Registrar for the final decision.`
         : "Every student application. Those awaiting final approval have passed Batch Advisor / Department Faculty review — or, for clearance, Library, Hostel and Accounts approval — and need your Registrar decision.";
@@ -91,47 +96,47 @@ export default async function Applications({ searchParams }: { searchParams?: { 
   }));
 
   const myCases = user.role === "STUDENT" && tab === "support" ? await visibleCases(user) : [];
-  const tracks = user.role === "STUDENT" && tab === "progress" ? await trackForStudent(user) : [];
+  const tracks = user.role === "STUDENT" && tab === "progress" ? await trackForStudent(user, lang) : [];
   return (
     <div className="space-y-5">
-      <PageHeader title={title} intro={intro} />
+      <PageHeader lang={lang} title={title} intro={intro} />
       {user.role === "STUDENT" && (
         <Tabs
           active={`/applications?tab=${tab}`}
           tabs={[
-            ["/applications?tab=new", "New request"],
-            ["/applications?tab=progress", "My progress"],
-            ["/applications?tab=support", "My support"],
+            ["/applications?tab=new", t("New request")],
+            ["/applications?tab=progress", t("My progress")],
+            ["/applications?tab=support", t("My support")],
           ]}
         />
       )}
       {user.role === "STUDENT" && tab === "support" && (
         <>
-          <p className="muted text-sm">A friendly invitation to get help early, your agreed plan, dates and contact person.</p>
+          <p className="muted text-sm">{t("A friendly invitation to get help early, your agreed plan, dates and contact person.")}</p>
           <SupportClient cases={JSON.parse(JSON.stringify(myCases))} owners={[]} me={{ id: user.id, role: user.role }} />
         </>
       )}
       {user.role === "STUDENT" && tab === "new" && (
         <div className="card">
-          <h2 className="h-card mb-3">New request</h2>
-          {formProps && <NewForm {...formProps} />}
+          <h2 className="h-card mb-3">{t("New request")}</h2>
+          {formProps && <NewForm {...formProps} lang={lang} />}
         </div>
       )}
       {user.role !== "STUDENT" || tab === "progress" ? (<>
-      {user.role === "STUDENT" && <StudentAlerts alerts={studentAlerts(apps)} />}
+      {user.role === "STUDENT" && <StudentAlerts alerts={studentAlerts(apps)} lang={lang} />}
       {user.role === "STUDENT" && tracks.length > 0 && (
         <div className="card">
-          <h2 className="h-card mb-1">Where each request has reached</h2>
-          <p className="faint mb-3 text-sm">This page refreshes every 15 seconds.</p>
+          <h2 className="h-card mb-1">{t("Where each request has reached")}</h2>
+          <p className="faint mb-3 text-sm">{t("This page refreshes every 15 seconds.")}</p>
           <AutoRefresh />
           <ul className="space-y-3 text-sm">
-            {tracks.map((t: any) => (
-              <li key={t.id} className="rowline pb-3 last:border-0">
-                <Link className="link font-medium" href={`/applications/${t.id}`}>{TYPE_LABEL[t.type] || t.type} #{t.id}</Link>
-                <span className="muted block">Stage: {t.stage} · Waiting with: {t.waitingWith}</span>
-                <span className="muted block">Next step: {t.nextStep}</span>
-                {t.rejectionReason && <span className="block text-red-700 dark:text-red-300">Reason: {t.rejectionReason}</span>}
-                {t.download && <Link className="link font-semibold" href={t.download.href}>Download {t.download.title} ({t.download.code})</Link>}
+            {tracks.map((tk: any) => (
+              <li key={tk.id} className="rowline pb-3 last:border-0">
+                <Link className="link font-medium" href={`/applications/${tk.id}`}>{typeLabel(lang, tk.type)} #{tk.id}</Link>
+                <span className="muted block">{t("Stage")}: {tk.stage} · {t("Waiting with")}: {tk.waitingWith}</span>
+                <span className="muted block">{t("Next step")}: {tk.nextStep}</span>
+                {tk.rejectionReason && <span className="block text-red-700 dark:text-red-300">{`${t("Reason")}: ${tk.rejectionReason}`}</span>}
+                {tk.download && <Link className="link font-semibold" href={tk.download.href}>{`${t("Download")} ${tk.download.title} (${tk.download.code})`}</Link>}
               </li>
             ))}
           </ul>
@@ -139,14 +144,15 @@ export default async function Applications({ searchParams }: { searchParams?: { 
       )}
       <div className="card">
         <h2 className="h-card mb-3">
-          {user.role === "STUDENT" ? `Your requests (${apps.length})` : user.role === "FACULTY" ? `Waiting for your review (${apps.length})` : `All requests (${apps.length})`}
+          {user.role === "STUDENT" ? `${t("Your requests")} (${apps.length})` : user.role === "FACULTY" ? `Waiting for your review (${apps.length})` : `All requests (${apps.length})`}
         </h2>
         <SearchFilter
+          lang={lang}
           rows={rows}
           showApplicant={user.role !== "STUDENT"}
           emptyText={
             user.role === "STUDENT"
-              ? "You have not submitted any requests yet. Use the form above to make your first request."
+              ? t("You have not submitted any requests yet. Use the form above to make your first request.")
               : user.role === "FACULTY"
                 ? "Nothing is waiting for your review right now."
                 : "No requests have been submitted yet."

@@ -2,6 +2,8 @@ import Link from "next/link";
 // @ts-ignore - plain JS module with unit tests
 import { EARLY_WARNING_RULES, LEVEL_LABEL } from "@/lib/early-warning.mjs";
 import type { AssessedStudent } from "@/lib/early-warning-server";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 
 // Stage 4 early-warning UI. Plain language, text labels on every bar
 // (never colour alone), "needs support" wording throughout.
@@ -73,7 +75,9 @@ export function StudentWhatToDo({
   fee,
   advisorName,
   supportActions,
+  lang = "en",
 }: {
+  lang?: string;
   me: AssessedStudent;
   pending: { id: number; label: string; stage: string; deadline: string | null }[];
   fee: { semester: string; outstanding: number; dueDate: string; status: string } | null;
@@ -83,9 +87,9 @@ export function StudentWhatToDo({
   const kindLabel: Record<string, string> = { MEETING: "Meeting", MESSAGE: "Message", EXTRA_CLASS: "Extra class" };
   const flagged = me.perCourse.filter((c: any) => c.level !== "safe");
   return (
-    <section className="card border-l-4 !border-l-violet-700" aria-label="What you should do">
+    <section className="card border-l-4 !border-l-violet-700" aria-label={tr(lang, "What you should do")}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="h-card">What you should do</h2>
+        <h2 className="h-card">{tr(lang, "What you should do")}</h2>
         <LevelBadge level={me.level} />
         <span className="faint text-xs">(sample marks and attendance; clear rules, not AI guesses)</span>
       </div>
@@ -109,7 +113,7 @@ export function StudentWhatToDo({
         </>
       )}
 
-      <h3 className="mt-4 text-sm h-card">Attendance and marks by course</h3>
+      <h3 className="mt-4 text-sm h-card">{tr(lang, "Attendance and marks by course")}</h3>
       <p className="faint text-xs">
         Attendance bars show the 80% line. Marks are quizzes/assignments (out of 20) + Mid (out of 30) = out of 50 so
         far; the Terminal (out of 50) is still pending.
@@ -148,7 +152,7 @@ export function StudentWhatToDo({
 
       <div className="mt-4 grid gap-3 text-sm md:grid-cols-2">
         <div>
-          <h3 className="text-sm h-card">Who to contact</h3>
+          <h3 className="text-sm h-card">{tr(lang, "Who to contact")}</h3>
           <p className="mt-1">
             {flagged.length > 0
               ? `Course teacher(s): ${[...new Set(flagged.map((c: any) => `${c.teacher} (${c.courseCode})`))].join(", ")}.`
@@ -157,7 +161,7 @@ export function StudentWhatToDo({
           </p>
         </div>
         <div>
-          <h3 className="text-sm h-card">Pending requests and fees</h3>
+          <h3 className="text-sm h-card">{tr(lang, "Pending requests and fees")}</h3>
           {pending.length === 0 ? (
             <p className="mt-1">No pending requests.</p>
           ) : (
@@ -182,7 +186,7 @@ export function StudentWhatToDo({
 
       {supportActions.length > 0 && (
         <>
-          <h3 className="mt-4 text-sm h-card">Support recorded for you</h3>
+          <h3 className="mt-4 text-sm h-card">{tr(lang, "Support recorded for you")}</h3>
           <ul className="mt-1 space-y-1 text-sm">
             {supportActions.map((a) => (
               <li key={a.id} className="rowline py-1">

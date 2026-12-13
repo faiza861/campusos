@@ -1247,6 +1247,51 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
       /faculty and admin/.test(bookStudent.answer) && /Notices & Timetable/.test(bookStudent.answer), String(bookStudent.answer).slice(0, 140));
     mockServer.kill("SIGTERM"); mock.close();
   }
+  // --- Final round: security headers + Urdu interface -------------------
+  {
+    const hr = await fetch(BASE + "/");
+    const csp = hr.headers.get("content-security-policy") || "";
+    check("security headers: CSP frame-ancestors + default-src self",
+      csp.includes("frame-ancestors 'none'") && csp.includes("default-src 'self'") && csp.includes("object-src 'none'"), csp.slice(0, 120));
+    check("security headers: X-Frame-Options DENY, nosniff, referrer, permissions",
+      hr.headers.get("x-frame-options") === "DENY" &&
+      hr.headers.get("x-content-type-options") === "nosniff" &&
+      (hr.headers.get("referrer-policy") || "").includes("strict-origin") &&
+      (hr.headers.get("permissions-policy") || "").includes("camera=()"));
+    const vr = await fetch(BASE + "/verify?code=CMP-DEMO26");
+    check("security headers do not break public verify (200 + VALID)",
+      vr.status === 200 && /VALID/.test(await vr.text()) && !!vr.headers.get("content-security-policy"));
+    // Urdu login (cookie) is RTL with Urdu sign-in words + switch present
+    const urLogin = await (await fetch(BASE + "/", { headers: { Cookie: "campusos-lang=ur" } })).text();
+    check("urdu login: lang=ur dir=rtl, Urdu sign-in + English/اردو switch",
+      urLogin.includes('lang="ur"') && urLogin.includes('dir="rtl"') &&
+      urLogin.includes("لاگ اِن کریں") && urLogin.includes("اردو") && urLogin.includes("English"));
+    const enLogin = await (await fetch(BASE + "/")).text();
+    check("english login unchanged: lang=en dir=ltr, Sign in",
+      enLogin.includes('lang="en"') && enLogin.includes('dir="ltr"') && enLogin.includes("Sign in to CampusOS"));
+    const urCookie = student.cookie + "; campusos-lang=ur";
+    const urDash = await (await fetch(BASE + "/dashboard", { headers: { Cookie: urCookie } })).text();
+    check("urdu student home + menu: Urdu nav/home words, RTL",
+      urDash.includes('dir="rtl"') && urDash.includes("میری درخواستیں") &&
+      urDash.includes("خوش آمدید") && urDash.includes("نئی درخواست"));
+    const urNew = await (await fetch(BASE + "/applications?tab=new", { headers: { Cookie: urCookie } })).text();
+    check("urdu new request: character certificate + purpose in Urdu",
+      urNew.includes("کردار سرٹیفکیٹ") && urNew.includes("سرٹیفکیٹ کا مقصد") && urNew.includes("نئی درخواست"));
+    const urTrack = await (await fetch(BASE + "/track", { headers: { Cookie: urCookie } })).text();
+    check("urdu tracking: stage/waiting/next-step words in Urdu",
+      urTrack.includes("موجودہ مرحلہ") && urTrack.includes("کس کے پاس ہے") && urTrack.includes("اگلا قدم"));
+    const urProgress = await (await fetch(BASE + "/applications?tab=progress", { headers: { Cookie: urCookie } })).text();
+    check("urdu progress tab: Urdu tabs + status words",
+      urProgress.includes("میری پیش رفت") && /منظور|انتظار|زیر التوا/.test(urProgress));
+    // Certificate stays English even with Urdu interface cookie
+    const certUr = await (await fetch(BASE + "/documents/CMP-DEMO26", { headers: { Cookie: urCookie } })).text();
+    check("certificate stays English (lang=en dir=ltr on paper) under Urdu UI",
+      certUr.includes('data-certificate-paper="white" lang="en" dir="ltr"') && certUr.includes("This is to certify that"));
+    const i18nSrc = fs.readFileSync("lib/i18n.mjs", "utf8");
+    const toggleSrc = fs.readFileSync("app/components/LangToggle.tsx", "utf8");
+    check("urdu switch remembered per user (cookie + per-user localStorage key)",
+      toggleSrc.includes("campusos-lang:") && toggleSrc.includes("campusos-lang=") && i18nSrc.includes("LANG_COOKIE"));
+  }
   // --- V7 item 2: production server refuses example secrets -------------------
   const badServer = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3102"], {
     stdio: "pipe",

@@ -1,7 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { StatusBadge, STATUS_LABEL, TYPE_LABEL, EmptyState } from "../ui";
+import { StatusBadge, STATUS_LABEL, TYPE_LABEL, typeLabel, EmptyState } from "../ui";
+// @ts-ignore plain JS module
+import { tr, STATUS_UR } from "@/lib/i18n.mjs";
 import DeleteRequestButton from "../applications/DeleteRequestButton";
 
 export type ApplicationRow = {
@@ -26,11 +28,15 @@ export default function SearchFilter({
   rows: initialRows,
   showApplicant,
   emptyText,
+  lang = "en",
 }: {
   rows: ApplicationRow[];
   showApplicant: boolean;
   emptyText: string;
+  lang?: string;
 }) {
+  const t = (en: string) => tr(lang, en);
+  const statusText = (st: string) => (lang === "ur" && (STATUS_UR as Record<string,string>)[st]) || STATUS_LABEL[st] || st;
   const [rows, setRows] = useState<ApplicationRow[]>(initialRows);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
@@ -58,13 +64,13 @@ export default function SearchFilter({
     });
   }, [rows, query, status]);
 
-  if (rows.length === 0) return <EmptyState title="Nothing here yet">{emptyText}</EmptyState>;
+  if (rows.length === 0) return <EmptyState title={t("Nothing here yet")}>{emptyText}</EmptyState>;
 
   return (
     <div>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="flex-1">
-          <label className="label" htmlFor="request-search">Search requests</label>
+          <label className="label" htmlFor="request-search">{t("Search requests")}</label>
           <div className="relative">
           <span aria-hidden="true" className="faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm">
             ⌕
@@ -80,17 +86,17 @@ export default function SearchFilter({
           </div>
         </div>
         <div className="sm:w-56">
-          <label className="label" htmlFor="request-status-filter">Filter by status</label>
+          <label className="label" htmlFor="request-status-filter">{t("Filter by status")}</label>
         <select
           id="request-status-filter"
           className="input"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          <option value="ALL">All statuses</option>
+          <option value="ALL">{t("All statuses")}</option>
           {statuses.map((s) => (
             <option key={s} value={s}>
-              {STATUS_LABEL[s] || s}
+              {statusText(s)}
             </option>
           ))}
         </select>
@@ -104,23 +110,23 @@ export default function SearchFilter({
               setStatus("ALL");
             }}
           >
-            Clear
+            {t("Clear")}
           </button>
         )}
       </div>
 
       <p className="faint mb-2 text-xs" aria-live="polite">
         Showing {filtered.length} of {rows.length} request{rows.length === 1 ? "" : "s"}
-        {status !== "ALL" ? ` · ${STATUS_LABEL[status] || status}` : ""}
+        {status !== "ALL" ? ` · ${statusText(status)}` : ""}
         {query.trim() ? ` · matching “${query.trim()}”` : ""}
       </p>
 
       {filtered.length === 0 ? (
         <EmptyState
-          title="No requests match your search"
+          title={t("No requests match your search")}
           action={
             <button type="button" className="btn-secondary" onClick={() => { setQuery(""); setStatus("ALL"); }}>
-              Clear search and filter
+              {t("Clear search and filter")}
             </button>
           }
         >
@@ -132,10 +138,10 @@ export default function SearchFilter({
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Type</th>
+                <th>{t("Type")}</th>
                 {showApplicant && <th>Student</th>}
-                <th>Status</th>
-                <th>Decision deadline</th>
+                <th>{t("Status")}</th>
+                <th>{t("Decision deadline")}</th>
                 <th>
                   <span className="sr-only">Actions</span>
                 </th>
@@ -145,7 +151,7 @@ export default function SearchFilter({
               {filtered.map((a) => (
                 <tr key={a.id}>
                   <td className="whitespace-nowrap font-medium">#{a.id}</td>
-                  <td className="min-w-[130px]">{TYPE_LABEL[a.type] || a.type}</td>
+                  <td className="min-w-[130px]">{typeLabel(lang, a.type)}</td>
                   {showApplicant && (
                     <td>
                       {a.applicantName}
@@ -153,24 +159,24 @@ export default function SearchFilter({
                     </td>
                   )}
                   <td className="min-w-[190px]">
-                    <StatusBadge status={a.status} />
+                    <StatusBadge status={a.status} lang={lang} />
                   </td>
                   <td className="whitespace-nowrap">{a.deadline || "—"}</td>
                   <td className="whitespace-nowrap">
                     <Link className="link link-action" href={`/applications/${a.id}`}>
-                      Open
+                      {t("Open")}
                     </Link>
                     {a.certificateCode ? (
                       <>
                         {" · "}
                         <Link className="link link-action" href={`/documents/${a.certificateCode}`}>
-                          View / download document
+                          {t("View / download document")}
                         </Link>
                       </>
                     ) : null}
                     {a.canDelete ? (
                       <span className="ml-2 inline-block align-middle">
-                        <DeleteRequestButton id={a.id} label={TYPE_LABEL[a.type] || a.type}
+                        <DeleteRequestButton id={a.id} label={typeLabel(lang, a.type)}
                           onDeleted={(id) => setRows((prev) => prev.filter((x) => x.id !== id))} />
                       </span>
                     ) : null}

@@ -2,6 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Logo, Spinner } from "./ui";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 
 // Students sign in with their unique registration number; Faculty, the
 // Library/Hostel/Accounts officers and Admin with their campus email. The whole panel follows the chosen theme:
@@ -21,7 +23,8 @@ const OFFICERS = [
   { label: "Accounts Officer", identifier: "accounts@campusos.demo", name: "Ms. Nadia Aslam · Accounts (records fee payments)" },
 ] as const;
 
-export default function LoginForm() {
+export default function LoginForm({ lang = "en" }: { lang?: string }) {
+  const t = (en: string) => tr(lang, en);
   const [role, setRole] = useState<(typeof ROLES)[number]["key"]>("STUDENT");
   const [identifier, setIdentifier] = useState<string>("SP25-BCS-004");
   const [password, setPassword] = useState("");
@@ -41,8 +44,8 @@ export default function LoginForm() {
     e.preventDefault();
     if (busy) return;
     const fe: { identifier?: string; password?: string } = {};
-    if (!identifier.trim()) fe.identifier = isStudent ? "Enter your registration number." : "Enter your campus email.";
-    if (!password) fe.password = "Enter your password.";
+    if (!identifier.trim()) fe.identifier = isStudent ? t("Enter your registration number.") : t("Enter your campus email.");
+    if (!password) fe.password = t("Enter your password.");
     setFieldErr(fe);
     if (fe.identifier || fe.password) return;
     setErr("");
@@ -62,11 +65,11 @@ export default function LoginForm() {
         r.status === 429
           ? d.error || "Too many failed sign-in attempts. Please wait a few minutes and try again."
           : isStudent
-            ? "Invalid registration number or password. Please check your details and try again."
-            : "Invalid email or password. Please check your details and try again.",
+            ? t("Invalid registration number or password. Please check your details and try again.")
+            : t("Invalid email or password. Please check your details and try again."),
       );
     } catch {
-      setErr("Could not reach the server. Please try again.");
+      setErr(t("Could not reach the server. Please try again."));
     }
     setBusy(false);
   }
@@ -96,22 +99,22 @@ export default function LoginForm() {
                 : "font-medium text-[var(--faint)] hover:text-[var(--heading)]")
             }
           >
-            {r.label}
+            {t(r.label)}
           </button>
         ))}
       </div>
 
-      <h1 className="font-display mt-4 text-2xl sm:mt-8 sm:text-3xl font-bold leading-tight text-[var(--heading)]">Sign in to CampusOS</h1>
+      <h1 className="font-display mt-4 text-2xl sm:mt-8 sm:text-3xl font-bold leading-tight text-[var(--heading)]">{t("Sign in to CampusOS")}</h1>
       <p className="mt-2 leading-relaxed text-[var(--muted)]">
         {isStudent
-          ? "Students sign in with their unique registration number and password."
-          : "Use the campus email and password issued by the university."}
+          ? t("Students sign in with their unique registration number and password.")
+          : t("Use the campus email and password issued by the university.")}
       </p>
 
       <form onSubmit={submit} className="mt-4 space-y-4 sm:mt-8 sm:space-y-5" noValidate>
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-[var(--heading)]" htmlFor="identifier">
-            {isStudent ? "Registration No." : "Email"}
+            {isStudent ? t("Registration No.") : t("Email")}
           </label>
           <input
             id="identifier"
@@ -130,12 +133,12 @@ export default function LoginForm() {
           {fieldErr.identifier && <p id="identifier-error" className="field-error" role="alert">{fieldErr.identifier}</p>}
           {isStudent && (
             <p className="mt-1.5 text-xs text-[var(--faint)]">
-              Your registration number is printed on your university ID card.
+              {t("Your registration number is printed on your university ID card.")}
             </p>
           )}
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-semibold text-[var(--heading)]" htmlFor="password">Password</label>
+          <label className="mb-1.5 block text-sm font-semibold text-[var(--heading)]" htmlFor="password">{t("Password")}</label>
           <div className="relative">
             <input
               id="password"
@@ -144,7 +147,7 @@ export default function LoginForm() {
               onChange={(e) => { setPassword(e.target.value); setFieldErr((f) => ({ ...f, password: undefined })); }}
               type={show ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="Enter your password"
+              placeholder={t("Enter your password")}
               disabled={busy}
               aria-invalid={fieldErr.password ? true : undefined}
               aria-describedby={fieldErr.password ? "password-error" : undefined}
@@ -152,10 +155,10 @@ export default function LoginForm() {
             <button
               type="button"
               onClick={() => setShow((s) => !s)}
-              aria-label={show ? "Hide password" : "Show password"}
+              aria-label={show ? t("Hide") : t("Show")}
               className="absolute right-1 top-1/2 flex min-h-[44px] min-w-[56px] -translate-y-1/2 items-center justify-center rounded-md px-2 text-sm font-semibold text-[var(--link)] transition-colors hover:text-[var(--link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
             >
-              {show ? "Hide" : "Show"}
+              {show ? t("Hide") : t("Show")}
             </button>
           </div>
           {fieldErr.password && <p id="password-error" className="field-error" role="alert">{fieldErr.password}</p>}
@@ -171,14 +174,14 @@ export default function LoginForm() {
           disabled={busy}
           aria-busy={busy}
         >
-          {busy ? <><Spinner /> Signing in…</> : "Sign in"}
+          {busy ? <><Spinner /> {t("Signing in…")}</> : t("Sign in")}
         </button>
       </form>
 
       <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <p className="font-semibold text-[var(--heading)]">Demonstration accounts</p>
+        <p className="font-semibold text-[var(--heading)]">{t("Demonstration accounts")}</p>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Tap an account to fill it, then enter the password:{" "}
+          {t("Tap an account to fill it, then enter the password:")}{" "}
           <span className="font-mono font-semibold text-[var(--heading)]">demo1234</span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -191,7 +194,7 @@ export default function LoginForm() {
               className="chip"
               title={`Fill the ${r.label} demonstration account (${r.identifier} — ${r.name})`}
             >
-              {r.label}
+              {t(r.label)}
             </button>
           ))}
           {OFFICERS.filter((o) => o.identifier !== "library@campusos.demo").map((o) => (
@@ -203,23 +206,23 @@ export default function LoginForm() {
               className="chip"
               title={`Fill the ${o.label} demonstration account (${o.identifier} — ${o.name})`}
             >
-              {o.label.replace(" Officer", "")}
+              {t(o.label.replace(" Officer", ""))}
             </button>
           ))}
         </div>
         <p className="mt-3 break-all text-sm text-[var(--muted)]" aria-live="polite">
-          Selected: <span className="font-mono font-semibold text-[var(--heading)]">{identifier}</span>
+          {t("Selected")}: <span className="font-mono font-semibold text-[var(--heading)]">{identifier}</span>
           {" — "}
-          {[...ROLES, ...OFFICERS].find((a) => a.identifier === identifier)?.name || "your own account"}
+          {[...ROLES, ...OFFICERS].find((a) => a.identifier === identifier)?.name || t("your own account")}
         </p>
       </div>
 
       <p className="mt-6 text-center text-sm text-[var(--muted)]">
-        Employers and third parties can{" "}
+        {t("Employers and third parties can")}{" "}
         <Link href="/verify" className="link inline-flex min-h-[44px] items-center font-semibold">
-          verify a certificate
+          {t("verify a certificate")}
         </Link>{" "}
-        without signing in.
+        {t("without signing in.")}
       </p>
     </div>
   );

@@ -9,7 +9,7 @@ import { BRANDING } from "./branding.mjs";
 // dark-remapped utilities), and prints cleanly — including the large
 // diagonal SAMPLE, NOT VALID watermark. There is deliberately no
 // university seal and no signature-style signatory block.
-// data-certificate-paper="white" marks the paper for tests/audits.
+// data-certificate-paper="white" lang="en" dir="ltr" marks the paper for tests/audits.
 // This file has no server-only imports and can render anywhere.
 
 export interface CertificateDoc {
@@ -90,7 +90,7 @@ export function CertificateView({
   const stampView = stamp || (verified ? { text: "VALID", tone: "valid" as const } : null);
   return (
     <article
-      data-certificate-paper="white"
+      data-certificate-paper="white" lang="en" dir="ltr"
       aria-label={`${doc.title} issued to ${printedName}, verification code ${doc.verificationCode}`}
       className="certificate-paper relative mx-auto w-full max-w-3xl bg-[#ffffff] p-2 text-[#0f172a] shadow-md print:shadow-none"
       style={{

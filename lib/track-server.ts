@@ -5,7 +5,7 @@ import { clearanceSummary, clearanceStepView, OFFICE_ROLE } from "./clearance";
 // @ts-ignore - plain JS module
 import { deriveTrack } from "./track.mjs";
 
-export async function trackForStudent(user: { id: number; name: string; department: string }) {
+export async function trackForStudent(user: { id: number; name: string; department: string }, lang: string = "en") {
   const apps = await prisma.application.findMany({
     where: { applicantId: user.id },
     orderBy: { createdAt: "desc" },
@@ -40,6 +40,7 @@ export async function trackForStudent(user: { id: number; name: string; departme
         officerNames,
         clearanceViews: summary ? a.clearanceSteps.map((s) => clearanceStepView(s, summary)) : [],
       },
+      lang,
     ),
   );
 }

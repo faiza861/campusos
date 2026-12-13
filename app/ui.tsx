@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { BRANDING } from "@/lib/branding.mjs";
+// @ts-ignore plain JS module
+import { tr, STATUS_UR, TYPE_UR } from "@/lib/i18n.mjs";
 
 // Shared CAMPUSOS brand + status helpers.
 // Logo renders the original CampusOS Demo University emblem (classic
@@ -52,8 +54,10 @@ export function PageHeader({
   title,
   crumb,
   intro,
+  lang = "en",
 }: {
   title: string;
+  lang?: string;
   /** Breadcrumb trail after "Home", e.g. ["My Requests"] or [{label, href}, "Request #3"]. */
   crumb?: (string | { label: string; href: string })[];
   intro?: React.ReactNode;
@@ -62,7 +66,7 @@ export function PageHeader({
   return (
     <div>
       <nav aria-label="Breadcrumb" className="crumb mb-1.5 flex flex-wrap items-center gap-1.5">
-        <Link href="/dashboard">Home</Link>
+        <Link href="/dashboard">{tr(lang, "Home")}</Link>
         {trail.map((c, i) => (
           <span key={i} className="flex items-center gap-1.5">
             <span aria-hidden="true">›</span>
@@ -110,12 +114,17 @@ export const TYPE_LABEL: Record<string, string> = {
   BONAFIDE_TRANSCRIPT: "Bonafide / transcript",
 };
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, lang = "en" }: { status: string; lang?: string }) {
   return (
     <span className={`badge ${STATUS_BADGE[status] || "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200"}`}>
-      {STATUS_LABEL[status] || status}
+      {(lang === "ur" && (STATUS_UR as Record<string,string>)[status]) || STATUS_LABEL[status] || status}
     </span>
   );
+}
+
+/** Request-type label in the chosen interface language. */
+export function typeLabel(lang: string, type: string): string {
+  return (lang === "ur" && (TYPE_UR as Record<string,string>)[type]) || TYPE_LABEL[type] || type;
 }
 
 export const ROLE_LABEL: Record<string, string> = {
@@ -187,16 +196,18 @@ export function ActionCard({
   buttonHref,
   buttonLabel,
   emptyText,
+  lang = "en",
 }: {
   items: string[];
   buttonHref: string;
   buttonLabel: string;
   emptyText: string;
+  lang?: string;
 }) {
   const shown = items.slice(0, 3);
   return (
-    <section className="card border-l-4 border-l-violet-600" aria-label="What needs your action">
-      <h2 className="h-card">What needs your action</h2>
+    <section className="card border-l-4 border-l-violet-600" aria-label={tr(lang, "What needs your action")}>
+      <h2 className="h-card">{tr(lang, "What needs your action")}</h2>
       {shown.length === 0 ? (
         <p className="muted mt-2 text-sm">{emptyText}</p>
       ) : (

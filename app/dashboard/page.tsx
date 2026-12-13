@@ -7,7 +7,10 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { forecastNext } from "@/lib/forecast";
-import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader, EmptyState, ActionCard } from "../ui";
+import { StatusBadge, TYPE_LABEL, typeLabel, ROLE_LABEL, PageHeader, EmptyState, ActionCard } from "../ui";
+import { getLang } from "@/lib/lang";
+// @ts-ignore plain JS module
+import { tr } from "@/lib/i18n.mjs";
 import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance";
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
@@ -16,11 +19,11 @@ import { assessedStudents, summariseAssessments } from "@/lib/early-warning-serv
 import { StudentWhatToDo, FacultyEarlyWarning } from "./EarlyWarning";
 import { trackForStudent } from "@/lib/track-server";
 
-function AttendanceBar({ label, comp }: { label: string; comp: { attended: number; total: number; pct: number; pctExact: number; belowThreshold: boolean; classesNeeded: number } }) {
+function AttendanceBar({ label, comp, lang = "en" }: { label: string; comp: { attended: number; total: number; pct: number; pctExact: number; belowThreshold: boolean; classesNeeded: number }; lang?: string }) {
   return (
     <div className="mt-1">
       <div className="flex flex-wrap justify-between gap-2 text-xs">
-        <span>{label}: <b>{comp.pctExact}%</b> ({comp.attended}/{comp.total}){comp.belowThreshold ? <span className="badge ml-2 bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200">BELOW 80%</span> : null}</span>
+        <span>{label}: <b>{comp.pctExact}%</b> ({comp.attended}/{comp.total}){comp.belowThreshold ? <span className="badge ml-2 bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200">{tr(lang, "BELOW 80%")}</span> : null}</span>
         {comp.belowThreshold && <span>Attend the next {comp.classesNeeded} in a row to reach 80%</span>}
       </div>
       <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-[var(--border)]" role="img" aria-label={`${label} attendance ${comp.pctExact} percent${comp.belowThreshold ? ", below 80 percent" : ""}`}>
@@ -30,26 +33,26 @@ function AttendanceBar({ label, comp }: { label: string; comp: { attended: numbe
   );
 }
 
-function AppRow({ a, showApplicant }: { a: any; showApplicant?: boolean }) {
+function AppRow({ a, showApplicant, lang = "en" }: { a: any; showApplicant?: boolean; lang?: string }) {
   return (
     <li className="flex flex-col items-start justify-between gap-2 rowline py-2 last:border-0 sm:flex-row sm:items-center sm:gap-3">
       <span className="min-w-0 break-words">
         <Link className="link link-action" href={`/applications/${a.id}`}>
-          {TYPE_LABEL[a.type] || a.type} application #{a.id}
+          {typeLabel(lang, a.type)} {tr(lang, "application")} #{a.id}
         </Link>
         {showApplicant && <span className="block truncate text-xs faint">{a.applicant.name} · {a.applicant.studentId || a.applicant.email}</span>}
         {a.deadline && <span className="block text-xs faint">Decision deadline: {new Date(a.deadline).toLocaleDateString()}</span>}
       </span>
-      <StatusBadge status={a.status} />
+      <StatusBadge status={a.status} lang={lang} />
     </li>
   );
 }
 
-function NoticesCard({ notices }: { notices: any[] }) {
+function NoticesCard({ notices, lang = "en" }: { notices: any[]; lang?: string }) {
   return (
     <div className="card">
-      <h2 className="mb-3 h-card">Latest notices</h2>
-      {notices.length === 0 ? <EmptyState title="No notices yet">When the Admin Office publishes a notice, it will appear here. You can also check the Notices page.</EmptyState> : (
+      <h2 className="mb-3 h-card">{tr(lang, "Latest notices")}</h2>
+      {notices.length === 0 ? <EmptyState title={tr(lang, "No notices yet")}>{tr(lang, "When the Admin Office publishes a notice, it will appear here. You can also check the Notices page.")}</EmptyState> : (
         <ul className="space-y-3 text-sm">
           {notices.map((n) => (
             <li key={n.id}>
@@ -59,12 +62,14 @@ function NoticesCard({ notices }: { notices: any[] }) {
           ))}
         </ul>
       )}
-      <Link className="link link-action mt-3 text-sm" href="/notices">Notices &amp; Timetable →</Link>
+      <Link className="link link-action mt-3 text-sm" href="/notices">{tr(lang, "Notices & Timetable")} →</Link>
     </div>
   );
 }
 
 export default async function Dashboard() {
+  const lang = getLang();
+  const t = (en: string) => tr(lang, en);
   const user = await getSessionUser();
   if (!user) redirect("/");
   // Each role's home is the first item in its menu.
@@ -91,38 +96,38 @@ export default async function Dashboard() {
     const [me] = await assessedStudents({ id: user.id });
     const supportActions = await prisma.supportAction.findMany({ where: { studentId: user.id }, orderBy: { actionDate: "desc" }, include: { recordedBy: { select: { name: true } } } });
     const advisor = await prisma.user.findFirst({ where: { role: "FACULTY", department: user.department }, select: { name: true } });
-    const tracked = await trackForStudent(user);
-    const pendingTracked = tracked.filter((t: any) => !/completed/i.test(t.stage)).map((t: any) => ({ id: t.id, label: TYPE_LABEL[t.type] || t.type, stage: t.stage, deadline: t.deadline || null }));
+    const tracked = await trackForStudent(user, lang);
+    const pendingTracked = tracked.filter((tk: any) => tk.status !== "APPROVED" && tk.status !== "REJECTED").map((tk: any) => ({ id: tk.id, label: typeLabel(lang, tk.type), stage: tk.stage, deadline: tk.deadline || null }));
     const firstName = user.name.split(" ")[0];
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <nav aria-label="Breadcrumb" className="crumb mb-1 flex items-center gap-1.5">
-              <span>Home</span><span aria-hidden="true">›</span>
-              <span aria-current="page" className="font-semibold">Dashboard</span>
+              <span>{t("Home")}</span><span aria-hidden="true">›</span>
+              <span aria-current="page" className="font-semibold">{t("Dashboard")}</span>
             </nav>
-            <h1 className="h-page">Welcome, {firstName}</h1>
+            <h1 className="h-page">{t("Welcome")}, {firstName}</h1>
             <p className="muted mt-1">
-              {ROLE_LABEL[user.role]} · {user.department}{user.studentId ? ` · ${user.studentId}` : ""}. Here is what needs your attention first.
+              {t(ROLE_LABEL[user.role])} · {user.department}{user.studentId ? ` · ${user.studentId}` : ""}. {t("Here is what needs your attention first.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2" aria-label="Quick actions">
-            <Link className="btn" href="/applications?tab=new">New request</Link>
-            <Link className="btn-secondary" href="/applications?tab=progress">My progress</Link>
-            <Link className="btn-secondary" href="/assistant">Assistant</Link>
-            <Link className="btn-secondary" href="/notices?tab=timetable">Timetable</Link>
+            <Link className="btn" href="/applications?tab=new">{t("New request")}</Link>
+            <Link className="btn-secondary" href="/applications?tab=progress">{t("My progress")}</Link>
+            <Link className="btn-secondary" href="/assistant">{t("Assistant")}</Link>
+            <Link className="btn-secondary" href="/notices?tab=timetable">{t("Timetable")}</Link>
           </div>
         </div>
-        <ActionCard
+        <ActionCard lang={lang}
           items={[
             ...att.warnings.map((w) => `${w.course} ${w.kind} attendance is ${w.pctExact}% — attend the next ${w.classesNeeded} in a row to reach 80%.`),
             ...(pending > 0 ? [`${pending} request${pending === 1 ? " is" : "s are"} waiting for a decision — check My progress.`] : []),
             ...(fee && fee.amountDue > fee.amountPaid ? [`PKR ${(fee.amountDue - fee.amountPaid).toLocaleString()} fee is still to pay by ${fee.dueDate}.`] : []),
           ]}
           buttonHref="/applications?tab=progress"
-          buttonLabel="See my requests"
-          emptyText="Nothing needs your action right now. Your attendance, requests and fees are in good order."
+          buttonLabel={t("See my requests")}
+          emptyText={t("Nothing needs your action right now. Your attendance, requests and fees are in good order.")}
         />
         {me && (
           <StudentWhatToDo
@@ -130,32 +135,33 @@ export default async function Dashboard() {
             pending={pendingTracked}
             fee={fee ? { semester: fee.semester, outstanding: Math.max(0, fee.amountDue - fee.amountPaid), dueDate: fee.dueDate, status: fee.status } : null}
             advisorName={advisor?.name || null}
+            lang={lang}
             supportActions={supportActions.map((a) => ({ id: a.id, kind: a.kind, note: a.note, actionDate: a.actionDate, recordedByName: a.recordedBy.name }))}
           />
         )}
         <section aria-label="Key numbers">
-          <h2 className="h-card mb-3">Your key numbers</h2>
+          <h2 className="h-card mb-3">{t("Your key numbers")}</h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="stat"><p className="h-page">{mine.length}</p><p className="text-sm faint">My requests</p></div>
-            <div className="stat"><p className="h-page">{pending}</p><p className="text-sm faint">Awaiting a decision</p></div>
-            <div className="stat"><p className="h-page">{approved}</p><p className="text-sm faint">Approved</p></div>
-            <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-sm faint">Attendance (overall average)</p></div>
+            <div className="stat"><p className="h-page">{mine.length}</p><p className="text-sm faint">{t("My Requests")}</p></div>
+            <div className="stat"><p className="h-page">{pending}</p><p className="text-sm faint">{t("Awaiting a decision")}</p></div>
+            <div className="stat"><p className="h-page">{approved}</p><p className="text-sm faint">{t("Approved")}</p></div>
+            <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-sm faint">{t("Attendance (overall average)")}</p></div>
           </div>
         </section>
-        <StudentAlerts alerts={studentAlerts(mine)} collapsibleOlder />
+        <StudentAlerts alerts={studentAlerts(mine)} collapsibleOlder lang={lang} />
         {att.warnings.length > 0 && (
-          <div className="alert-error" role="alert"><b>Attendance warning:</b> below 80% in {att.warnings.map((w) => `${w.course} ${w.kind} (${w.pctExact}%; attend the next ${w.classesNeeded} in a row to reach 80%)`).join(", ")} — the 80% rule applies to every lecture and lab, even though your overall average is {attPct}%. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
+          <div className="alert-error" role="alert"><b>{t("Attendance warning")}:</b> below 80% in {att.warnings.map((w) => `${w.course} ${w.kind} (${w.pctExact}%; attend the next ${w.classesNeeded} in a row to reach 80%)`).join(", ")} — the 80% rule applies to every lecture and lab, even though your overall average is {attPct}%. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
         )}
         <div className="card">
-          <h2 className="mb-1 h-card">Course-wise attendance <span className="faint text-xs">(sample data)</span></h2>
-          <p className="mb-3 text-sm faint">Overall average: <b>{attPct === null ? "—" : `${attPct}%`}</b>. You need at least 80% in every lecture and lab component to earn credit and sit the Terminal exam.</p>
-          {att.perCourse.length === 0 ? <EmptyState title="No attendance records yet">Your course-wise attendance will appear here once classes are recorded.</EmptyState> : (
+          <h2 className="mb-1 h-card">{t("Course-wise attendance")} <span className="faint text-xs">{t("(sample data)")}</span></h2>
+          <p className="mb-3 text-sm faint">{t("Overall average")}: <b>{attPct === null ? "—" : `${attPct}%`}</b>. {t("You need at least 80% in every lecture and lab component to earn credit and sit the Terminal exam.")}</p>
+          {att.perCourse.length === 0 ? <EmptyState title={t("No attendance records yet")}>{t("Your course-wise attendance will appear here once classes are recorded.")}</EmptyState> : (
             <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2">
               {att.perCourse.map((c) => (
                 <li key={c.courseCode} className="rowline pb-3 last:border-0">
                   <p className="text-sm"><b>{c.courseCode} {c.courseName}</b> <span className="faint">· {c.teacher}</span></p>
-                  {c.lecture && <AttendanceBar label="Lecture" comp={c.lecture} />}
-                  {c.lab && <AttendanceBar label="Lab" comp={c.lab} />}
+                  {c.lecture && <AttendanceBar label={t("Lecture")} comp={c.lecture} lang={lang} />}
+                  {c.lab && <AttendanceBar label={t("Lab")} comp={c.lab} lang={lang} />}
                 </li>
               ))}
             </ul>
@@ -163,26 +169,26 @@ export default async function Dashboard() {
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">
-            <h2 className="mb-2 h-card">My requests</h2>
-            {mine.length === 0 ? <EmptyState title="No requests yet">You have not submitted any requests. Use New request above to apply for a certificate, clearance, fee installments and more.</EmptyState> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
+            <h2 className="mb-2 h-card">{t("My Requests")}</h2>
+            {mine.length === 0 ? <EmptyState title={t("No requests yet")}>{t("You have not submitted any requests. Use New request above to apply for a certificate, clearance, fee installments and more.")}</EmptyState> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} lang={lang} />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link className="btn" href="/applications?tab=new">New request</Link>
-              <Link className="btn-secondary" href="/assistant">Assistant</Link>
-              <Link className="btn-secondary" href="/notices?tab=timetable">Timetable</Link>
+              <Link className="btn" href="/applications?tab=new">{t("New request")}</Link>
+              <Link className="btn-secondary" href="/assistant">{t("Assistant")}</Link>
+              <Link className="btn-secondary" href="/notices?tab=timetable">{t("Timetable")}</Link>
             </div>
-            {nextDeadline?.deadline && <p className="mt-3 text-xs faint">Next decision deadline: {new Date(nextDeadline.deadline).toLocaleDateString()} ({TYPE_LABEL[nextDeadline.type] || nextDeadline.type} application #{nextDeadline.id}).</p>}
+            {nextDeadline?.deadline && <p className="mt-3 text-xs faint">{t("Next decision deadline")}: {new Date(nextDeadline.deadline).toLocaleDateString()} ({typeLabel(lang, nextDeadline.type)} {t("application")} #{nextDeadline.id}).</p>}
           </div>
           <div className="space-y-5">
             {fee && (
               <div className="card">
-                <h2 className="mb-2 h-card">Fee status — {fee.semester}</h2>
-                <p className="text-sm">Paid PKR {fee.amountPaid.toLocaleString()} of PKR {fee.amountDue.toLocaleString()} · Status: <b>{fee.status}</b> · Due {fee.dueDate}</p>
+                <h2 className="mb-2 h-card">{t("Fee status")} — {fee.semester}</h2>
+                <p className="text-sm">{t("Paid")} PKR {fee.amountPaid.toLocaleString()} {t("of")} PKR {fee.amountDue.toLocaleString()} · {t("Status")}: <b>{fee.status}</b> · {t("Due")} {fee.dueDate}</p>
                 <div className="progress mt-3" role="img" aria-label={`Fees paid ${fee.amountDue ? Math.round((fee.amountPaid / fee.amountDue) * 100) : 100} percent`}>
                   <span style={{ width: `${fee.amountDue ? Math.min(100, (fee.amountPaid / fee.amountDue) * 100) : 100}%` }} />
                 </div>
               </div>
             )}
-            <NoticesCard notices={notices} />
+            <NoticesCard notices={notices} lang={lang} />
           </div>
         </div>
       </div>
@@ -212,7 +218,7 @@ export default async function Dashboard() {
     return (
       <div className="space-y-5">
         {heading}
-        <ActionCard
+        <ActionCard lang={lang}
           items={[
             ...(queue.length ? [`${queue.length} application${queue.length === 1 ? " is" : "s are"} waiting for your review, oldest first.`] : []),
             ...(atRisk.length ? [`${atRisk.length} student${atRisk.length === 1 ? "" : "s"} in ${user.department} need${atRisk.length === 1 ? "s" : ""} support — see the chart below.`] : []),

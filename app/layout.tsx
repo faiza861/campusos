@@ -9,6 +9,7 @@ const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", dis
 const urdu = Noto_Nastaliq_Urdu({ subsets: ["arabic"], variable: "--font-urdu", display: "swap", weight: ["400", "700"] });
 const FONT_VARS = `${inter.variable} ${serif.variable} ${urdu.variable}`;
 import { getSessionUser } from "@/lib/auth";
+import { getLang } from "@/lib/lang";
 import Shell from "./components/Shell";
 import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 // @ts-ignore plain JS module
@@ -74,11 +75,13 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("campusos-theme")
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
+  const lang = getLang();
+  const dir = lang === "ur" ? "rtl" : "ltr";
   // Logged-out pages (sign-in, public certificate verification) provide
   // their own full-screen framing; the theme script still applies.
   if (!user) {
     return (
-      <html lang="en" suppressHydrationWarning className={FONT_VARS}>
+      <html lang={lang} dir={dir} suppressHydrationWarning className={FONT_VARS}>
         <head>
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         </head>
@@ -88,13 +91,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const nav = (NAV as unknown as Record<string, [string, string][]>)[user.role] || NAV.STUDENT;
   return (
-    <html lang="en" suppressHydrationWarning className={FONT_VARS}>
+    <html lang={lang} dir={dir} suppressHydrationWarning className={FONT_VARS}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
       <body>
         <Shell
+          lang={lang}
           user={{
+            id: user.id,
             name: user.name,
             department: user.department,
             studentId: user.studentId,
