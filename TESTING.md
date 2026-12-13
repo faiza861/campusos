@@ -77,7 +77,14 @@ no page-level horizontal overflow. This was not physical-device testing.
 
 The npm registry showed `next-14` dist-tag **14.2.35**, which is the version
 already used and the latest stable 14.2.x; no newer patched 14.2.x exists.
-Newer major lines exist (backport 15.5.29, latest 16.5.1), but a major
-migration was not risked before submission. `npm audit` still could not run
-in this environment: the registry audit endpoint returned **403
-policy_denied**. No clean-audit claim is made.
+Newer major lines exist (backport 15.5.29, latest 16.5.1).
+
+Honest status: **Next.js 14 no longer gets guaranteed security patches.**
+The planned upgrade to a supported version was **postponed to avoid
+breaking the app before the competition deadline**, and the scheduled
+upgrade was cancelled on 2026-12-13; the app stays on 14.2.35 for the
+competition. **Upgrading to a supported Next.js version is the first
+task after the competition.**
+
+`npm audit` still could not run in this environment: the registry audit
+endpoint returned **403 policy_denied**. No clean-audit claim is made.

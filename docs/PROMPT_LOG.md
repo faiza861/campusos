@@ -174,3 +174,12 @@ phrasings + how-to negatives tested, application count asserted unchanged,
 evaluation doc appended (9/10 untouched), video script refusal scene keeps
 the unrelated blocks question. 254 tests passing. Next.js upgrade (Part B)
 not done — scheduled on/after 15 December.
+
+## 2026-12-13 — Next.js upgrade cancelled (decision)
+
+Decision: the scheduled Next.js upgrade is cancelled; the app keeps
+14.2.35 for the competition. Next.js 14 no longer gets guaranteed
+security patches, so the upgrade was postponed to avoid breaking the app
+before the competition deadline, and upgrading to a supported version is
+the first task after the competition. `TESTING.md` states this honestly.
+Docs-only change; no code, design or test changes.
