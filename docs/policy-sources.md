@@ -51,7 +51,7 @@ who decided as follows. These decisions are now applied in the app:
 | Examination Rules and Makeup Exams | Sample policy, confirmed from student experience, not an official document (Mid 30%, Terminal 50%, quizzes/assignments 20%; FYP internal + external evaluations, no FYP marks stated). No official source link is attached to this article. |
 | Library Hours and Rules | Sample policy, not an official Sahiwal rule. Islamabad library rules were not applied to Sahiwal. |
 | Hostel and Transport | Transport fee corroborated: Rs. 35,000 per semester, fee waivers and instalments not allowed — official COMSATS Sahiwal Transport page, accessed 2026-12-13: https://sahiwal.comsats.edu.pk/Website/comsats-transport. Hostel monthly fee remains sample; no official Sahiwal hostel monthly fee was found on the pages opened. |
-| Class Timetable — Spring 2026 | Sample demonstration timetable. |
+| Class Timetable — Spring 2027 | Sample demonstration timetable. |
 | How Applications Are Approved | Sample CAMPUSOS workflow description. |
 
 ## How this appears in the app

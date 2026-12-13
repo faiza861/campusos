@@ -44,7 +44,7 @@ export default async function Timetable() {
       />
 
       <div className="card">
-        <h2 className="mb-3 h-card">Weekly timetable — Spring 2026</h2>
+        <h2 className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
         <div className="overflow-x-auto">
           <table className="tbl min-w-[560px]">
             <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th><th>Teacher</th></tr></thead>
