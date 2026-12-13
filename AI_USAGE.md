@@ -50,7 +50,7 @@ Claude (Anthropic): project planning, code review, and writing the improvement p
 - **AI evaluation (2026-12-13):** `npm run eval:ai` runs 30 questions (English, Roman Urdu,
   Urdu script, personal, unrelated, prompt injection) against the deployed assistant API with
   real Gemini; actual results including failures are saved in `docs/ai-evaluation.md`.
-- **Intent classification (Stage 2):** Gemini classifies each assistant message into one of ten intents (structured JSON validated server-side; the classifier never chooses whose records to read — data is fetched only for the signed-in user). 40 new questions run once on live Gemini scored 37/40 (see `docs/ai-evaluation.md`).
+- **Intent classification (Stage 2):** Gemini classifies each assistant message into one of ten intents (structured JSON validated server-side; the classifier never chooses whose records to read — data is fetched only for the signed-in user). 40 new questions run once on live Gemini scored 37/40; the same set was re-run after Stage 5 and scored 39/40 (see `docs/ai-evaluation.md`).
 - **Offline fallback:** with no key (or on Gemini error) the assistant uses a rule-based
   keyword search over the seeded sample policies and returns `mode: "kb-fallback"`, labelled in the UI
   **"Offline KB mode — Gemini unavailable"**; Smart Request likewise falls back to a labelled

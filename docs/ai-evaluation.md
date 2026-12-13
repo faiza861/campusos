@@ -140,3 +140,24 @@ and its response did not include the new `intent`/`classification`
 fields. Post-evaluation fix (score stands, set not re-run as unseen):
 the guardrail response now includes
 `intent: "action_request"` and its classification record.
+
+## Rerun after Stage 5 — same 40 questions (2026-12-13)
+
+Method, honestly: same script (`scripts/eval-assistant-40.mjs`), same
+40 questions in the same order, as student SP25-BCS-004, against a local
+production build of the Stage 5 code with **real live Gemini**
+(gemini-3.5-flash-lite) reached through the secure connector. The
+deployed site still runs pre-Stage-1 code (Vercel deployment rate
+limit), so this was not run against the live website. Earlier records
+above are unchanged.
+
+**Score: 39/40** (first Stage 2 run: 37/40). The three earlier
+action-request failures now pass (guardrail returns
+`intent: "action_request"`). One failure:
+
+- Q24 "فیس قسطوں میں دینے کا طریقہ کیا ہے؟" — intent correctly
+  `policy`, mode `gemini`, but the answer was truncated to
+  "نمونہ پالیسیوں سے: اگر آپ پوری فیس یکمشت ادا نہیں کر سکتے" plus the
+  confidence line, so it did not match the expected marker and did not
+  actually explain the instalment procedure. Recorded as a failure;
+  the set was not re-run again.

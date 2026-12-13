@@ -65,15 +65,18 @@ no sources.)*
 > hallucinating."
 
 ### 2:10–2:30 — Admin analytics: bottleneck first
-*(Admin → Analytics: top bottleneck, suggested action, at-risk reasons and
-simulated-history label visible.)*
-> "Analytics lead with the bottleneck and a suggested action. Figures are
-> computed from the database, at-risk students show their reasons, and the
-> weekly history is labelled simulated."
+*(Admin → Analytics bottleneck, then Student Support queue: no-owner and
+overdue flags, assign Ayesha to the counsellor. Keep it quick.)*
+> "Analytics lead with the bottleneck and a suggested action. Course-wise
+> attendance warns when any lab falls below eighty percent, students track
+> every request, and at-risk students get a support case with an assigned
+> counsellor or teacher, a plan and follow-ups. Private counselling notes
+> stay with the case owner. AI does not decide who is at risk — clear
+> rules do."
 
 ### 2:30–2:55 — Evaluation, engineering proof + close
 *(Briefly show the GitHub README/TESTING.md/ai-evaluation.md; do not linger.)*
-> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. Behind this are 346 automated tests, a public prompt log
+> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. On 40 assistant questions it scored 39. Behind this are 370 automated tests, a public prompt log
 > and AI disclosure. CAMPUSOS: paperless, verifiable, and honest about its
 > limits. Thank you."
 
@@ -83,7 +86,7 @@ simulated-history label visible.)*
 - [ ] Live URL visible at least once; no localhost in frame
 - [ ] Sources + confidence readable in the assistant scene (pause 1 second)
 - [ ] VALID and TAMPERED both clearly readable
-- [ ] Spoken numbers match reality on recording day (346 tests)
+- [ ] Spoken numbers match reality on recording day (370 tests)
 - [ ] Captions checked word-for-word; total length under 3:00
 - [ ] Upload as the public Google Drive video the portal asks for; test
       the link in a private window before submitting

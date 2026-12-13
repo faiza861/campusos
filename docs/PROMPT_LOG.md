@@ -331,3 +331,30 @@ never called Exam-level demand). 346 tests passed (323 + 23).
 Deployment still rate-limited on Vercel; verified locally (seed,
 tsc, build, tests, 360px student/faculty/admin screenshots), not
 live yet. Production needs redeploy + db:push:prod + seed:prod.
+
+## 2026-12-13 — Stage 5: Student support cases + final rerun
+
+Prompt intent (paraphrased): replace the Stage 4 support-action button
+with support cases — department queues (CS/SE), admin assigns a
+department teacher or the counsellor (new demo account
+counsellor@campusos.demo, Counsellor login tab), one open case per
+student with exact early-warning reasons, enforced steps New →
+Assigned → Contacted → Plan agreed → Follow-up → Closed, owner records
+contacts (in person/phone/message; the app records calls, it does not
+make them; no real phone numbers), agreed plan and follow-up date,
+student kind invitation with confirm/reply, private counselling notes
+visible only to the case owner (admin sees status/dates, tested in API
+and page), overdue/no-owner/no-contact-in-3-days flags with seeded
+examples, closed outcome with opened-vs-now attendance/marks and no
+causal claim, supportive wording (no punishment/ranking/parent
+messages; AI does not decide risk, rules only, stated on screen),
+seeded Stage 4 action migrated into case history, admin no-support
+list became the case queue. 370 tests passed (346 + 24).
+After the last stage, the same 40 assistant questions were re-run on
+real Gemini via the secure connector against a local production build:
+39/40 (Q24 Urdu fee-instalment answer truncated; recorded in
+docs/ai-evaluation.md, earlier 37/40 record unchanged). Deployment
+still rate-limited on Vercel; verified locally (seed, tsc, build,
+tests, 360px student/counsellor/admin screenshots), not live yet.
+Production needs redeploy + db:push:prod + seed:prod (same
+CERT_SECRET) once the limit resets.

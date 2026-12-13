@@ -1,7 +1,7 @@
 # CAMPUSOS — Walkthrough & test instructions for evaluators
 
 ## Demo credentials (password for all: `demo1234`)
-Use the **role tabs** on the login page (Student / Faculty / Admin).
+Use the **role tabs** on the login page (Student / Faculty / Officer / Counsellor / Admin).
 Students sign in with their **registration number** (not email); Faculty/Admin with email.
 - **Student:** Registration No. `SP25-BCS-004` — Ayesha Khan (Computer Science)
 - **Faculty:** `faculty@campusos.demo` — Dr. Bilal Ahmed (Computer Science)
@@ -9,6 +9,7 @@ Students sign in with their **registration number** (not email); Faculty/Admin w
 - **Library Officer:** `library@campusos.demo` — Ms. Amina Tariq (Officer tab)
 - **Hostel Officer:** `hostel@campusos.demo` — Mr. Imran Sheikh (Officer tab)
 - **Accounts Officer:** `accounts@campusos.demo` — Ms. Nadia Aslam (Officer tab; records fee payments)
+- **Counsellor:** `counsellor@campusos.demo` — Ms. Fatima Noor, Student Support (Counsellor tab)
 - **Admin (Registrar):** `admin@campusos.demo` — Admin Office
 
 Extra seeded students (same password, by registration number): Usman Ali
@@ -169,3 +170,19 @@ approved/returned requests and clearance parts, including the reason/comment.
 Every rule in the app is labelled sample policy for the fictional
 CampusOS Demo University. Public reference pages opened 2026-12-13 are
 recorded only in `docs/policy-sources.md`, with no claim of affiliation.
+
+## Student support cases (Stage 5)
+Log in as **admin** → **Student Support**: department queues (CS/SE) with
+open/no-owner/overdue/no-contact-in-over-3-days counts. Ayesha Khan's case
+is New with no owner (CS-203 lab 75%); assign it to the counsellor or a CS
+teacher (an SE teacher is refused). Log in as **counsellor**
+(`counsellor@campusos.demo`) → Student Support: you see only cases assigned
+to you; record a contact (in person/phone/message — the app records calls,
+it does not make them), the agreed plan and next follow-up date, and a
+private counselling note. Log back in as **admin**: status and dates are
+visible, the private note is not. As **Ayesha** (Student tab) → Your
+Support: a kind invitation, plan, dates and contact person; confirm the
+meeting or reply. Closed cases show attendance/marks when opened vs at
+closing and explicitly do not claim the support caused any change.
+Course-wise attendance, Track My Requests and early-warning analytics
+(Stages 1, 3, 4) are on the student dashboard, /track and /analytics.

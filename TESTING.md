@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**346 automated tests, all passing** (last verified 2026-12-13 against a
+**370 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 346 passed, 0 failed
+npm test               # expect: 370 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,14 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 346 checks cover
+## What the 370 checks cover
+
+Stage 5 support cases: enforced transitions, one open case per student,
+admin-only assignment (department teacher or counsellor), owner-only
+contacts/plans/follow-ups/close, student confirm/reply, private
+counselling notes absent from admin/faculty/student/other-department
+API responses and pages, overdue/no-owner/no-contact flags, closed
+snapshots, counsellor login.
 
 | Category | Examples |
 |---|---|

@@ -30,7 +30,7 @@ appear only in this README and the project docs, not in the product UI.
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 346 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 370 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
@@ -99,6 +99,7 @@ Faculty/Admin sign in with their campus email.
 | Library Officer | `library@campusos.demo` | Ms. Amina Tariq, Library |
 | Hostel Officer | `hostel@campusos.demo` | Mr. Imran Sheikh, Hostel / Student Affairs |
 | Accounts Officer | `accounts@campusos.demo` | Ms. Nadia Aslam, Accounts Office |
+| Counsellor | `counsellor@campusos.demo` | Ms. Fatima Noor, Student Support |
 | Admin (Registrar) | `admin@campusos.demo` | Admin Office |
 
 Extra seeded students (same password, sign in by registration number):
@@ -294,3 +295,32 @@ no page-level horizontal overflow. A long status badge that pushed dashboard
 cards beyond 390px was fixed by allowing badges/cards to wrap and stacking
 dashboard request rows on small screens; wide tables remain inside their
 intentional horizontal-scroll area.
+
+## Five improvement stages (2026-12-13)
+
+1. **Course-wise attendance** — lecture/lab bars per course; any component
+   below 80% warns even if the overall average is higher, with the number
+   of classes in a row needed to reach 80%.
+2. **Assistant understands any phrasing** — Gemini intent classification
+   (English / Roman Urdu / Urdu script), server fetches only the signed-in
+   student's records, help articles, conversation memory, clarifying
+   question when unsure. 40-question evaluation: 37/40 first run,
+   39/40 on the after-Stage-5 rerun (`docs/ai-evaluation.md`).
+3. **Track My Requests** — stage, who it is waiting with, dates, rejection
+   reason, next step and download for every request; refreshes every 15s;
+   the assistant answers from the same derivation.
+4. **Early-warning analytics** — clear rules on sample marks/attendance
+   (at risk below 80% in any component or below 50% marks so far; watch
+   80–<85% / 50–<60%), student "What you should do", faculty department
+   view, admin action cards; forecast collapsed as simulated history.
+5. **Student support cases** — at-risk students enter a department queue;
+   the admin assigns a department teacher or the counsellor
+   (`counsellor@campusos.demo`); steps New → Assigned → Contacted → Plan
+   agreed → Follow-up → Closed; contacts/plans/follow-ups recorded (the
+   app records calls, it does not make them); the student sees a kind
+   invitation and can confirm or reply; private counselling notes are
+   visible only to the case owner (admin sees status/dates only);
+   overdue/no-owner/no-contact-in-3-days flags; closed cases show
+   attendance/marks when opened vs at closing with no causal claim.
+   Support is offered to help students succeed — no punishment, no
+   ranking, and AI does not decide who is at risk (rules only).
