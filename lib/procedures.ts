@@ -155,7 +155,8 @@ const DETAIL_LABELS: Record<string, string> = {
   copies: "Copies requested",
   medicalCertificateRef: "Medical certificate reference",
   coursesAffected: "Course(s) affected",
-  attendanceAtSubmission: "Attendance at submission",
+  attendanceAtSubmission: "Attendance overall average at submission",
+  attendanceWarnings: "Below 80% (course-wise)",
   semesterToFreeze: "Semester to freeze",
   intendedReturnSemester: "Intended return semester",
   duesRolloverAcknowledged: "Dues rollover acknowledged",
@@ -181,8 +182,10 @@ export function detailRows(details: Details): [string, string][] {
 export interface ValidationContext {
   /** Applicant's current semester (User.semester). */
   semester: number;
-  /** Applicant's overall attendance %, or null if no records. */
+  /** Applicant's attendance overall average %, or null if no records. */
   attendancePct: number | null;
+  /** Course-wise components below 80% (lecture/lab), for the record. */
+  attendanceWarnings?: string[];
 }
 
 export interface ValidatedApplication {
@@ -258,6 +261,7 @@ export function validateApplication(
       details.medicalCertificateRef = ref.slice(0, 300);
       if (str(d.coursesAffected)) details.coursesAffected = str(d.coursesAffected).slice(0, 300);
       if (ctx.attendancePct !== null) details.attendanceAtSubmission = ctx.attendancePct;
+      if (ctx.attendanceWarnings?.length) details.attendanceWarnings = ctx.attendanceWarnings.join("; ");
       break;
     }
     case "SEMESTER_FREEZE": {

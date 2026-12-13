@@ -26,12 +26,12 @@ export interface ClearanceRecordView {
 }
 
 export default function NewForm({
-  attendancePct,
+  attendance,
   semester,
   checklist,
   clearance,
 }: {
-  attendancePct: number | null;
+  attendance: { pct: number | null; warnings: { course: string; kind: string; pctExact: number; classesNeeded: number }[] };
   semester: number;
   checklist: ChecklistItemView[];
   clearance: ClearanceRecordView;
@@ -291,12 +291,12 @@ export default function NewForm({
 
       {type === "MEDICAL_LEAVE_CONDONATION" && (
         <>
-          {attendancePct !== null && (
-            <p className={attendancePct < ATTENDANCE_THRESHOLD ? "alert-error" : "alert-info"} role="status">
-              Your current attendance is <b>{attendancePct}%</b>.{" "}
-              {attendancePct < ATTENDANCE_THRESHOLD
-                ? `That is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the Terminal exam — this application asks the HOD to condone the shortfall on medical grounds.`
-                : `You are at or above the ${ATTENDANCE_THRESHOLD}% credit threshold; this application records a long medical break as authorised absence.`}
+          {attendance.pct !== null && (
+            <p className={attendance.warnings.length ? "alert-error" : "alert-info"} role="status">
+              Your attendance overall average is <b>{attendance.pct}%</b>.{" "}
+              {attendance.warnings.length
+                ? `Below the ${ATTENDANCE_THRESHOLD}% required in every lecture and lab: ${attendance.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}% (attend the next ${w.classesNeeded} in a row to reach ${ATTENDANCE_THRESHOLD}%)`).join(", ")}. This application asks the HOD to condone the shortfall on medical grounds.`
+                : `Every lecture and lab is at or above the ${ATTENDANCE_THRESHOLD}% credit threshold; this application records a long medical break as authorised absence.`}
             </p>
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

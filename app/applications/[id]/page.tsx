@@ -237,10 +237,10 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
 
       {att && att.pct !== null && (
         <p className={att.belowThreshold ? "alert-error" : "alert-info"} role="status">
-          Applicant attendance: <b>{att.pct}%</b> ({att.attended}/{att.total} classes)
+          Applicant attendance overall average: <b>{att.pct}%</b> ({att.attended}/{att.total} classes)
           {att.belowThreshold
-            ? ` — below the ${ATTENDANCE_THRESHOLD}% required to earn credit. Condonation is at the HOD's discretion and needs the medical certificate on file.`
-            : ` — at or above the ${ATTENDANCE_THRESHOLD}% credit threshold.`}
+            ? ` — below ${ATTENDANCE_THRESHOLD}% in: ${att.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}% (needs ${w.classesNeeded} in a row)`).join(", ")}. The rule applies to every lecture and lab. Condonation is at the HOD's discretion and needs the medical certificate on file.`
+            : ` — every lecture and lab at or above the ${ATTENDANCE_THRESHOLD}% credit threshold.`}
         </p>
       )}
 

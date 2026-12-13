@@ -5,6 +5,8 @@
 // student is refused for every role (admin included — aggregates only).
 import { prisma } from "../prisma";
 import { attendanceSummary } from "../student-record";
+// @ts-ignore - plain JS module
+import { summariseAttendance } from "../attendance.mjs";
 import { ATTENDANCE_THRESHOLD, PROCEDURE_META, isProcedureType } from "../procedures";
 
 type SessionUser = { id: number; name: string; role: string; studentId: string | null; department: string; semester: number };
@@ -57,18 +59,18 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
     const att = await attendanceSummary(user.id);
     if (att.pct === null)
       return { kind: "personal", text: `From your records\n\nNo attendance records are on file for you yet, ${user.name}. The credit rule requires at least ${ATTENDANCE_THRESHOLD}% attendance in each course.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
-    const needed =
-      att.pct < ATTENDANCE_THRESHOLD
-        ? Math.max(0, Math.ceil((0.8 * att.total - att.attended) / 0.2))
-        : 0;
-    const lines = att.perCourse.map((c) => `• ${c.course}: ${c.attended}/${c.total} (${c.pct}%)`).join("\n");
+    const lines = att.perCourse.map((c) => {
+      const parts = [c.lecture ? `lecture ${c.lecture.attended}/${c.lecture.total} (${c.lecture.pctExact}%)` : null, c.lab ? `lab ${c.lab.attended}/${c.lab.total} (${c.lab.pctExact}%)` : null].filter(Boolean).join(", ");
+      return `• ${c.course}: ${parts}`;
+    }).join("\n");
+    const warn = att.warnings.map((w) => `${w.course} ${w.kind} is ${w.pctExact}% — attend the next ${w.classesNeeded} in a row to reach ${ATTENDANCE_THRESHOLD}%`).join("; ");
     return {
       kind: "personal",
       text:
-        `From your records\n\nYour overall attendance is ${att.pct}% (${att.attended} of ${att.total} classes).\n${lines}\n\n` +
+        `From your records\n\nYour attendance overall average is ${att.pct}% (${att.attended} of ${att.total} classes). Course-wise:\n${lines}\n\n` +
         (att.belowThreshold
-          ? `Warning: this is below the ${ATTENDANCE_THRESHOLD}% required to earn credit and sit the Terminal exam. Attending the next ${needed} class${needed === 1 ? "" : "es"} in a row would bring your overall figure to ${ATTENDANCE_THRESHOLD}%; if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.`
-          : `You are at or above the ${ATTENDANCE_THRESHOLD}% required to earn credit — keep it there.`) +
+          ? `Warning: ${warn}. The ${ATTENDANCE_THRESHOLD}% rule applies to every lecture and lab, even if your overall average is above it. If the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.`
+          : `Every lecture and lab is at or above the ${ATTENDANCE_THRESHOLD}% required to earn credit — keep it there.`) +
         `\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
@@ -167,14 +169,11 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
     }
   }
   if (atRiskAsk) {
-    const rows = await prisma.attendanceRecord.findMany({ select: { userId: true, attended: true, total: true } });
-    const per = new Map<number, { a: number; t: number }>();
-    for (const r of rows) {
-      const p = per.get(r.userId) ?? { a: 0, t: 0 };
-      p.a += r.attended; p.t += r.total; per.set(r.userId, p);
-    }
-    const atRisk = [...per.values()].filter((p) => p.t > 0 && (p.a / p.t) * 100 < ATTENDANCE_THRESHOLD).length;
-    parts.push(`${atRisk} of ${per.size} students with attendance records are below the ${ATTENDANCE_THRESHOLD}% credit threshold (aggregate count only).`);
+    const rows = await prisma.attendanceRecord.findMany({ select: { userId: true, courseCode: true, courseName: true, teacher: true, lectureAttended: true, lectureTotal: true, labAttended: true, labTotal: true } });
+    const per = new Map<number, typeof rows>();
+    for (const r of rows) { const a = per.get(r.userId) ?? []; a.push(r); per.set(r.userId, a); }
+    const atRisk = [...per.values()].filter((rs) => summariseAttendance(rs).belowThreshold).length;
+    parts.push(`${atRisk} of ${per.size} students with attendance records have a lecture or lab below the ${ATTENDANCE_THRESHOLD}% credit threshold (aggregate count only).`);
   }
   if (feeAsk) {
     const fees = await prisma.feeRecord.findMany({ select: { amountDue: true, amountPaid: true, status: true } });

@@ -258,3 +258,20 @@ Smart Request, embeddings, evaluation 30/30 + held-out 9/10, forecast
 backtest honesty, action guardrail, UI polish, Next.js 14.2.35 status) and
 the PDF rebuilt at 10 pages; 11 screenshots recaptured and restored to
 `design-screenshots/` with the README gallery served from the live site.
+
+## 2026-12-13 — Stage 1: course-wise attendance
+
+Prompt intent (paraphrased): five-stage improvement, one stage at a time,
+waiting for "continue" between stages. Stage 1: course-wise attendance —
+lecture/lab percentage bars per course on the student dashboard, warning
+if ANY lecture or lab is below 80% even when the overall average is above
+it, classes-in-a-row needed to reach 80%, same rule in assistant,
+applications/checklists and analytics, overall figure labelled "overall
+average", sample courses with fictional teachers, at least one course
+below 80%.
+Outcome: schema extended (course code/name/teacher, lecture + nullable
+lab counts, both Prisma schemas), shared `lib/attendance.mjs` rule,
+demo student overall average 88% with CS-203 lab at 75% (3 classes in a
+row to recover). 298 tests passed. Deployment rate-limited on Vercel at
+push time, so Stage 1 was verified locally; production needs
+`db:push:prod` + reseed (schema change) once deployments resume.

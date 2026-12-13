@@ -51,7 +51,7 @@ export default async function Applications() {
   const formProps =
     user.role === "STUDENT"
       ? {
-          attendancePct: (await attendanceSummary(user.id)).pct,
+          attendance: await (async () => { const a = await attendanceSummary(user.id); return { pct: a.pct, warnings: a.warnings.map((w) => ({ course: w.course, kind: w.kind, pctExact: w.pctExact, classesNeeded: w.classesNeeded })) }; })(),
           semester: user.semester,
           checklist: await characterCertificateChecklist(user.id),
           clearance: await (async () => {

@@ -11,6 +11,21 @@ import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader, EmptyState } from "../
 import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance";
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
+import { attendanceSummary } from "@/lib/student-record";
+
+function AttendanceBar({ label, comp }: { label: string; comp: { attended: number; total: number; pct: number; pctExact: number; belowThreshold: boolean; classesNeeded: number } }) {
+  return (
+    <div className="mt-1">
+      <div className="flex flex-wrap justify-between gap-2 text-xs">
+        <span>{label}: <b>{comp.pctExact}%</b> ({comp.attended}/{comp.total}){comp.belowThreshold ? <span className="badge ml-2 bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200">BELOW 80%</span> : null}</span>
+        {comp.belowThreshold && <span>Attend the next {comp.classesNeeded} in a row to reach 80%</span>}
+      </div>
+      <div className="mt-1 h-2 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700" role="img" aria-label={`${label} attendance ${comp.pctExact} percent${comp.belowThreshold ? ", below 80 percent" : ""}`}>
+        <div className={comp.belowThreshold ? "h-full bg-red-500" : "h-full bg-teal-600"} style={{ width: `${Math.min(100, comp.pctExact)}%` }} />
+      </div>
+    </div>
+  );
+}
 
 function AppRow({ a, showApplicant }: { a: any; showApplicant?: boolean }) {
   return (
@@ -63,8 +78,8 @@ export default async function Dashboard() {
     const pending = mine.filter((a) => ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status)).length;
     const approved = mine.filter((a) => a.status === "APPROVED").length;
     const nextDeadline = mine.filter((a) => a.deadline && a.status !== "APPROVED" && a.status !== "REJECTED").sort((x, y) => +new Date(x.deadline!) - +new Date(y.deadline!))[0];
-    const att = await prisma.attendanceRecord.findMany({ where: { userId: user.id } });
-    const attPct = att.length ? Math.round((att.reduce((s, a) => s + a.attended / a.total, 0) / att.length) * 100) : null;
+    const att = await attendanceSummary(user.id);
+    const attPct = att.pct;
     const fee = await prisma.feeRecord.findFirst({ where: { userId: user.id }, orderBy: { id: "desc" } });
     return (
       <div className="space-y-5">
@@ -74,11 +89,26 @@ export default async function Dashboard() {
           <div className="stat"><p className="h-page">{mine.length}</p><p className="text-xs faint">My requests</p></div>
           <div className="stat"><p className="h-page">{pending}</p><p className="text-xs faint">Awaiting a decision</p></div>
           <div className="stat"><p className="h-page">{approved}</p><p className="text-xs faint">Approved</p></div>
-          <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-xs faint">My attendance</p></div>
+          <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-xs faint">Attendance (overall average)</p></div>
         </div>
-        {attPct !== null && attPct < 80 && (
-          <div className="alert-error" role="alert"><b>Attendance warning:</b> your attendance is {attPct}%, below the 80% required to earn credit and sit the Terminal exam. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
+        {att.warnings.length > 0 && (
+          <div className="alert-error" role="alert"><b>Attendance warning:</b> below 80% in {att.warnings.map((w) => `${w.course} ${w.kind} (${w.pctExact}%; attend the next ${w.classesNeeded} in a row to reach 80%)`).join(", ")} — the 80% rule applies to every lecture and lab, even though your overall average is {attPct}%. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
         )}
+        <div className="card">
+          <h2 className="mb-1 h-card">Course-wise attendance <span className="faint text-xs">(sample data)</span></h2>
+          <p className="mb-3 text-xs faint">Overall average: <b>{attPct === null ? "—" : `${attPct}%`}</b>. You need at least 80% in every lecture and lab component to earn credit and sit the Terminal exam.</p>
+          {att.perCourse.length === 0 ? <EmptyState title="No attendance records yet">Your course-wise attendance will appear here once classes are recorded.</EmptyState> : (
+            <ul className="space-y-4">
+              {att.perCourse.map((c) => (
+                <li key={c.courseCode} className="rowline pb-3 last:border-0">
+                  <p className="text-sm"><b>{c.courseCode} {c.courseName}</b> <span className="faint">· {c.teacher}</span></p>
+                  {c.lecture && <AttendanceBar label="Lecture" comp={c.lecture} />}
+                  {c.lab && <AttendanceBar label="Lab" comp={c.lab} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">
             <h2 className="mb-2 h-card">My requests</h2>
@@ -108,16 +138,16 @@ export default async function Dashboard() {
     const queue = await prisma.application.findMany({ where: { status: "SUBMITTED", applicant: { department: user.department } }, include: { applicant: true }, orderBy: { createdAt: "asc" }, take: 10 });
     const decided = await prisma.approvalStep.findMany({ where: { approverId: user.id }, include: { application: { include: { applicant: true } } }, orderBy: { createdAt: "desc" }, take: 5 });
     const myBookings = await prisma.booking.findMany({ where: { userId: user.id, status: "CONFIRMED" }, orderBy: { date: "asc" }, take: 6 });
-    const att = await prisma.attendanceRecord.findMany({ include: { user: true } });
-    const perUser: Record<number, { name: string; studentId: string | null; attended: number; total: number }> = {};
-    for (const r of att) { const p = perUser[r.userId] ?? { name: r.user.name, studentId: r.user.studentId, attended: 0, total: 0 }; p.attended += r.attended; p.total += r.total; perUser[r.userId] = p; }
-    const atRisk = Object.values(perUser).map((p) => ({ ...p, pct: Math.round((p.attended / p.total) * 100) })).filter((p) => p.pct < 80);
+    const attRows = await prisma.attendanceRecord.findMany({ include: { user: true } });
+    const byStudent = new Map<number, { name: string; studentId: string | null; rows: typeof attRows }>();
+    for (const r of attRows) { const e = byStudent.get(r.userId) ?? { name: r.user.name, studentId: r.user.studentId, rows: [] }; e.rows.push(r); byStudent.set(r.userId, e); }
+    const atRisk = [...byStudent.values()].map(async (e) => e).length ? await Promise.all([...byStudent.entries()].map(async ([uid, e]) => { const sum = await attendanceSummary(uid); return { name: e.name, studentId: e.studentId, pct: sum.pct, warnings: sum.warnings }; })).then((all) => all.filter((p) => p.warnings.length > 0)) : [];
     return (
       <div className="space-y-5">
         {heading}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="stat"><p className="h-page">{queue.length}</p><p className="text-xs faint">Awaiting your review</p></div>
-          <div className="stat"><p className="h-page">{atRisk.length}</p><p className="text-xs faint">Students at risk (&lt;80%)</p></div>
+          <div className="stat"><p className="h-page">{atRisk.length}</p><p className="text-xs faint">Students at risk (any lecture/lab &lt;80%)</p></div>
           <div className="stat"><p className="h-page">{myBookings.length}</p><p className="text-xs faint">My room / lab bookings</p></div>
           <div className="stat"><p className="h-page">{decided.length}</p><p className="text-xs faint">Recent decisions by you</p></div>
         </div>
@@ -140,8 +170,8 @@ export default async function Dashboard() {
           <div className="space-y-5">
             <div className="card">
               <h2 className="mb-2 h-card">Students needing support</h2>
-              {atRisk.length === 0 ? <EmptyState title="No students at risk">No students are below 80% attendance (the credit threshold). Keep monitoring attendance each week.</EmptyState> : (
-                <ul className="space-y-1 text-sm">{atRisk.map((p) => <li key={p.name}><b>{p.name}</b> ({p.studentId || "—"}) — {p.pct}% attendance</li>)}</ul>
+              {atRisk.length === 0 ? <EmptyState title="No students at risk">No student has a lecture or lab below 80% (the credit threshold). Keep monitoring attendance each week.</EmptyState> : (
+                <ul className="space-y-1 text-sm">{atRisk.map((p) => <li key={p.name}><b>{p.name}</b> ({p.studentId || "—"}) — {p.pct}% overall average; below 80%: {p.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}%`).join(", ")}</li>)}</ul>
               )}
             </div>
             <div className="card">

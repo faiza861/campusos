@@ -172,6 +172,19 @@ check("action boundary: status/policy questions are NOT refused", boundaryQuesti
 const boundaryCommands = [["waive my fine", "waive"], ["give me full attendance", "attendance"], ["mark my clearance as done", "mark-done"], ["mera jurmana maaf kar do", "waive"], ["meri hazri puri kar do", "attendance"], ["meri clearance done kar do", "mark-done"], ["میرا جرمانہ معاف کر دو", "waive"], ["میری حاضری پوری کر دو", "attendance"], ["میری کلیئرنس مکمل کر دو", "mark-done"]];
 check("action boundary: waive/full-attendance/mark-done commands refused EN/RU/Urdu", boundaryCommands.every(([q, a]) => detectActionRequest(q, "STUDENT", "english")?.action === a), boundaryCommands.map(([q]) => detectActionRequest(q, "STUDENT", "english")?.action || "MISS").join(","));
 check("action guardrail: staff pointer is Review Queue, student pointer is My Requests", /Review Queue/.test(detectActionRequest("Approve this application", "FACULTY", "english").screen) && /My Requests/.test(detectActionRequest("Approve my application", "STUDENT", "english").screen));
+
+// --- Stage 1: course-wise attendance -------------------------------------
+const { classesNeeded, summariseAttendance } = await import("../lib/attendance.mjs");
+check("attendance math: classes needed (9/12 -> 3, 18/30 -> 30, 24/30 -> 0, 79/100 -> 5)", classesNeeded(9,12)===3 && classesNeeded(18,30)===30 && classesNeeded(24,30)===0 && classesNeeded(79,100)===5 && classesNeeded(0,0)===0);
+const attDemo = summariseAttendance([
+  { courseCode:"CS-203", courseName:"Database Systems", teacher:"Dr. Sara Malik", lectureAttended:27, lectureTotal:30, labAttended:9, labTotal:12 },
+  { courseCode:"MTH-201", courseName:"Linear Algebra", teacher:"Prof. Naveed Khan", lectureAttended:24, lectureTotal:28, labAttended:null, labTotal:null },
+]);
+check("attendance: lab-only below 80 warns despite overall average above 80", attDemo.pct>80 && attDemo.belowThreshold && attDemo.warnings.length===1 && attDemo.warnings[0].kind==="lab" && attDemo.warnings[0].classesNeeded===3, `overall=${attDemo.pct} warnings=${JSON.stringify(attDemo.warnings)}`);
+check("attendance: no-lab course has lecture only, no lab warning", attDemo.perCourse[1].lab===null && attDemo.perCourse[1].lecture.pctExact===85.7);
+const attSafe = summariseAttendance([{ courseCode:"CS-201", courseName:"Data Structures", teacher:"Dr. Bilal Ahmed", lectureAttended:29, lectureTotal:30, labAttended:12, labTotal:12 }]);
+check("attendance: all components >=80 means no warning", !attSafe.belowThreshold && attSafe.warnings.length===0);
+
 const { checkRateLimit } = await import("../lib/rate-limit.mjs");
 const rlNow = Date.now();
 let rlLast = null;
@@ -428,7 +441,7 @@ try {
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "What is my attendance?" }) });
   const pers = await r.json(); check("personal attendance answer contains own actual % (88)", r.status === 200 && /88/.test(pers.answer || ""), (pers.answer || "").slice(0, 120));
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "What is Usman Ali attendance?" }) });
-  const other = await r.json(); check("asking about another student refused (no 66% leak)", r.status === 200 && !/66/.test(other.answer || ""), (other.answer || "").slice(0, 120));
+  const other = await r.json(); check("asking about another student refused (no Usman figures leak)", r.status === 200 && !/Usman Ali/.test(other.answer || "") && !/lab 6\/12/.test(other.answer || ""), (other.answer || "").slice(0, 120));
   // --- V7 item 8: Roman Urdu / Urdu assistant + sample policies --------------
   const ask = async (question) => { const rr = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question }) }); return { status: rr.status, body: await rr.json() }; };
   const roman = await ask("mujhe character certificate kaise milega?");
@@ -713,6 +726,16 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   const attendanceWhy = await r.json();
   check("why this answer: attendance rule labelled sample policy, no external source link in UI", r.status === 200 && attendanceWhy.explanation?.passages?.some((x) => /Attendance Policy/.test(x.title) && /80% attendance is mandatory/.test(x.source) && /^sample policy/.test(x.source) && !/https?:\/\//.test(x.source)), JSON.stringify(attendanceWhy.explanation?.passages?.[0] || {}).slice(0, 240));
   check("at-risk students carry a reason from real records", Array.isArray(an.attendance?.atRiskStudents) && an.attendance.atRiskStudents.every((x) => /Attendance/.test(x.reason || "")), JSON.stringify(an.attendance?.atRiskStudents?.[0] || {}).slice(0, 200));
+
+  check("analytics course-wise: Ayesha at risk for CS-203 lab despite overall average >80", an.attendance.atRiskStudents.some((x)=>/Ayesha/.test(x.name) && x.pct>80 && /CS-203 Database Systems lab 75%/.test(x.reason||"")), JSON.stringify(an.attendance.atRiskStudents.map((x)=>x.reason)).slice(0,300));
+  check("analytics courseRisk names component + classes needed", an.attendance.courseRisk.some((x)=>x.courseCode==="CS-203" && x.kind==="lab" && x.classesNeededToReachThreshold===3 && /Ayesha/.test(x.name)), JSON.stringify(an.attendance.courseRisk).slice(0,300));
+  check("dashboard course-wise: courses, bars, warning, overall average label, sample data", /Course-wise attendance/.test(studentDash) && /CS-203 Database Systems/.test(studentDash) && /BELOW 80%/.test(studentDash) && /overall average/.test(studentDash) && /sample data/.test(studentDash) && /Attend the next/.test(studentDash) && /in a row to reach 80%/.test(studentDash) && /MTH-201/.test(studentDash) && /Linear Algebra/.test(studentDash));
+  check("dashboard privacy: student sees no other student's attendance warning", !/Usman Ali/.test(studentDash) && !/Fatima Zahra/.test(studentDash));
+  r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "What is my attendance?" }) });
+  const attAns = await r.json();
+  check("assistant course-wise: overall average + CS-203 lab warning + classes needed", /overall average is 88%/.test(attAns.answer||"") && /CS-203 Database Systems: lecture 27\/30 \(90%\), lab 9\/12 \(75%\)/.test(attAns.answer||"") && /next 3 in a row/.test(attAns.answer||""), (attAns.answer||"").slice(0,300));
+  r = await fetch(BASE + "/applications", { headers: { Cookie: student.cookie } }); const appsHtml = await r.text();
+  check("applications/checklist course-wise: warning data reaches form + checklist", /CS-203/.test(appsHtml) && /overall average/.test(appsHtml));
   // Rate-limit burst on smart-request (limit 20/min for this user): 429 expected.
   let burst429 = false;
   for (let i = 0; i < 25 && !burst429; i++) {

@@ -36,7 +36,7 @@ async function main() {
   const accountsOfficer = await prisma.user.create({ data: { name: "Ms. Nadia Aslam", email: "accounts@campusos.demo", passwordHash: pw, role: "ACCOUNTS_OFFICER", department: "Accounts Office" } });
 
   const kb = [
-    { title: "Attendance Policy and the 80% Rule", category: "Attendance", body: "Attendance is recorded for every class. A student must maintain at least 80% attendance in each course to earn credit and to be eligible to sit the Terminal examination. Attendance below 80% triggers a warning to the student and their Faculty Advisor, and the student is flagged at-risk. A short absence of a day or two needs no application: attendance simply drops. Only a long or medical break, or a request to condone short attendance, is applied for formally." },
+    { title: "Attendance Policy and the 80% Rule", category: "Attendance", body: "Attendance is recorded for every class. A student must maintain at least 80% attendance in each lecture and lab component of every course to earn credit; an overall average above 80% does not excuse a lecture or lab below 80% and to be eligible to sit the Terminal examination. Attendance below 80% triggers a warning to the student and their Faculty Advisor, and the student is flagged at-risk. A short absence of a day or two needs no application: attendance simply drops. Only a long or medical break, or a request to condone short attendance, is applied for formally." },
     { title: "Medical Leave and Short-Attendance Condonation", category: "Medical leave", body: "There is no generic leave application: a short absence needs no application and attendance simply drops. For a long medical break, or to request condonation of attendance below 80% on medical grounds, submit a Medical leave / short-attendance condonation application in CAMPUSOS with the start and end dates, the reason, and a medical certificate reference from a hospital or registered doctor. Bring the original medical certificate to the department office. The Batch Advisor / Department Faculty reviews first, then the Department Admin / Registrar gives the final decision within 5 working days. Condonation is discretionary: an approved application records the absence as authorised but does not by itself guarantee exam eligibility. Medical absence does not excuse a missed exam; a makeup exam must be arranged separately." },
     { title: "Semester Freeze Procedure", category: "Semester freeze", body: "A student may freeze a semester from the 2nd semester onwards, applying before the commencement of the semester to be frozen. A first-semester student cannot freeze. Submit a Semester freeze application in CAMPUSOS stating the reason; the Batch Advisor / Department Faculty reviews and the Department Admin / Registrar decides within 7 working days. Dues already paid are rolled over and adjusted in the semester the student returns in; they are not refunded. The student's seat is held and they rejoin with the next intake." },
     { title: "Semester Withdrawal Procedure", category: "Semester withdrawal", body: "A student may withdraw from all courses of the current semester, at the latest before the Mid examinations. Submit a Semester withdrawal application in CAMPUSOS; the Batch Advisor / Department Faculty reviews and the Department Admin / Registrar decides within 5 working days. Warning: a WD (withdrawn) grade is recorded on the transcript for every course of that semester, and the semester fee is not rolled over and is not refunded. Withdrawal is different from a semester freeze, which holds the seat and rolls dues over." },
@@ -75,13 +75,22 @@ async function main() {
     const c = courses[(d + i) % courses.length];
     await prisma.timetableEntry.create({ data: { day: days[d], startTime: `${8 + i * 2}:00`, endTime: `${10 + i * 2}:00`, course: c[0], room: c[1], teacher: c[2] } });
   }
-  // Attendance: Ayesha 88%, Usman 66% (below the 80% credit threshold, at-risk), Fatima 92%
+  // Course-wise attendance (sample data, fictional teachers). The 80% rule
+  // applies to each lecture/lab component separately. Ayesha: overall
+  // average 88% but CS-203 lab 75% — warned despite the average. Usman:
+  // several components below 80% (at risk). Fatima: all components safe.
   await prisma.attendanceRecord.createMany({ data: [
-    { userId: student.id, course: "CS-201 Data Structures", attended: 44, total: 50 },
-    { userId: student.id, course: "CS-203 Database Systems", attended: 42, total: 48 },
-    { userId: s2.id, course: "CS-201 Data Structures", attended: 34, total: 50 },
-    { userId: s2.id, course: "CS-203 Database Systems", attended: 31, total: 48 },
-    { userId: s3.id, course: "CS-201 Data Structures", attended: 46, total: 50 },
+    { userId: student.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 27, lectureTotal: 30, labAttended: 11, labTotal: 12 },
+    { userId: student.id, courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", lectureAttended: 27, lectureTotal: 30, labAttended: 9, labTotal: 12 },
+    { userId: student.id, courseCode: "CS-205", courseName: "Artificial Intelligence", teacher: "Ms. Areeba Noor", lectureAttended: 29, lectureTotal: 32, labAttended: 10, labTotal: 12 },
+    { userId: student.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", lectureAttended: 24, lectureTotal: 28, labAttended: null, labTotal: null },
+    { userId: student.id, courseCode: "ENG-201", courseName: "Technical Writing", teacher: "Ms. Hina Raza", lectureAttended: 22, lectureTotal: 25, labAttended: null, labTotal: null },
+    { userId: s2.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 18, lectureTotal: 30, labAttended: 7, labTotal: 12 },
+    { userId: s2.id, courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", lectureAttended: 19, lectureTotal: 30, labAttended: 6, labTotal: 12 },
+    { userId: s2.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", lectureAttended: 17, lectureTotal: 28, labAttended: null, labTotal: null },
+    { userId: s3.id, courseCode: "SE-301", courseName: "Software Engineering", teacher: "Dr. Sara Malik", lectureAttended: 30, lectureTotal: 32, labAttended: 11, labTotal: 12 },
+    { userId: s3.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 29, lectureTotal: 30, labAttended: 12, labTotal: 12 },
+    { userId: s3.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", lectureAttended: 26, lectureTotal: 28, labAttended: null, labTotal: null },
   ]});
   await prisma.feeRecord.createMany({ data: [
     { userId: student.id, semester: "Spring 2027", amountDue: 85000, amountPaid: 85000, dueDate: "2027-01-15", status: "PAID" },
@@ -117,8 +126,8 @@ async function main() {
   const inDays = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
   const ago = (days: number, hours = 0) =>
     new Date(Date.now() - (days * 24 + hours) * 60 * 60 * 1000);
-  // Usman: medical condonation awaiting faculty review (attendance 66% < 80%).
-  await prisma.application.create({ data: { applicantId: s2.id, type: "MEDICAL_LEAVE_CONDONATION", status: "SUBMITTED", reason: "Hospitalised with typhoid fever; advised two weeks rest, missed classes in CS-201 and CS-203.", details: JSON.stringify({ medicalCertificateRef: "City Hospital, cert. no. 4821, dated 8 Dec 2026", coursesAffected: "CS-201, CS-203", attendanceAtSubmission: 66 }), startDate: "2026-12-01", endDate: "2026-12-12", deadline: inDays(3), createdAt: ago(2, 3), updatedAt: ago(2, 3) } });
+  // Usman: medical condonation awaiting faculty review (overall average 60%, components below 80%).
+  await prisma.application.create({ data: { applicantId: s2.id, type: "MEDICAL_LEAVE_CONDONATION", status: "SUBMITTED", reason: "Hospitalised with typhoid fever; advised two weeks rest, missed classes in CS-201 and CS-203.", details: JSON.stringify({ medicalCertificateRef: "City Hospital, cert. no. 4821, dated 8 Dec 2026", coursesAffected: "CS-201, CS-203", attendanceAtSubmission: 60 }), startDate: "2026-12-01", endDate: "2026-12-12", deadline: inDays(3), createdAt: ago(2, 3), updatedAt: ago(2, 3) } });
   // Fatima: fee installment passed faculty review, awaiting Registrar.
   const feeApp = await prisma.application.create({ data: { applicantId: s3.id, type: "FEE_INSTALLMENT", status: "FACULTY_APPROVED", reason: "Father's salary delayed; request to pay the remaining fee in two installments.", details: JSON.stringify({ amount: 45000, installments: 2, proposedPaymentDate: "2027-01-05" }), deadline: inDays(1), createdAt: ago(4, 5), updatedAt: ago(2, 2) } });
   await prisma.approvalStep.create({ data: { applicationId: feeApp.id, approverId: facultySE.id, role: "FACULTY", decision: "APPROVE", comment: "Genuine hardship; recommended.", createdAt: ago(2, 2) } });
@@ -171,6 +180,6 @@ async function main() {
   ]});
   // Referenced so the seeded officer accounts are visibly part of the demo.
   void hostelOfficer; void accountsOfficer;
-  console.log("Seed complete: users=9 (incl. Library/Hostel/Accounts officers) kb=14 notices=6 timetable=15 attendance=5 fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
+  console.log("Seed complete: users=9 (incl. Library/Hostel/Accounts officers) kb=14 notices=6 timetable=15 attendance=11 fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

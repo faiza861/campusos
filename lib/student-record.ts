@@ -5,32 +5,37 @@
 // personal-record answers. Always scoped to one user id by the caller.
 import { prisma } from "./prisma";
 import { ATTENDANCE_THRESHOLD } from "./procedures";
+// @ts-ignore - plain JS module with unit tests
+import { summariseAttendance } from "./attendance.mjs";
 
-export interface AttendanceSummary {
-  pct: number | null; // overall %, rounded
+export interface AttendanceComponent {
+  kind: "lecture" | "lab";
   attended: number;
   total: number;
-  perCourse: { course: string; attended: number; total: number; pct: number }[];
+  pct: number;
+  pctExact: number;
   belowThreshold: boolean;
+  classesNeeded: number;
+}
+export interface AttendanceWarning {
+  courseCode: string; courseName: string; course: string; kind: "lecture" | "lab";
+  attended: number; total: number; pct: number; pctExact: number; classesNeeded: number; label: string;
+}
+export interface AttendanceSummary {
+  pct: number | null; // overall average across all components, rounded
+  attended: number;
+  total: number;
+  perCourse: {
+    courseCode: string; courseName: string; teacher: string; course: string;
+    lecture: AttendanceComponent | null; lab: AttendanceComponent | null; belowThreshold: boolean;
+  }[];
+  warnings: AttendanceWarning[];
+  belowThreshold: boolean; // ANY lecture/lab component below 80%
 }
 
 export async function attendanceSummary(userId: number): Promise<AttendanceSummary> {
-  const rows = await prisma.attendanceRecord.findMany({ where: { userId }, orderBy: { course: "asc" } });
-  const attended = rows.reduce((s, r) => s + r.attended, 0);
-  const total = rows.reduce((s, r) => s + r.total, 0);
-  const pct = total > 0 ? Math.round((attended / total) * 100) : null;
-  return {
-    pct,
-    attended,
-    total,
-    perCourse: rows.map((r) => ({
-      course: r.course,
-      attended: r.attended,
-      total: r.total,
-      pct: r.total > 0 ? Math.round((r.attended / r.total) * 100) : 0,
-    })),
-    belowThreshold: pct !== null && pct < ATTENDANCE_THRESHOLD,
-  };
+  const rows = await prisma.attendanceRecord.findMany({ where: { userId }, orderBy: { courseCode: "asc" } });
+  return summariseAttendance(rows) as AttendanceSummary;
 }
 
 export interface ChecklistItem {
@@ -82,7 +87,7 @@ export async function characterCertificateChecklist(userId: number): Promise<Che
       detail:
         att.pct === null
           ? "No attendance records on file."
-          : `${att.pct}% overall (${att.attended}/${att.total} classes)${att.belowThreshold ? ` — below the ${ATTENDANCE_THRESHOLD}% required to earn credit; the HOD may ask about this at review.` : "."}`,
+          : `${att.pct}% overall average (${att.attended}/${att.total} classes)${att.belowThreshold ? ` — below ${ATTENDANCE_THRESHOLD}% in: ${att.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}%`).join(", ")}; the HOD may ask about this at review.` : ` — every lecture and lab at or above ${ATTENDANCE_THRESHOLD}%.`}`,
     },
   ];
 }

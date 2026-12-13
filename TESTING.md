@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**288 automated tests, all passing** (last verified 2026-12-13 against a
+**298 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 288 passed, 0 failed
+npm test               # expect: 298 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 288 checks cover
+## What the 298 checks cover
 
 | Category | Examples |
 |---|---|
@@ -48,6 +48,7 @@ Notes:
 | **Smart Request** | Roman Urdu/Urdu/English sentence → correct type + filled fields (offline classifier labelled); AI creates **no** application; faculty 403; injection flagged, still only a suggestion; declaration checkboxes never auto-filled; invalid AI type rejected |
 | **Embeddings & Why-this-answer** | Cosine similarity unit checks + threshold; answer API returns exact passage, confidence, Gemini-vs-offline and retrieval method; refusal returns no passages (keyword fallback when no key) |
 | **Rate limiting** | Limiter unit checks (over-limit refused with retry-after, window reset); AI burst over limit → HTTP 429 with `Retry-After`; rate-limit headers present |
+| **Course-wise attendance (Stage 1)** | Classes-needed math; lab-only below 80% warns despite overall average above 80%; no-lab course; dashboard bars/warning/overall-average label; assistant + analytics + checklist use the same course-wise rule; student sees no other student's attendance |
 | **At-risk reasons** | Every at-risk student carries a reason from real records (attendance %, fee outstanding, pending requests) |
 | **Docs honesty** | AI disclosure entries present; "sample policies" wording; demo-script scene order; no stale claims |
 

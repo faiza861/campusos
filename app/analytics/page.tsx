@@ -35,7 +35,7 @@ export default async function Analytics() {
   const stats: [string, string][] = [
     [String(a.totals.pending), `Pending applications (${a.pending.awaitingFaculty} faculty stage, ${a.pending.awaitingFinalApproval} final stage)`],
     [String(a.pending.deadlineBreachCount), `Deadline breaches (${a.pending.dueWithin48HoursCount} more due within 48 hours)`],
-    [String(a.attendance.atRiskCount), `Students below ${a.attendance.thresholdPct}% attendance (of ${a.attendance.studentsTracked} tracked)`],
+    [String(a.attendance.atRiskCount), `Students with a lecture/lab below ${a.attendance.thresholdPct}% (of ${a.attendance.studentsTracked} tracked)`],
     [`${a.fees.collectionRatePct}%`, `Fee collected — ${pkr(a.fees.totalPaid)} of ${pkr(a.fees.totalDue)}`],
     [`${a.turnaround.finalDecision.avgHours} h`, `Average final-decision turnaround (${a.turnaround.finalDecision.sampleSize} decided cases)`],
     [String(a.workload.overcrowding.predictedPeakApplications), `Forecast peak applications (${a.workload.overcrowding.predictedPeakWeek}, ${a.workload.overcrowding.predictedPeakDemandLevel})`],
@@ -216,14 +216,14 @@ export default async function Analytics() {
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card" aria-label="Attendance risk">
           <h2 className="h-card mb-2">
-            Attendance risk — below {a.attendance.thresholdPct}%
+            Attendance risk — any lecture/lab below {a.attendance.thresholdPct}%
           </h2>
           <p className="muted text-sm">
-            Average {a.attendance.averagePct}% · {a.attendance.atRiskCount} below {a.attendance.thresholdPct}% ·{" "}
-            {a.attendance.courseRiskCount} course records below threshold.
+            Overall average {a.attendance.averagePct}% · {a.attendance.atRiskCount} with a component below {a.attendance.thresholdPct}% ·{" "}
+            {a.attendance.courseRiskCount} lecture/lab components below threshold. Sample data.
           </p>
           {a.attendance.atRiskStudents.length === 0 ? (
-            <div className="mt-2"><EmptyState title="No students below the threshold">No student is currently below the attendance threshold. Students who fall below it will be listed here with the reason.</EmptyState></div>
+            <div className="mt-2"><EmptyState title="No students below the threshold">No student currently has a lecture or lab below the attendance threshold. Students who fall below it will be listed here with the reason.</EmptyState></div>
           ) : (
             <ul className="mt-2 space-y-1 text-sm">
               {a.attendance.atRiskStudents.map((s) => (
@@ -234,7 +234,7 @@ export default async function Analytics() {
                     {"reason" in s && s.reason ? <span className="muted block text-xs">{String(s.reason)}</span> : null}
                   </span>
                   <span>
-                    {s.pct}% ({s.attended}/{s.total}){" "}
+                    {s.pct}% overall average ({s.attended}/{s.total}){" "}
                     <span className="badge bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200">AT RISK</span>
                   </span>
                 </li>
@@ -246,8 +246,8 @@ export default async function Analytics() {
               <h3 className="mt-3 text-sm font-semibold">Course-level risk &amp; recovery</h3>
               <ul className="mt-1 space-y-1 text-sm">
                 {a.attendance.courseRisk.map((r) => (
-                  <li key={`${r.userId}-${r.course}`} className="rowline py-1">
-                    {r.name} — {r.course}: {r.pct}% ({r.attended}/{r.total}); must attend the next{" "}
+                  <li key={`${r.userId}-${r.course}-${r.kind}`} className="rowline py-1">
+                    {r.name} — {r.course} {r.kind}: {r.pct}% ({r.attended}/{r.total}); must attend the next{" "}
                     {r.classesNeededToReachThreshold} class{r.classesNeededToReachThreshold === 1 ? "" : "es"} in a
                     row to reach {a.attendance.thresholdPct}%.
                   </li>
@@ -467,7 +467,7 @@ export default async function Analytics() {
               <tr><td>Applications</td><td><b>{n.totalApplications}</b></td><td>{n.approvedApplications} approved · {n.rejectedApplications} rejected · {n.pendingApplications} pending · approval rate {n.approvalRatePctOfDecided}% of decided</td></tr>
               <tr><td>Pending pressure</td><td><b>{n.pendingOlderThan3Days}</b> older than 3 days</td><td>{n.deadlineBreaches} deadline breaches · {n.dueWithin48Hours} due within 48 hours</td></tr>
               <tr><td>Turnaround</td><td><b>{n.avgFinalDecisionHours} h</b> average</td><td>Median {n.medianFinalDecisionHours} h across {n.decidedSampleSize} decided cases</td></tr>
-              <tr><td>Attendance</td><td><b>{n.averageAttendancePct}%</b> average</td><td>{n.atRiskStudents} of {n.studentsTracked} students below {n.attendanceThresholdPct}% · {n.courseRiskRecords} course records below threshold</td></tr>
+              <tr><td>Attendance</td><td><b>{n.averageAttendancePct}%</b> overall average</td><td>{n.atRiskStudents} of {n.studentsTracked} students with a lecture/lab below {n.attendanceThresholdPct}% · {n.courseRiskRecords} components below threshold</td></tr>
               <tr><td>Fees</td><td><b>{n.feeCollectionRatePct}%</b> collected</td><td>{pkr(n.feeOutstandingPkr)} outstanding · {n.feeOverdueRecords} overdue records ({pkr(n.feeOverdueAmountPkr)})</td></tr>
               <tr><td>Bookings</td><td><b>{n.totalBookings}</b> bookings</td><td>{n.totalBookedHours} booked hours · busiest {a.insightLabels.busiestResource} at {n.busiestResourceBookedHours} h ({n.busiestResourceUtilisationPct}%) · least used {a.insightLabels.leastUsedResource} at {n.leastUsedResourceBookedHours} h</td></tr>
               <tr><td>Workload forecast</td><td><b>{n.forecastPeakApplications}</b> peak</td><td>{a.insightLabels.forecastPeakWeek} ({a.insightLabels.forecastPeakDemandLevel}) · {n.peakPctAboveHistoryAverage}% above the {n.historyAverageWeeklyApplications}/week simulated-history average · R² = {n.r2} ({n.r2ExplainedPct}% of variation explained)</td></tr>

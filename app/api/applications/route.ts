@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   // Eligibility is validated server-side against the student's own record
   // (current semester for freeze, attendance for medical condonation).
   const att = await attendanceSummary(user.id);
-  const result = validateApplication(body, { semester: user.semester, attendancePct: att.pct });
+  const result = validateApplication(body, { semester: user.semester, attendancePct: att.pct, attendanceWarnings: att.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}%`) });
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
   const v = result.value;
 

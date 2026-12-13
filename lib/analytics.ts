@@ -1,5 +1,7 @@
 import { prisma } from "./prisma";
 import { forecastNext, forecastWorkload } from "./forecast";
+// @ts-ignore - plain JS module
+import { summariseAttendance } from "./attendance.mjs";
 import { callGemini } from "./ai/gemini";
 import { PROMPT_VERSION } from "./ai/prompt";
 import { sha256 } from "./auth";
@@ -383,37 +385,25 @@ export async function computeAnalytics(now = new Date()) {
     byDepartment: pendingByDepartment,
   };
 
-  // --- Attendance risk (<80%) ---------------------------------------------
-  const perStudent = new Map<number, { userId: number; name: string; studentId: string | null; attended: number; total: number }>();
-  for (const r of attendance) {
-    const p = perStudent.get(r.userId) ?? { userId: r.userId, name: r.user.name, studentId: r.user.studentId, attended: 0, total: 0 };
-    p.attended += r.attended;
-    p.total += r.total;
-    perStudent.set(r.userId, p);
-  }
-  const students = [...perStudent.values()].map((p) => ({
-    ...p,
-    pct: p.total > 0 ? round1((p.attended / p.total) * 100) : 0,
-    atRisk: p.total > 0 && (p.attended / p.total) * 100 < ATTENDANCE_THRESHOLD_PCT,
-  })).sort((a, b) => a.pct - b.pct);
-  const courseRisk = attendance
-    .filter((r) => r.total > 0 && (r.attended / r.total) * 100 < ATTENDANCE_THRESHOLD_PCT)
-    .map((r) => {
-      // Classes the student must now attend in a row to reach the threshold:
-      // (attended + x) / (total + x) >= 0.80  =>  x >= (0.8*total - attended) / 0.2
-      const needed = Math.max(0, Math.ceil((0.8 * r.total - r.attended) / 0.2 - 1e-9));
-      return {
-        userId: r.userId,
-        name: r.user.name,
-        studentId: r.user.studentId,
-        course: r.course,
-        attended: r.attended,
-        total: r.total,
-        pct: round1((r.attended / r.total) * 100),
-        classesNeededToReachThreshold: needed,
-      };
-    })
-    .sort((a, b) => a.pct - b.pct);
+  // --- Attendance risk: ANY lecture/lab component below 80% -------------
+  const rowsByStudent = new Map<number, typeof attendance>();
+  for (const r of attendance) { const a = rowsByStudent.get(r.userId) ?? []; a.push(r); rowsByStudent.set(r.userId, a); }
+  const students = [...rowsByStudent.entries()].map(([userId, rows]) => {
+    const sum = summariseAttendance(rows);
+    return {
+      userId, name: rows[0].user.name, studentId: rows[0].user.studentId,
+      attended: sum.attended, total: sum.total,
+      pct: sum.pct === null ? 0 : round1((sum.attended / sum.total) * 100), // overall average
+      atRisk: sum.belowThreshold,
+      warnings: sum.warnings,
+    };
+  }).sort((a, b) => a.pct - b.pct);
+  const courseRisk = students.flatMap((st) => st.warnings.map((w: any) => ({
+    userId: st.userId, name: st.name, studentId: st.studentId,
+    course: w.course, courseCode: w.courseCode, kind: w.kind,
+    attended: w.attended, total: w.total, pct: w.pctExact,
+    classesNeededToReachThreshold: w.classesNeeded,
+  }))).sort((a, b) => a.pct - b.pct);
   const attendanceSummary = {
     thresholdPct: ATTENDANCE_THRESHOLD_PCT,
     studentsTracked: students.length,
@@ -453,7 +443,7 @@ export async function computeAnalytics(now = new Date()) {
 
   // Reason beside each at-risk student, from real records only.
   const atRiskWithReasons = attendanceSummary.atRiskStudents.map((st) => {
-    const reasons: string[] = [`Attendance ${st.pct}% (below ${ATTENDANCE_THRESHOLD_PCT}%)`];
+    const reasons: string[] = [`Attendance ${st.pct}% overall average; below ${ATTENDANCE_THRESHOLD_PCT}% in ${(st as any).warnings.map((w: any) => `${w.course} ${w.kind} ${w.pctExact}%`).join(", ")}`];
     const feeOutstanding = fees
       .filter((f) => f.userId === st.userId && f.amountDue - f.amountPaid > 0)
       .reduce((sum, f) => sum + (f.amountDue - f.amountPaid), 0);
@@ -731,7 +721,7 @@ export function deterministicInsight(a: Analytics): string {
   const l = a.insightLabels;
   const bullets = [
     `${n.pendingApplications} of ${n.totalApplications} applications are pending (${n.awaitingFaculty} awaiting faculty review, ${n.awaitingClearanceOffices} with the clearance offices, ${n.awaitingFinalApproval} awaiting final approval); ${n.pendingOlderThan3Days} are older than ${n.agingThresholdDays} days, ${n.deadlineBreaches} have passed their deadline and ${n.dueWithin48Hours} fall due within ${n.dueSoonHours} hours, so clear the oldest and breached cases first.`,
-    `Decided cases took an average of ${n.avgFinalDecisionHours} hours to final decision (median ${n.medianFinalDecisionHours} hours, ${n.decidedSampleSize} cases); ${n.atRiskStudents} of ${n.studentsTracked} tracked students are below the ${n.attendanceThresholdPct}% attendance threshold and fee collection is ${n.feeCollectionRatePct}% with PKR ${n.feeOutstandingPkr.toLocaleString("en-US")} outstanding.`,
+    `Decided cases took an average of ${n.avgFinalDecisionHours} hours to final decision (median ${n.medianFinalDecisionHours} hours, ${n.decidedSampleSize} cases); ${n.atRiskStudents} of ${n.studentsTracked} tracked students have a lecture or lab below the ${n.attendanceThresholdPct}% attendance threshold and fee collection is ${n.feeCollectionRatePct}% with PKR ${n.feeOutstandingPkr.toLocaleString("en-US")} outstanding.`,
     `Simulated weekly history averaged ${n.historyAverageWeeklyApplications} applications over ${n.historyWeeks} weeks (peak ${n.historyPeakWeeklyApplications}); the forecast from that simulated history peaks at ${n.forecastPeakApplications} in ${l.forecastPeakWeek} (${l.forecastPeakDemandLevel}), ${n.peakPctAboveHistoryAverage}% above the simulated-history average, so stagger appointments across the week${l.busiestResource && l.sameKindIdleResource ? ` and use ${l.sameKindIdleResource} (${n.sameKindIdleResourceBookedHours} booked hours) to absorb overflow from ${l.busiestResource} (${n.busiestResourceBookedHours} booked hours)` : ""}.`,
   ];
   return bullets.map((b) => `- ${b}`).join("\n");
