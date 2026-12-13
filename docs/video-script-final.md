@@ -70,7 +70,7 @@ simulated history label visible.)*
 
 ### 2:40–3:00 — Engineering proof + close
 *(Show GitHub repo briefly: README, TESTING.md, architecture diagram.)*
-> "Behind this are 212 automated tests — role permissions, clearance
+> "Behind this are 232 automated tests — role permissions, clearance
 > blocking, certificate tampering, booking conflicts, assistant routing —
 > all passing, with the prompt log and AI disclosure in the public repo.
 > CAMPUSOS: paperless, verifiable, and honest about its limits. Thank you."
@@ -81,7 +81,7 @@ simulated history label visible.)*
 - [ ] Live URL visible at least once; no localhost in frame
 - [ ] Sources + confidence readable in the assistant scene (pause 1 second)
 - [ ] VALID and TAMPERED both clearly readable
-- [ ] Spoken numbers match reality on recording day (212 tests)
+- [ ] Spoken numbers match reality on recording day (232 tests)
 - [ ] Captions checked word-for-word; total length under 3:00
 - [ ] Upload as the public Google Drive video the portal asks for; test
       the link in a private window before submitting

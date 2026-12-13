@@ -35,9 +35,25 @@ Claude (Anthropic): project planning, code review, and writing the improvement p
 - **Where Gemini is used:** (1) AI Campus Assistant (`POST /api/ai/ask`) — answers campus
   questions from retrieved sample-policy passages (English, Roman Urdu and Urdu script; replies in the user's language); (2) notice summarisation (`POST /api/ai/summarise`);
   (3) bottleneck explanation (`GET /api/ai/bottlenecks`, **admin-only**) and (4) analytics insight (`/analytics`, admin-only) — Gemini explains numbers computed from the database; its output is number-validated and discarded if it contains any non-computed figure. Personal-record answers use only the signed-in user's own DB figures, supplied in an explicit context block; another student's data is never sent or disclosed.
+- **Smart Request (`POST /api/ai/smart-request`, added 2026-12-13):** Gemini classifies one
+  student sentence (English / Urdu / Roman Urdu) into one of the 7 request types and extracts
+  form fields as JSON. The endpoint performs **no database write**; the student reviews/edits
+  the filled form and submits manually (normal server-side validation then runs). Declaration
+  checkboxes are never auto-filled, instructions inside the sentence (submit/approve/other
+  student) are ignored, and the suggestion is validated against a per-type field whitelist
+  (`lib/ai/smart-request.mjs`).
+- **Embeddings retrieval (added 2026-12-13):** `gemini-embedding-001` (fallback
+  `text-embedding-004`, env `GEMINI_EMBEDDING_MODEL`) embeds the 14 sample-policy articles
+  (in-memory cache) and the question; passages qualify by cosine similarity ≥ 0.62 or by the
+  keyword gate. Any embedding failure falls back to keyword retrieval, and the method used
+  (embedding / keyword / embedding+keyword) is reported in every answer's "Why this answer".
+- **AI evaluation (2026-12-13):** `npm run eval:ai` runs 30 questions (English, Roman Urdu,
+  Urdu script, personal, unrelated, prompt injection) against the deployed assistant API with
+  real Gemini; actual results including failures are saved in `docs/ai-evaluation.md`.
 - **Offline fallback:** with no key (or on Gemini error) the assistant uses a rule-based
   keyword search over the seeded sample policies and returns `mode: "kb-fallback"`, labelled in the UI
-  **"Offline KB mode — Gemini unavailable"**. The fallback is never presented as Gemini.
+  **"Offline KB mode — Gemini unavailable"**; Smart Request likewise falls back to a labelled
+  offline keyword classifier. The fallback is never presented as Gemini.
 
 ## System prompt (full text — also in `lib/ai/prompt.ts`, version `campusos-assistant-v4`)
 ```

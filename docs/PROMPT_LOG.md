@@ -79,9 +79,23 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
    Result: 202/202 tests passing.
 
 ## Runtime prompt engineering (in the product)
-- Retrieval first: TF-IDF-style scoring over 14 sample-policy articles,
-  top-3 passages, relevance threshold — below threshold Gemini is not
-  called and the assistant refuses with low confidence and no sources.
+- Retrieval first: Gemini embeddings (`gemini-embedding-001`, cosine
+  similarity ≥ 0.62) over 14 sample-policy articles with TF-IDF-style
+  keyword scoring as fallback/second signal, top-3 passages, relevance
+  threshold on both — below threshold Gemini is not called and the
+  assistant refuses with low confidence and no sources. Every answer
+  exposes "Why this answer": exact passages, confidence, Gemini vs
+  offline, retrieval method.
+- Smart Request prompt (2026-12-13): classify one student sentence into
+  one of 7 request types and extract whitelisted form fields as JSON;
+  sentence treated as data (submit/approve/other-student instructions
+  ignored); AI never submits — student reviews and submits manually;
+  labelled offline keyword classifier as fallback.
+- AI evaluation (2026-12-13): 30 questions (English/Roman Urdu/Urdu/
+  personal/unrelated/injection) run against real Gemini via
+  `npm run eval:ai`; results incl. failures in `docs/ai-evaluation.md`.
+- Rate limiting (2026-12-13): AI endpoints + login, per user/IP,
+  429 + Retry-After (in-memory per instance, honestly noted).
 - System prompt `campusos-assistant-v4`: answer only from supplied
   context, cite source titles, personal data only from the signed-in
   user's record block, 80% attendance rule, confidence label, reply in
@@ -100,6 +114,6 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 The participant directed every iteration, reviewed screenshots and flows on
 her own laptop, ran the app locally, created the GitHub repository, Neon
 database and Vercel project, and entered all secrets herself in Vercel.
-Nothing was submitted untested: 202 automated tests, live deployment
+Nothing was submitted untested: 232 automated tests, live deployment
 verified end to end (login, certificate VALID, live Gemini Roman Urdu
 answer with sources).

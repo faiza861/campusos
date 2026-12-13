@@ -325,7 +325,7 @@ export async function computeAnalytics(now = new Date()) {
     finalDecision: summariseHours(finalDecisionHours),
     facultyStage: summariseHours(facultyStageHours),
     adminStage: summariseHours(adminStageHours),
-    note: "Measured from application submission to the recorded approval-step timestamps (clearance office decisions included for first response), shown at 0.1 h precision with a 0.1 h minimum for a recorded decision. Seeded demonstration applications carry realistic past timestamps, so turnaround is never a seed-time 0 h artefact.",
+    note: "Submission → recorded decision timestamps (0.1 h precision, 0.1 h minimum).",
   };
 
   // --- Pending aging + deadline breaches ----------------------------------
@@ -441,6 +441,19 @@ export async function computeAnalytics(now = new Date()) {
     unpaidCount: fees.filter((f) => f.amountDue - f.amountPaid > 0).length,
   };
 
+  // Reason beside each at-risk student, from real records only.
+  const atRiskWithReasons = attendanceSummary.atRiskStudents.map((st) => {
+    const reasons: string[] = [`Attendance ${st.pct}% (below ${ATTENDANCE_THRESHOLD_PCT}%)`];
+    const feeOutstanding = fees
+      .filter((f) => f.userId === st.userId && f.amountDue - f.amountPaid > 0)
+      .reduce((sum, f) => sum + (f.amountDue - f.amountPaid), 0);
+    if (feeOutstanding > 0) reasons.push(`PKR ${feeOutstanding.toLocaleString("en-US")} fee outstanding`);
+    const pendingCount = pendingApps.filter((a) => a.applicantId === st.userId).length;
+    if (pendingCount > 0) reasons.push(`${pendingCount} pending request${pendingCount === 1 ? "" : "s"}`);
+    return { ...st, reasons, reason: reasons.join(" · ") };
+  });
+  attendanceSummary.atRiskStudents = atRiskWithReasons as typeof attendanceSummary.atRiskStudents;
+
   // --- Booking utilisation + timetable room load ---------------------------
   const utilisation = bookingUtilisation(bookings);
   const roomLoadMap = new Map<string, number>();
@@ -495,8 +508,7 @@ export async function computeAnalytics(now = new Date()) {
     // It is not derived from, and must not be read as, the seeded
     // demonstration applications above (those are counted live, separately).
     historyLabel: "Simulated history",
-    historyNote:
-      "Weekly bars are simulated history (seeded weekly counts used to demonstrate the forecast), not counts of the seeded demonstration applications; application totals elsewhere on this page are computed live from application records.",
+    historyNote: "Simulated history — seeded weekly counts for the forecast demo, not counts of the seeded demonstration applications.",
     forecastLabel: "Forecast from simulated history",
     method: "Ordinary least-squares linear regression on the simulated weekly history (lib/forecast.ts, no ML library)",
     historyWeeks: history.length,

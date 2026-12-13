@@ -51,15 +51,15 @@ function CrossIcon() {
 const SECURITY_STEPS: [string, string][] = [
   [
     "1. A unique code on every certificate",
-    "When a certificate is approved and issued, the system gives it a one-of-a-kind verification code (for example CMP-DEMO26) and stores its printed fields in the CAMPUSOS demo record under that code. No two certificates share a code.",
+    "Each issued certificate gets a unique code (e.g. CMP-DEMO26); its printed fields are stored under that code.",
   ],
   [
     "2. A QR code that points back here",
-    "The QR code printed on the certificate is simply a link to this page with the code already filled in. Scanning it — or typing the code — asks the server, in real time, to check that exact certificate against the CAMPUSOS demo record.",
+    "The QR code links to this page with the code filled in; the server checks it against the CAMPUSOS demo record.",
   ],
   [
     "3. An HMAC-SHA256 signature over the printed fields",
-    "At issue time the server signs the printed fields (code, name, registration number, department, title, body and issue date) with a server-only secret key (HMAC-SHA256), alongside an unkeyed SHA-256 fingerprint. Verification recomputes both: if a printed field in the record is altered, the signature no longer matches and the result is TAMPERED; an administrator can also revoke a document (REVOKED); a made-up code has no record at all (NOT FOUND).",
+    "Printed fields are signed with a server-only HMAC-SHA256 key. Altered fields → TAMPERED; admin-revoked → REVOKED; unknown code → NOT FOUND.",
   ],
 ];
 
@@ -113,11 +113,8 @@ export default async function Verify({
       <div>
         <h1 className="text-2xl font-bold text-[#0b1035] dark:text-white">Verify a certificate</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          Every certificate issued through CAMPUSOS carries a unique verification code and a QR
-          code, printed on the certificate itself. Scan its QR code or enter the code below to
-          check whether it matches the CAMPUSOS demo record as signed (VALID), whether its
-          printed fields were altered after signing (TAMPERED), or whether an administrator
-          revoked it (REVOKED). You do not need an account, and no sign-in is required.
+          Scan the certificate QR code or enter its code to check: VALID (matches the CAMPUSOS
+          demo record as signed), TAMPERED (altered after signing) or REVOKED. No sign-in required.
         </p>
       </div>
 
@@ -163,9 +160,9 @@ export default async function Verify({
               </p>
               <p className={`mt-1 text-sm ${isValid ? "text-green-900 dark:text-green-200" : "text-red-900 dark:text-red-200"}`}>
                 {status === "VALID" &&
-                  "The HMAC-SHA256 signature was recomputed over the printed fields just now and matches: this document matches the CAMPUSOS demo record as signed. Compare the holder, registration number and issue date with the copy you were given."}
+                  "Signature recomputed and matches the CAMPUSOS demo record. Compare holder, registration number and date with your copy."}
                 {status === "TAMPERED" &&
-                  "The HMAC-SHA256 signature recomputed over the printed fields below does not match the signature stored at issue time, so a printed field was altered after signing. Do not rely on this document."}
+                  "Signature does not match — a printed field was altered after signing. Do not rely on this document."}
                 {status === "REVOKED" &&
                   `This document was revoked${doc.revokedAt ? ` on ${formatIssueDate(doc.revokedAt)}` : ""}${doc.revokeReason ? `: ${doc.revokeReason}` : ""}. Do not rely on it, even if a printed copy exists.`}
               </p>
@@ -278,10 +275,8 @@ export default async function Verify({
           ))}
         </div>
         <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
-          In short: the paper or PDF copy proves nothing on its own — what matters is whether
-          the printed fields still match the signature on the CAMPUSOS demo record. For privacy,
-          this page only ever shows the details printed on the certificate itself, and every
-          verification attempt is recorded in the audit log.
+          The copy alone proves nothing — only the signature match matters. This page shows only
+          printed details; every attempt is audit-logged.
         </p>
       </section>
     </div>

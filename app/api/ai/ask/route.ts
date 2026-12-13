@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, sha256 } from "@/lib/auth";
 import { PROMPT_VERSION, containsInjection } from "@/lib/ai/prompt";
-import { retrieveKb, kbFallbackAnswer, notInRecordsAnswer, confidenceFor, detectLanguage } from "@/lib/ai/retrieve";
+import { retrieveKbSmart, kbFallbackAnswer, notInRecordsAnswer, confidenceFor, detectLanguage } from "@/lib/ai/retrieve";
 import { personalAnswer } from "@/lib/ai/personal";
 import { callGemini } from "@/lib/ai/gemini";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
+// @ts-ignore - plain .mjs limiter, unit-tested directly
+import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
 
 // AI Campus Assistant. Order of answering:
 // 1. Personal-record questions are computed from the DB for the signed-in
@@ -22,6 +24,13 @@ import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
 export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { limit, windowMs } = LIMITS.aiAsk();
+  const rl = checkRateLimit(`ai-ask:${user.id}:${clientIp(req)}`, limit, windowMs);
+  if (!rl.ok)
+    return NextResponse.json(
+      { error: `Too many assistant questions. Please wait ${rl.retryAfterSec} seconds and try again.` },
+      { status: 429, headers: rateLimitHeaders(rl) },
+    );
   const { question } = await req.json().catch(() => ({}));
   if (!question || String(question).trim().length < 3)
     return NextResponse.json({ error: "Question required" }, { status: 400 });
@@ -47,9 +56,14 @@ export async function POST(req: Request) {
   let sources: string[] = [];
   let confidence: string;
   let coverage: number | null = null;
+  let retrievalMethod: string = "keyword";
+  let explanationPassages: { title: string; source: string; passage: string; score: number | null; similarity: number | null }[] = [];
 
   const personal = await personalAnswer(user, q);
   if (personal) {
+    retrievalMethod = "personal-record";
+    if (personal.kind === "personal")
+      explanationPassages = [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: personal.text, score: null, similarity: null }];
     sources = personal.kind === "personal" ? ["Your CAMPUSOS record"] : [];
     confidence = "High";
     if (personal.kind === "personal" && hasKey) {
@@ -77,7 +91,15 @@ export async function POST(req: Request) {
       fallbackUsed = !hasKey;
     }
   } else {
-    const retrieval = await retrieveKb(q, 3);
+    const retrieval = await retrieveKbSmart(q, 3);
+    retrievalMethod = retrieval.method;
+    explanationPassages = retrieval.passages.map((p) => ({
+      title: p.article.title,
+      source: p.article.source,
+      passage: p.article.body,
+      score: Math.round(p.score * 100) / 100,
+      similarity: p.similarity ?? null,
+    }));
     coverage = Math.round(retrieval.coverage * 100) / 100;
     if (retrieval.belowThreshold) {
       const nr = notInRecordsAnswer(language);
@@ -149,5 +171,13 @@ export async function POST(req: Request) {
             ? "Not in sample policies"
             : null,
     injectionFlagged: injection,
-  });
+    retrievalMethod,
+    explanation: {
+      passages: explanationPassages,
+      confidence,
+      mode,
+      answeredBy: mode === "gemini" ? `Gemini (${model})` : mode === "personal-records" ? "Computed from your record (no AI generation of figures)" : "Offline mode (Gemini did not answer)",
+      retrievalMethod,
+    },
+  }, { headers: rateLimitHeaders(rl) });
 }

@@ -11,6 +11,9 @@
 // clears BOTH a minimum score and a query-coverage ratio; otherwise the
 // caller must say the answer is not in the sample policies.
 import { prisma } from "../prisma";
+import { embedDocuments, embedQuery } from "./gemini";
+// @ts-ignore - plain .mjs helpers, unit-tested directly
+import { cosineSimilarity, EMBEDDING_MIN_SIMILARITY } from "./embeddings.mjs";
 
 const STOP = new Set(
   (
@@ -168,6 +171,8 @@ export interface ScoredPassage {
    *  A single incidental body word (e.g. "block" in "fees block the admit
    *  card") must never qualify a passage on its own. */
   strong: boolean;
+  /** Cosine similarity when found via Gemini embeddings, else null. */
+  similarity?: number | null;
 }
 
 export interface Retrieval {
@@ -177,6 +182,9 @@ export interface Retrieval {
   coverage: number;
   queryTerms: string[];
   belowThreshold: boolean;
+  /** How passages were found: keyword, embedding, or embedding+keyword. */
+  method: "keyword" | "embedding" | "embedding+keyword";
+  embeddingModel?: string | null;
 }
 
 const MIN_SCORE = 1.6;
@@ -193,7 +201,7 @@ export async function retrieveKb(question: string, topN = 3): Promise<Retrieval>
   const queryTerms = [...new Set(tokenize(expandQuestion(question)))];
   const all = await prisma.kbArticle.findMany();
   if (queryTerms.length === 0 || all.length === 0) {
-    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true };
+    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true, method: "keyword" as const, embeddingModel: null };
   }
   const docs = all.map((a) => ({
     article: a,
@@ -254,6 +262,8 @@ export async function retrieveKb(question: string, topN = 3): Promise<Retrieval>
     coverage: passages[0]?.coverage ?? 0,
     queryTerms,
     belowThreshold: passages.length === 0,
+    method: "keyword" as const,
+    embeddingModel: null,
   };
 }
 
@@ -327,4 +337,56 @@ export function kbFallbackAnswer(
     confidence,
     sources: retrieval.passages.map((p) => p.article.title),
   };
+}
+
+/**
+ * Hybrid retrieval: Gemini embeddings (semantic) when a key is configured,
+ * keyword TF-IDF as fallback and as a second signal. A passage qualifies
+ * if it clears the keyword gate OR the embedding similarity threshold;
+ * if neither clears, belowThreshold stays true and the assistant refuses
+ * (Gemini is not asked to answer). Any embedding failure falls back to
+ * pure keyword retrieval, reported honestly via `method`.
+ */
+export async function retrieveKbSmart(question: string, topN = 3): Promise<Retrieval> {
+  const keyword = await retrieveKb(question, topN);
+  if (!process.env.GEMINI_API_KEY) return keyword;
+  try {
+    const all = await prisma.kbArticle.findMany();
+    if (!all.length) return keyword;
+    const [docs, q] = await Promise.all([
+      embedDocuments(all.map((a) => `${a.title}\n${a.category}\n${a.body}`)),
+      embedQuery(expandQuestion(question)),
+    ]);
+    const sims = all.map((article, i) => ({ article, similarity: cosineSimilarity(q.vector, docs.vectors[i]) }));
+    sims.sort((x, y) => y.similarity - x.similarity);
+    const embPassages: ScoredPassage[] = sims
+      .filter((s) => s.similarity >= EMBEDDING_MIN_SIMILARITY)
+      .slice(0, topN)
+      .map((s) => ({
+        article: s.article,
+        score: Math.round(s.similarity * 1000) / 100, // 0.62 -> 6.2, comparable to keyword scores
+        coverage: Math.round(s.similarity * 100) / 100,
+        matchedTerms: [],
+        strong: true,
+        similarity: Math.round(s.similarity * 1000) / 1000,
+      }));
+    if (!embPassages.length && keyword.belowThreshold) {
+      return { ...keyword, method: "embedding+keyword", embeddingModel: docs.model };
+    }
+    // Merge: embedding ranking first, keyword-only passages appended.
+    const seen = new Set(embPassages.map((p) => p.article.id));
+    const merged = [...embPassages, ...keyword.passages.filter((p) => !seen.has(p.article.id))].slice(0, topN);
+    const passages = merged.length ? merged : keyword.passages;
+    return {
+      ...keyword,
+      passages,
+      best: passages[0] ?? keyword.best,
+      coverage: passages[0]?.coverage ?? keyword.coverage,
+      belowThreshold: passages.length === 0,
+      method: embPassages.length && keyword.passages.length ? "embedding+keyword" : embPassages.length ? "embedding" : "keyword",
+      embeddingModel: docs.model,
+    };
+  } catch {
+    return keyword; // honest fallback: method stays "keyword"
+  }
 }

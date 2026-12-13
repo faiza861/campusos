@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, setSessionCookie } from "@/lib/auth";
+// @ts-ignore - plain .mjs limiter
+import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
 
 // Students sign in with their unique registration number (e.g.
 // SP25-BCS-004) + password. Faculty/Admin sign in with their campus email.
@@ -33,6 +35,13 @@ export async function POST(req: Request) {
   if (!identifier || !password)
     return NextResponse.json({ error: "Registration number / email and password required" }, { status: 400 });
   const key = identifier.toLowerCase();
+  const { limit, windowMs } = LIMITS.login();
+  const rl = checkRateLimit(`login:${clientIp(req)}:${key}`, limit, windowMs);
+  if (!rl.ok)
+    return NextResponse.json(
+      { error: `Too many sign-in attempts. Please wait ${rl.retryAfterSec} seconds and try again.` },
+      { status: 429, headers: rateLimitHeaders(rl) },
+    );
   if (throttled(key))
     return NextResponse.json({ error: "Too many failed sign-in attempts. Please wait a few minutes and try again." }, { status: 429 });
 

@@ -4,16 +4,22 @@ import { getSessionUser, sha256 } from "@/lib/auth";
 import { PROMPT_VERSION } from "@/lib/ai/prompt";
 import { callGemini } from "@/lib/ai/gemini";
 import { computeAnalytics, inventedNumbers } from "@/lib/analytics";
+// @ts-ignore - plain .mjs limiter
+import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
 
 // Admin Office only. Pending-approval monitoring whose figures come from the
 // same computeAnalytics() source as /analytics and /api/analytics, so the
 // bottleneck report can never disagree with the analytics dashboard.
-export async function GET() {
+export async function GET(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (user.role !== "ADMIN") {
     return NextResponse.json({ error: "The bottleneck report is available to the Admin Office only." }, { status: 403 });
   }
+  const { limit, windowMs } = LIMITS.aiOther();
+  const rl = checkRateLimit(`ai-bottlenecks:${user.id}:${clientIp(req)}`, limit, windowMs);
+  if (!rl.ok)
+    return NextResponse.json({ error: `Too many bottleneck requests. Please wait ${rl.retryAfterSec} seconds.` }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const a = await computeAnalytics();
   const facts = {
@@ -104,5 +110,5 @@ export async function GET() {
     model,
     promptVersion: PROMPT_VERSION,
     insightNumbers: allowedNumbers,
-  });
+  }, { headers: rateLimitHeaders(rl) });
 }

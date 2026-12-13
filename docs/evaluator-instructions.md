@@ -41,7 +41,11 @@ Nobody can approve their own request (403).
    Expected: an answer citing **"Fee Deadline, Installments and Concession"** from the sample policies, with a confidence label, and — if no
    Gemini key is configured — the badge **"Offline KB mode — Gemini unavailable"**.
    With a key configured the badge reads **Gemini** and the answer comes from the same sample-policy passages.
-2. Go to **My Requests → New request → Character certificate**, purpose "Job application",
+2. **Smart Request:** My Requests → New request → type *"mujhe job ke liye character
+   certificate chahiye"* in the Smart Request box → **Fill form with AI**. Expected: the
+   Character certificate form is filled (purpose "Job application") with a note that nothing
+   has been submitted — AI never submits or approves; you review and press Submit yourself.
+   Then submit it (or choose Character certificate manually, purpose "Job application"),
    submit. Expected: required-information checklist verified, status **SUBMITTED** with a
    deadline and the named chain Batch Advisor / Department Faculty → Department Admin / Registrar. (No generic
    "leave" form exists: short absence needs no application; medical breaks use
@@ -51,6 +55,12 @@ Nobody can approve their own request (403).
 4. Log in as **admin** (Admin tab) and open **Applications**: the request awaits final
    approval. Approve it → **APPROVED**. Check **Analytics** and the **Audit Log**, and try
    publishing a notice from **Notices** (admin only).
+
+## Why this answer (explainability)
+Expand **"Why this answer"** under any assistant reply: it shows the exact sample-policy
+passage(s) used, confidence, whether **Gemini or offline mode** answered, and the retrieval
+method (**embedding** / keyword / embedding+keyword). A refused question shows no passages.
+Full 30-question evaluation against real Gemini: `docs/ai-evaluation.md` (`npm run eval:ai`).
 
 ## Sample AI questions (and expected sources)
 - "How do I apply for medical leave if my attendance is below 80%?" → *Medical Leave and Short-Attendance Condonation*.

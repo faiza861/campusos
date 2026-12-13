@@ -37,7 +37,8 @@
     "db:push:prod": "node scripts/prod.mjs push",
     "seed:prod": "node scripts/prod.mjs seed",
     "demo:tamper": "node scripts/demo-certificate.mjs tamper",
-    "demo:restore": "node scripts/demo-certificate.mjs restore"
+    "demo:restore": "node scripts/demo-certificate.mjs restore",
+    "eval:ai": "node scripts/eval-ai.mjs"
   },
   "version": "1.0.0"
 }

@@ -55,7 +55,7 @@ export default async function Analytics() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader
           title="Analytics & Predictive Operations"
-          intro="Admin Office only. Every figure below is computed live from portal records at the time shown; the insight narrative only quotes these computed numbers — it never invents them."
+          intro="Admin Office only. Figures are computed live from portal records; the insight only quotes them."
         />
         <div className="print:hidden">
           <PrintButton />
@@ -90,13 +90,11 @@ export default async function Analytics() {
           ))}
         </ul>
         <p className="faint mt-2 text-xs">
-          Every figure in this insight is one of the computed numbers displayed on this page (also returned as{" "}
-          <code>insight.numbers</code> by the analytics API).
           {insight.mode === "offline"
             ? insight.geminiConfigured
-              ? " Gemini is configured, but its narrative did not pass the number check on this request, so this deterministic narrative from those exact numbers is shown instead — it is not presented as Gemini output."
-              : " No Gemini key is configured, so this narrative is generated deterministically from those exact numbers."
-            : " Gemini wrote this narrative from the computed numbers only, and it was checked to contain no other figures."}
+              ? "Gemini's narrative did not pass the number check, so this deterministic version is shown (not Gemini output)."
+              : "No Gemini key configured — deterministic narrative from the computed numbers."
+            : "Gemini wrote this from the computed numbers only; checked for invented figures."}
         </p>
       </section>
 
@@ -220,10 +218,8 @@ export default async function Analytics() {
             Attendance risk — below {a.attendance.thresholdPct}%
           </h2>
           <p className="muted text-sm">
-            Average attendance {a.attendance.averagePct}% across {a.attendance.studentsTracked} tracked students;{" "}
-            {a.attendance.atRiskCount} student{a.attendance.atRiskCount === 1 ? " is" : "s are"} below the{" "}
-            {a.attendance.thresholdPct}% credit threshold and {a.attendance.courseRiskCount} individual course
-            record{a.attendance.courseRiskCount === 1 ? " is" : "s are"} below it.
+            Average {a.attendance.averagePct}% · {a.attendance.atRiskCount} below {a.attendance.thresholdPct}% ·{" "}
+            {a.attendance.courseRiskCount} course records below threshold.
           </p>
           {a.attendance.atRiskStudents.length === 0 ? (
             <p className="muted mt-2 text-sm">No student is currently below the threshold.</p>
@@ -234,6 +230,7 @@ export default async function Analytics() {
                   <span>
                     {s.name}
                     {s.studentId ? ` (${s.studentId})` : ""}
+                    {"reason" in s && s.reason ? <span className="muted block text-xs">{String(s.reason)}</span> : null}
                   </span>
                   <span>
                     {s.pct}% ({s.attended}/{s.total}){" "}
@@ -363,10 +360,8 @@ export default async function Analytics() {
       <section className="card" aria-label="Workload forecast">
         <h2 className="h-card mb-2">Workload forecast — next {a.workload.forecastWeeks} weeks (from simulated history)</h2>
         <p className="muted text-sm">
-          {a.workload.historyNote} Method: {a.workload.method}, fitted to {a.workload.historyWeeks} weeks of
-          simulated history (average {a.workload.historyAverage} applications/week, peak {a.workload.historyPeak}).
-          Trend:{" "}
-          {a.workload.slopePerWeek} applications/week. {a.workload.r2PlainWords}
+          {a.workload.historyNote} Linear regression on {a.workload.historyWeeks} weeks (avg {a.workload.historyAverage}/week,
+          peak {a.workload.historyPeak}, trend {a.workload.slopePerWeek}/week). {a.workload.r2PlainWords}
         </p>
         <div className="mt-3 overflow-x-auto">
           <svg
@@ -395,9 +390,8 @@ export default async function Analytics() {
           </svg>
         </div>
         <p className="faint text-xs">
-          Simulated history bars are coloured by period — admission, registration, exam and regular weeks — with amber forecast weeks (forecast from simulated history)
-          (F1–F{a.workload.forecastWeeks}). Period averages:{" "}
-          {a.workload.periodAverages.map((p) => `${p.period} ${p.avgApplications}/week over ${p.weeks} weeks`).join(" · ")}.
+          Simulated history by period; amber = forecast (F1–F{a.workload.forecastWeeks}). Averages:{" "}
+          {a.workload.periodAverages.map((p) => `${p.period} ${p.avgApplications}/week`).join(" · ")}.
         </p>
         <div className="mt-3 overflow-x-auto">
           <table className="tbl min-w-[480px]">
@@ -423,14 +417,11 @@ export default async function Analytics() {
           Overcrowding prediction — risk: {a.workload.overcrowding.risk}
         </h3>
         <p className="muted mt-1 text-sm">
-          Predicted peak {a.workload.overcrowding.predictedPeakApplications} applications in{" "}
-          {a.workload.overcrowding.predictedPeakWeek} ({a.workload.overcrowding.predictedPeakDemandLevel}),{" "}
-          {a.workload.overcrowding.peakPctAboveHistoryAverage}% above the simulated-history weekly average of{" "}
-          {a.workload.overcrowding.historyAverage} and about{" "}
-          {a.workload.overcrowding.peakApplicationsPerWorkingDay} applications per working day, versus a balanced{" "}
-          {a.workload.overcrowding.balancedApplicationsPerWorkingDay} per working day. Quietest forecast week:{" "}
-          {a.workload.overcrowding.predictedLowWeek} at {a.workload.overcrowding.predictedLowApplications}{" "}
-          applications. Simulated-history peak was {a.workload.overcrowding.historyPeak} applications in one week.
+          Peak {a.workload.overcrowding.predictedPeakApplications} in {a.workload.overcrowding.predictedPeakWeek} (
+          {a.workload.overcrowding.peakPctAboveHistoryAverage}% above the {a.workload.overcrowding.historyAverage}/week
+          simulated average; ~{a.workload.overcrowding.peakApplicationsPerWorkingDay}/working day vs balanced{" "}
+          {a.workload.overcrowding.balancedApplicationsPerWorkingDay}). Quietest: {a.workload.overcrowding.predictedLowWeek} (
+          {a.workload.overcrowding.predictedLowApplications}).
         </p>
         <h3 className="mt-3 text-sm font-semibold">Balanced schedule recommendations</h3>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">

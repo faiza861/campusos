@@ -40,6 +40,41 @@ export default function NewForm({
   const [fields, setFields] = useState<Record<string, string | boolean>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [smartText, setSmartText] = useState("");
+  const [smartBusy, setSmartBusy] = useState(false);
+  const [smartMsg, setSmartMsg] = useState<string | null>(null);
+
+  // Smart Request: AI only fills the form. Nothing is submitted here —
+  // the student reviews/edits, ticks declarations personally, and presses
+  // Submit themselves.
+  async function smartFill() {
+    if (!smartText.trim() || smartBusy) return;
+    setSmartBusy(true);
+    setSmartMsg(null);
+    try {
+      const r = await fetch("/api/ai/smart-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: smartText }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.type) {
+        setType(d.type as ProcedureType);
+        setFields({ ...(d.fields || {}) });
+        setMsg(null);
+        setSmartMsg(
+          `${d.mode === "gemini" ? "Gemini" : "Offline classifier"} suggested: ${d.label} (confidence ${d.confidence}). ` +
+            `Nothing has been submitted — please review every field below, tick any declarations yourself, then press Submit.`,
+        );
+      } else {
+        setSmartMsg(d.error || "Could not match that to a request type. Please choose the type manually below.");
+      }
+    } catch {
+      setSmartMsg("Could not reach the server. Please choose the type manually below.");
+    } finally {
+      setSmartBusy(false);
+    }
+  }
   const meta = PROCEDURE_META[type];
   const set = (k: string, v: string | boolean) => setFields((f) => ({ ...f, [k]: v }));
   const val = (k: string) => (typeof fields[k] === "string" ? (fields[k] as string) : "");
@@ -151,6 +186,26 @@ export default function NewForm({
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      <div className="card space-y-2">
+        <label className="label" htmlFor="smart-request">Smart Request — describe it in one sentence</label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="smart-request"
+            className="input"
+            value={smartText}
+            onChange={(e) => setSmartText(e.target.value)}
+            placeholder="e.g. mujhe job ke liye character certificate chahiye"
+            disabled={smartBusy || busy}
+          />
+          <button type="button" className="btn-secondary shrink-0" onClick={smartFill} disabled={smartBusy || busy || !smartText.trim()}>
+            {smartBusy ? "Filling…" : "Fill form with AI"}
+          </button>
+        </div>
+        <p className="faint text-xs">
+          English, Urdu or Roman Urdu. AI only fills the form — it never submits or approves anything. You review and submit.
+        </p>
+        {smartMsg && <p role="status" className="alert-info">{smartMsg}</p>}
+      </div>
       <div>
         <label className="label" htmlFor="req-type">Application type</label>
         <select

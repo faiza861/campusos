@@ -1,7 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
 
-type Msg = { q: string; a: string; mode: string; sources: string[]; confidence?: string };
+type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
+type Msg = {
+  q: string; a: string; mode: string; sources: string[]; confidence?: string;
+  explanation?: { passages: Passage[]; confidence: string; mode: string; answeredBy: string; retrievalMethod: string };
+};
 const EXAMPLES = [
   "How do I get a character certificate?",
   "What is my attendance?",
@@ -37,6 +41,7 @@ export default function AssistantClient() {
           mode: d.mode || "unknown",
           sources: d.sources || [],
           confidence: d.confidence,
+          explanation: d.explanation,
         },
       ]);
       setQ("");
@@ -97,6 +102,28 @@ export default function AssistantClient() {
           </p>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{m.a}</p>
           {m.sources.length > 0 && <p className="faint mt-2 text-xs">Sources: {m.sources.join("; ")}</p>}
+          {m.explanation && (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs font-medium">Why this answer</summary>
+              <div className="muted mt-1.5 space-y-1.5 text-xs leading-relaxed">
+                <p>
+                  Answered by: <b>{m.explanation.answeredBy}</b> · Confidence: <b>{m.explanation.confidence}</b> ·
+                  Retrieval: <b>{m.explanation.retrievalMethod}</b>
+                </p>
+                {m.explanation.passages.length === 0 ? (
+                  <p>No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>
+                ) : (
+                  m.explanation.passages.map((p) => (
+                    <div key={p.title} className="card">
+                      <p><b>{p.title}</b> <span className="faint">({p.source}
+                        {p.similarity !== null ? ` · similarity ${p.similarity}` : p.score !== null ? ` · score ${p.score}` : ""})</span></p>
+                      <p className="mt-1 whitespace-pre-wrap">{p.passage}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </details>
+          )}
         </div>
       ))}
 

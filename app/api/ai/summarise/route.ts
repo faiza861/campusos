@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { PROMPT_VERSION } from "@/lib/ai/prompt";
 import { summariseNotice } from "@/lib/ai/summarise";
+// @ts-ignore - plain .mjs limiter
+import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
 
 /**
  * Summarise a notice.
@@ -15,6 +17,10 @@ import { summariseNotice } from "@/lib/ai/summarise";
 export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { limit, windowMs } = LIMITS.aiOther();
+  const rl = checkRateLimit(`ai-summarise:${user.id}:${clientIp(req)}`, limit, windowMs);
+  if (!rl.ok)
+    return NextResponse.json({ error: `Too many summary requests. Please wait ${rl.retryAfterSec} seconds.` }, { status: 429, headers: rateLimitHeaders(rl) });
   const b = await req.json().catch(() => ({}));
 
   let title = "";
@@ -51,5 +57,5 @@ export async function POST(req: Request) {
     label,
     promptVersion: PROMPT_VERSION,
     offlineLabel: summaryMode === "auto-offline" ? label : null,
-  });
+  }, { headers: rateLimitHeaders(rl) });
 }
