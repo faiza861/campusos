@@ -67,6 +67,8 @@ const v2 = validateInsight("- 4 pending.\n- Average 99 hours.\n- Peak 30.", allo
 check("insight: invented number still rejected (honest offline fallback)", !v2.accepted && v2.invented.includes(99), JSON.stringify(v2.invented));
 const v3 = validateInsight("- 4 pending.\n- Peak 30.", allowed, []);
 check("insight: fewer than 3 bullets rejected", !v3.accepted);
+const v4 = validateInsight("- pendingApplications 4, avgHours 21.3.\n- threshold 80.\n- forecastPeak 30.", allowed, []);
+check("insight: raw JSON field-name dump rejected", !v4.accepted && v4.keyDump.length > 0, JSON.stringify(v4.keyDump));
 check("analytics page footnote distinguishes configured-but-rejected from no key", /did not pass the number check/.test(fs.readFileSync("app/analytics/page.tsx", "utf8")) && /geminiConfigured/.test(fs.readFileSync("lib/analytics.ts", "utf8")));
 check("prompt v4 forbids refusal label on grounded answers", /campusos-assistant-v4/.test(fs.readFileSync("lib/ai/prompt.ts", "utf8")) && /NEVER write "Not in sample policies"/.test(fs.readFileSync("lib/ai/prompt.ts", "utf8")));
 // --- V7 item 9: honest docs (grep checks) -----------------------------------
