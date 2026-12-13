@@ -12,21 +12,29 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import NewForm from "./NewForm";
 import SearchFilter from "../components/SearchFilter";
-import { StatusBadge, TYPE_LABEL, PageHeader } from "../ui";
+import { StatusBadge, TYPE_LABEL, PageHeader, Tabs } from "../ui";
+import { visibleCases } from "@/lib/support-cases-server";
+import SupportClient from "../support/SupportClient";
+import { trackForStudent } from "@/lib/track-server";
+import AutoRefresh from "../track/AutoRefresh";
 import { attendanceSummary, characterCertificateChecklist } from "@/lib/student-record";
 import { clearanceSummary, officeForRole } from "@/lib/clearance";
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
 
-export default async function Applications() {
+export default async function Applications({ searchParams }: { searchParams?: { tab?: string } }) {
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (officeForRole(user.role)) redirect("/clearance");
+  if (user.role === "COUNSELLOR") redirect("/support");
+  const tab = user.role === "STUDENT" && ["new", "progress", "support"].includes(searchParams?.tab || "")
+    ? (searchParams!.tab as string)
+    : "progress";
 
   const title = user.role === "STUDENT" ? "My Requests" : user.role === "FACULTY" ? "Review Queue" : "Applications";
   const intro =
     user.role === "STUDENT"
-      ? "Submit an application and track it here: Batch Advisor / Department Faculty review first, then Department Admin / Registrar final approval, after which your verifiable digital document is generated automatically. Clearance is decided in parallel by the Library, Hostel and Accounts officers from their records, then the Registrar. You only see your own applications, and you can delete a request made by mistake before a final decision."
+      ? "Start a new request, follow its progress, or see your support — all in one place."
       : user.role === "FACULTY"
         ? `New applications from your department (Department of ${user.department}) waiting for your Batch Advisor / Department Faculty review (step 1 of 2). Approving sends an application to the Department Admin / Registrar for the final decision.`
         : "Every student application. Those awaiting final approval have passed Batch Advisor / Department Faculty review — or, for clearance, Library, Hostel and Accounts approval — and need your Registrar decision.";
@@ -82,14 +90,51 @@ export default async function Applications() {
     canDelete: user.role === "STUDENT" && ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status),
   }));
 
+  const myCases = user.role === "STUDENT" && tab === "support" ? await visibleCases(user) : [];
+  const tracks = user.role === "STUDENT" && tab === "progress" ? await trackForStudent(user) : [];
   return (
     <div className="space-y-5">
       <PageHeader title={title} intro={intro} />
-      {user.role === "STUDENT" && <StudentAlerts alerts={studentAlerts(apps)} />}
       {user.role === "STUDENT" && (
+        <Tabs
+          active={`/applications?tab=${tab}`}
+          tabs={[
+            ["/applications?tab=new", "New request"],
+            ["/applications?tab=progress", "My progress"],
+            ["/applications?tab=support", "My support"],
+          ]}
+        />
+      )}
+      {user.role === "STUDENT" && tab === "support" && (
+        <>
+          <p className="muted text-sm">A friendly invitation to get help early, your agreed plan, dates and contact person.</p>
+          <SupportClient cases={JSON.parse(JSON.stringify(myCases))} owners={[]} me={{ id: user.id, role: user.role }} />
+        </>
+      )}
+      {user.role === "STUDENT" && tab === "new" && (
         <div className="card">
-          <h2 className="h-card mb-3">New application</h2>
+          <h2 className="h-card mb-3">New request</h2>
           {formProps && <NewForm {...formProps} />}
+        </div>
+      )}
+      {user.role !== "STUDENT" || tab === "progress" ? (<>
+      {user.role === "STUDENT" && <StudentAlerts alerts={studentAlerts(apps)} />}
+      {user.role === "STUDENT" && tracks.length > 0 && (
+        <div className="card">
+          <h2 className="h-card mb-1">Where each request has reached</h2>
+          <p className="faint mb-3 text-sm">This page refreshes every 15 seconds.</p>
+          <AutoRefresh />
+          <ul className="space-y-3 text-sm">
+            {tracks.map((t: any) => (
+              <li key={t.id} className="rowline pb-3 last:border-0">
+                <Link className="link font-medium" href={`/applications/${t.id}`}>{TYPE_LABEL[t.type] || t.type} #{t.id}</Link>
+                <span className="muted block">Stage: {t.stage} · Waiting with: {t.waitingWith}</span>
+                <span className="muted block">Next step: {t.nextStep}</span>
+                {t.rejectionReason && <span className="block text-red-700 dark:text-red-300">Reason: {t.rejectionReason}</span>}
+                {t.download && <Link className="link font-semibold" href={t.download.href}>Download {t.download.title} ({t.download.code})</Link>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <div className="card">
@@ -108,6 +153,7 @@ export default async function Applications() {
           }
         />
       </div>
+      </>) : null}
       {user.role === "FACULTY" && decidedByMe.length > 0 && (
         <div className="card">
           <h2 className="h-card mb-3">Recently decided by you</h2>

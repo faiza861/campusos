@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Analytics" };
+export const metadata: Metadata = { title: "Home & Analytics" };
 
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { computeAnalytics, generateInsight } from "@/lib/analytics";
-import { PageHeader, STATUS_LABEL, EmptyState } from "../ui";
+import { PageHeader, STATUS_LABEL, EmptyState, ActionCard } from "../ui";
 import PrintButton from "./PrintButton";
 import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 import Link from "next/link";
@@ -58,18 +58,35 @@ export default async function Analytics() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader
-          title="Analytics & Predictive Operations"
-          intro="Admin Office only. Figures are computed live from portal records; the insight only quotes them."
+          title="Home & Analytics"
+          intro="What needs your action, the workload forecast, and campus figures in one place."
         />
         <div className="print:hidden">
           <PrintButton />
         </div>
       </div>
+      <ActionCard
+        items={[
+          ...(a.pending.awaitingFinalApproval ? [`${a.pending.awaitingFinalApproval} application(s) are waiting for your final approval.`] : []),
+          ...(a.actionCards.stuckCount ? [`${a.actionCards.stuckCount} request(s) are stuck or past their deadline.`] : []),
+          ...(a.earlyWarning.counts["at-risk"] ? [`${a.earlyWarning.counts["at-risk"]} student(s) need support — check their cases have an owner.`] : []),
+        ]}
+        buttonHref="/applications"
+        buttonLabel="Open Applications"
+        emptyText="Nothing needs your action right now."
+      />
       <p className="faint text-xs" role="status">
-        Data as of {dataAsOf} (PKT) · {a.totals.applications} applications · {a.totals.documentsIssued} documents
-        issued · {a.totals.bookings} confirmed bookings · machine-readable version:{" "}
-        <a className="link" href="/api/analytics">/api/analytics</a>
+        Data as of {dataAsOf} (PKT) · {a.totals.applications} applications · {a.totals.documentsIssued} documents issued · {a.totals.bookings} confirmed bookings.
       </p>
+      <section className="card" aria-label="Workload forecast summary">
+        <h2 className="h-card">Workload forecast <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">Simulated</span></h2>
+        <p className="muted mt-1 text-sm">Based on simulated weekly history, not real past applications.</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+          <li><b>Busy period:</b> {a.workload.overcrowding.predictedPeakWeek} — about {a.workload.overcrowding.predictedPeakApplications} applications expected ({a.workload.overcrowding.predictedPeakDemandLevel}).</li>
+          <li><b>Overcrowding risk:</b> {a.workload.overcrowding.risk} — the peak is {a.workload.overcrowding.peakPctAboveHistoryAverage}% above the simulated average of {a.workload.overcrowding.historyAverage} per week.</li>
+          <li><b>Recommended schedule:</b> {a.workload.overcrowding.recommendations[1]}</li>
+        </ul>
+      </section>
 
       {/* Stage 4 action cards at the top, each linking to its records */}
       <section aria-label="Action cards" className="grid gap-3 md:grid-cols-3">
@@ -123,7 +140,7 @@ export default async function Analytics() {
                 <li key={dept}>
                   <div className="flex flex-wrap justify-between gap-2 text-xs"><span><b>{dept}</b></span><span>Safe {c.safe} · Watch {c.watch} · At risk — needs support {c["at-risk"]} (of {c.total})</span></div>
                   <div className="mt-1 flex h-2 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700" role="img" aria-label={`${dept}: safe ${c.safe}, watch ${c.watch}, at risk needs support ${c["at-risk"]}, of ${c.total}`}>
-                    {c.safe > 0 && <span className="h-full bg-teal-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
+                    {c.safe > 0 && <span className="h-full bg-violet-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
                     {c.watch > 0 && <span className="h-full bg-amber-500" style={{ width: `${(c.watch / c.total) * 100}%` }} />}
                     {c["at-risk"] > 0 && <span className="h-full bg-red-500" style={{ width: `${(c["at-risk"] / c.total) * 100}%` }} />}
                   </div>
@@ -136,7 +153,7 @@ export default async function Analytics() {
                 <li key={c.courseCode}>
                   <div className="flex flex-wrap justify-between gap-2 text-xs"><span><b>{c.course}</b></span><span>Safe {c.safe} · Watch {c.watch} · At risk — needs support {c["at-risk"]} (of {c.total})</span></div>
                   <div className="mt-1 flex h-2 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700" role="img" aria-label={`${c.course}: safe ${c.safe}, watch ${c.watch}, at risk needs support ${c["at-risk"]}, of ${c.total}`}>
-                    {c.safe > 0 && <span className="h-full bg-teal-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
+                    {c.safe > 0 && <span className="h-full bg-violet-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
                     {c.watch > 0 && <span className="h-full bg-amber-500" style={{ width: `${(c.watch / c.total) * 100}%` }} />}
                     {c["at-risk"] > 0 && <span className="h-full bg-red-500" style={{ width: `${(c["at-risk"] / c.total) * 100}%` }} />}
                   </div>
@@ -154,7 +171,7 @@ export default async function Analytics() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-sm"><a className="link link-action" href="/support">Open the student support case queue</a> — assign owners, check overdue follow-ups and cases with no contact in over 3 days. Private counselling notes are visible only to the case owner.</p>
+            <p className="mt-2 text-sm"><a className="link link-action" href="/support">Open the student support case queue</a> — assign owners, check overdue follow-ups and cases with no contact in over 3 days. You see case status and dates only.</p>
             <h3 className="mt-4 text-sm font-semibold">Support case queue — at risk, check case owner and contact ({a.earlyWarning.atRiskNoSupport.length})</h3>
             {a.earlyWarning.atRiskNoSupport.length === 0 ? <p className="mt-1 text-sm">Every at-risk student has a support case in the queue.</p> : (
               <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
@@ -178,7 +195,7 @@ export default async function Analytics() {
       <section className="card" aria-label="Management insight">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="h-card">Management insight</h2>
-          <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">
+          <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">
             {insight.label}
           </span>
         </div>
@@ -189,10 +206,8 @@ export default async function Analytics() {
         </ul>
         <p className="faint mt-2 text-xs">
           {insight.mode === "offline"
-            ? insight.geminiConfigured
-              ? "Gemini's narrative did not pass the number check, so this deterministic version is shown (not Gemini output)."
-              : "No Gemini key configured — deterministic narrative from the computed numbers."
-            : "Gemini wrote this from the computed numbers only; checked for invented figures."}
+            ? "Written automatically from the figures above; every number is taken from the records."
+            : "Gemini wrote this from the figures above only; checked so no number is invented."}
         </p>
       </section>
 
@@ -412,7 +427,7 @@ export default async function Analytics() {
                   <td className="min-w-[120px]">
                     <span className="block h-2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
                       <span
-                        className="block h-2 rounded-full bg-teal-600 dark:bg-teal-400"
+                        className="block h-2 rounded-full bg-violet-600 dark:bg-violet-400"
                         style={{ width: `${Math.min(100, r.utilisationPct)}%` }}
                       />
                     </span>
@@ -456,9 +471,7 @@ export default async function Analytics() {
       </section>
 
       <section className="card" aria-label="Workload forecast">
-        <details>
-        <summary className="link link-action h-card">Details — Workload forecast, MAE, RMSE and R² (simulated history)</summary>
-        <h2 className="h-card mb-2 mt-3">Workload forecast — next {a.workload.forecastWeeks} weeks (from simulated history)</h2>
+        <h2 className="h-card mb-2">Workload forecast — next {a.workload.forecastWeeks} weeks (simulated)</h2>
         <p className="muted text-sm">
           {a.workload.historyNote} Linear regression on {a.workload.historyWeeks} weeks (avg {a.workload.historyAverage}/week,
           peak {a.workload.historyPeak}, trend {a.workload.slopePerWeek}/week). {a.workload.r2PlainWords}
@@ -513,13 +526,16 @@ export default async function Analytics() {
           </table>
         </div>
 
-        <p className="muted mt-3 text-sm">
-          Backtest on the last {a.workload.backtest.holdoutWeeks} held-back simulated weeks (trained on the first{" "}
-          {a.workload.backtest.trainWeeks}): straight-line MAE {a.workload.backtest.straightLine.mae} / RMSE{" "}
-          {a.workload.backtest.straightLine.rmse}; period-aware (trend + Admission/Registration/Exam/Regular effects)
-          MAE {a.workload.backtest.periodAware.mae} / RMSE {a.workload.backtest.periodAware.rmse}.{" "}
-          {a.workload.backtest.decision} {a.workload.periodAssumption}
-        </p>
+        <details className="mt-3">
+          <summary className="link link-action text-sm font-medium">Details — forecast accuracy (MAE, RMSE and R²)</summary>
+          <p className="muted mt-2 text-sm">
+            Checked on the last {a.workload.backtest.holdoutWeeks} simulated weeks, after training on the first{" "}
+            {a.workload.backtest.trainWeeks}: straight-line MAE {a.workload.backtest.straightLine.mae} / RMSE{" "}
+            {a.workload.backtest.straightLine.rmse}; period-aware MAE {a.workload.backtest.periodAware.mae} / RMSE{" "}
+            {a.workload.backtest.periodAware.rmse}; R² {a.workload.r2}. {a.workload.backtest.decision}{" "}
+            {a.workload.periodAssumption}
+          </p>
+        </details>
         <h3 className="mt-4 text-sm font-semibold">
           Overcrowding prediction — risk: {a.workload.overcrowding.risk}
         </h3>
@@ -536,12 +552,6 @@ export default async function Analytics() {
             <li key={r}>{r}</li>
           ))}
         </ul>
-        <p className="mt-3 text-sm">
-          Pending-approval monitoring and bottleneck detail:{" "}
-          <a className="link" href="/api/ai/bottlenecks">bottleneck report (JSON)</a> — its figures are computed from
-          the same records as this page.
-        </p>
-        </details>
       </section>
 
       {/* Printable performance report */}
@@ -569,7 +579,7 @@ export default async function Analytics() {
               <tr><td>Attendance</td><td><b>{n.averageAttendancePct}%</b> overall average</td><td>{n.atRiskStudents} of {n.studentsTracked} students with a lecture/lab below {n.attendanceThresholdPct}% · {n.courseRiskRecords} components below threshold</td></tr>
               <tr><td>Fees</td><td><b>{n.feeCollectionRatePct}%</b> collected</td><td>{pkr(n.feeOutstandingPkr)} outstanding · {n.feeOverdueRecords} overdue records ({pkr(n.feeOverdueAmountPkr)})</td></tr>
               <tr><td>Bookings</td><td><b>{n.totalBookings}</b> bookings</td><td>{n.totalBookedHours} booked hours · busiest {a.insightLabels.busiestResource} at {n.busiestResourceBookedHours} h ({n.busiestResourceUtilisationPct}%) · least used {a.insightLabels.leastUsedResource} at {n.leastUsedResourceBookedHours} h</td></tr>
-              <tr><td>Workload forecast</td><td><b>{n.forecastPeakApplications}</b> peak</td><td>{a.insightLabels.forecastPeakWeek} ({a.insightLabels.forecastPeakDemandLevel}) · {n.peakPctAboveHistoryAverage}% above the {n.historyAverageWeeklyApplications}/week simulated-history average · see Details above for MAE, RMSE and R²</td></tr>
+              <tr><td>Workload forecast</td><td><b>{n.forecastPeakApplications}</b> peak</td><td>{a.insightLabels.forecastPeakWeek} ({a.insightLabels.forecastPeakDemandLevel}) · {n.peakPctAboveHistoryAverage}% above the {n.historyAverageWeeklyApplications}/week simulated-history average · see forecast Details for MAE, RMSE and R²</td></tr>
               <tr><td>Documents issued</td><td><b>{n.documentsIssued}</b></td><td>Digitally verifiable documents on record</td></tr>
             </tbody>
           </table>

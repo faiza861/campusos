@@ -6,6 +6,8 @@ import { summariseNotice, summaryLabel } from "@/lib/ai/summarise";
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!["STUDENT", "ADMIN"].includes(user.role))
+    return NextResponse.json({ error: "Notices are for students; Admin publishes them." }, { status: 403 });
   const notices = await prisma.notice.findMany({ orderBy: { createdAt: "desc" }, take: 50 });
   return NextResponse.json(
     notices.map((n) => ({ ...n, summaryLabel: summaryLabel(n.summaryMode) })),

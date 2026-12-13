@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PageHeader, StatusBadge, EmptyState } from "../ui";
+import { PageHeader, StatusBadge, EmptyState, ActionCard } from "../ui";
 import { OfficerDecisionForm, FeePaymentForm } from "./ClearanceActions";
 import {
   CLEARANCE_PENDING,
@@ -78,9 +78,15 @@ export default async function ClearanceQueue() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={`${label} clearance queue`}
-        crumb={[`${label} Clearance Queue`]}
-        intro={`You decide only the ${label} part of each clearance application, from ${label.toLowerCase()} records. Library, Hostel and Accounts decide in parallel; the certificate is issued only after all three offices approve and the Department Admin / Registrar gives final approval.`}
+        title="Clearance Queue"
+        crumb={["Clearance Queue"]}
+        intro={`You decide only the ${label} part of each clearance request, from ${label.toLowerCase()} records.`}
+      />
+      <ActionCard
+        items={waiting.slice(0, 3).map(({ app }) => `Clearance #${app.id} for ${app.applicant.name} is waiting for your ${label} decision.`)}
+        buttonHref="/clearance"
+        buttonLabel="See waiting requests"
+        emptyText={`Nothing needs your action right now. Your ${label} queue is clear.`}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="stat"><p className="h-page">{waiting.length}</p><p className="text-xs faint">Waiting for your {label} decision</p></div>
@@ -118,7 +124,7 @@ export default async function ClearanceQueue() {
                     {step.comment ? ` · your previous comment: ${step.comment}` : ""}
                   </p>
                   <p className="mt-2 flex flex-wrap gap-2">
-                    {app.clearanceSteps.map((s) => {
+                    {app.clearanceSteps.filter((s) => s.office === office).map((s) => {
                       const v = clearanceStepView(s, summary);
                       return (
                         <span key={s.id} className={`badge ${stepBadge(v.displayStatus)}`}>

@@ -82,7 +82,7 @@ export async function POST(req: Request) {
       language,
       injectionFlagged: injection,
       promptVersion: PROMPT_VERSION,
-      offlineLabel: mode === "offline-keyword" ? "Offline keyword classifier — Gemini unavailable" : null,
+      offlineLabel: mode === "offline-keyword" ? "Suggested from your sentence" : null,
       note: "Suggestion only — nothing has been submitted. Please review every field, tick any declarations yourself, then press Submit.",
     },
     { headers: rateLimitHeaders(rl) },

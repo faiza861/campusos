@@ -46,9 +46,15 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
   // Officers only open clearance applications; faculty do not decide clearance.
   if (myOffice && !isClearance) redirect("/clearance");
   if (user.role === "FACULTY" && isClearance) redirect("/applications");
+  if (user.role === "COUNSELLOR") redirect("/support");
+  if (user.role === "FACULTY" && user.department !== app.applicant.department) redirect("/applications");
   const clearance = isClearance ? await clearanceSummary(app.applicantId) : null;
   const clearanceViews =
-    clearance && isClearance ? app.clearanceSteps.map((step) => clearanceStepView(step, clearance)) : [];
+    clearance && isClearance
+      ? app.clearanceSteps
+          .filter((step) => !myOffice || step.office === myOffice)
+          .map((step) => clearanceStepView(step, clearance))
+      : [];
 
   const meta = isProcedureType(app.type) ? PROCEDURE_META[app.type] : null;
   const details = parseDetails(app.details);
@@ -329,7 +335,7 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
                 <b>{s.label}</b> <span className="faint">— {s.who}</span>
                 <span className="muted block text-xs">{s.when}</span>
                 {s.state === "current" && (
-                  <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">Current step</span>
+                  <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">Current step</span>
                 )}
               </span>
             </li>

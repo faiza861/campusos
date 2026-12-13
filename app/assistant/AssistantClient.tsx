@@ -8,16 +8,6 @@ type Msg = {
   q: string; a: string; mode: string; sources: string[]; confidence?: string;
   explanation?: { passages: Passage[]; confidence: string; mode: string; answeredBy: string; retrievalMethod: string };
 };
-const EXAMPLES = [
-  "How do I get a character certificate?",
-  "What is my attendance?",
-  "How does semester freeze work?",
-  "What happens if I withdraw from the semester?",
-  "When is the fee deadline?",
-  "What are the library hours?",
-  "Mujhe character certificate kaise milega?",
-  "کردار سرٹیفکیٹ کیسے ملے گا؟",
-];
 
 
 // Turn in-app paths in an answer (e.g. /track, /documents/CMP-XXXXXX)
@@ -32,7 +22,7 @@ function linkify(text: string) {
   );
 }
 
-export default function AssistantClient() {
+export default function AssistantClient({ suggestions }: { suggestions: string[] }) {
   const [q, setQ] = useState("");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
@@ -74,15 +64,9 @@ export default function AssistantClient() {
   return (
     <div className="space-y-4">
       <div className="card">
-        <p className="muted text-sm">
-          Ask about campus procedures — medical leave / condonation, semester freeze or withdrawal, character
-          and clearance certificates, fee installments, bonafide / transcript, booking, exams, library,
-          transport, timetable — in English, Roman Urdu or Urdu — or about your own record (attendance, fees, application status). Policy answers
-          come only from sample policies with the source cited; if something is not in the sample policies, the
-          assistant says so instead of guessing. Try an example:
-        </p>
+        <p className="muted text-sm">Try one of these, or type your own question:</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {EXAMPLES.map((s) => (
+          {suggestions.map((s) => (
             <button key={s} type="button" className="btn-secondary text-xs" disabled={loading} onClick={() => ask(s)}>
               {s}
             </button>
@@ -108,16 +92,16 @@ export default function AssistantClient() {
                 : m.mode === "clarify"
                   ? "Needs clarification"
                   : m.mode === "action-refused"
-                    ? "Assistant cannot perform actions"
+                    ? "I can answer questions, but I cannot make changes"
                     : m.mode === "gemini"
-                ? "Gemini (grounded in sample policies)"
+                ? "Gemini, from sample policies"
                 : m.mode === "error"
                   ? "Connection error"
                   : m.mode === "personal-records"
-                    ? "Computed from your CAMPUSOS record"
+                    ? "Answered from your record"
                     : m.mode === "not-in-records"
                       ? "Not in sample policies"
-                      : "Offline KB mode — Gemini unavailable"}
+                      : "Answered from sample policies"}
               {m.confidence ? ` · Confidence: ${m.confidence}` : ""}
             </span>
           </p>
@@ -133,8 +117,7 @@ export default function AssistantClient() {
               <summary className="cursor-pointer text-xs font-medium">Why this answer</summary>
               <div className="muted mt-1.5 space-y-1.5 text-xs leading-relaxed">
                 <p>
-                  Answered by: <b>{m.explanation.answeredBy}</b> · Confidence: <b>{m.explanation.confidence}</b> ·
-                  Retrieval: <b>{m.explanation.retrievalMethod}</b>
+                  Answered by: <b>{m.explanation.answeredBy}</b> · Confidence: <b>{m.explanation.confidence}</b>
                 </p>
                 {m.explanation.passages.length === 0 ? (
                   <p>No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>
@@ -142,7 +125,7 @@ export default function AssistantClient() {
                   m.explanation.passages.map((p) => (
                     <div key={p.title} className="card">
                       <p className="break-words"><b>{p.title}</b> <span className="faint break-words">({p.source}
-                        {p.similarity !== null ? ` · similarity ${p.similarity}` : p.score !== null ? ` · score ${p.score}` : ""})</span></p>
+                        )</span></p>
                       <p className="mt-1 whitespace-pre-wrap">{p.passage}</p>
                     </div>
                   ))
@@ -182,8 +165,7 @@ export default function AssistantClient() {
         </button>
       </form>
       <p className="faint text-xs">
-        Prompt-injection guardrail active: instructions hidden inside your question are ignored. Every call is
-        logged (model, prompt version, latency, fallback) — no full question text is stored, only its hash.
+        The assistant only answers questions — it cannot approve, change or delete anything. Your question text is not stored.
       </p>
     </div>
   );

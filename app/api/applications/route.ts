@@ -15,6 +15,8 @@ import {
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role === "COUNSELLOR")
+    return NextResponse.json({ error: "Applications are not part of the counsellor role." }, { status: 403 });
   const officerOffice = officeForRole(user.role);
   const apps = await prisma.application.findMany({
     where:
@@ -35,7 +37,12 @@ export async function GET() {
     },
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json(apps);
+  // Officers only ever receive their own office's clearance part.
+  return NextResponse.json(
+    officerOffice
+      ? apps.map((a) => ({ ...a, clearanceSteps: a.clearanceSteps.filter((step) => step.office === officerOffice) }))
+      : apps,
+  );
 }
 
 export async function POST(req: Request) {

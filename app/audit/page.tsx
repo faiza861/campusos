@@ -71,7 +71,7 @@ export default async function Audit({
     <div className="space-y-4">
       <PageHeader
         title="Audit Log"
-        intro="Admin Office only. A searchable, filterable record of every request, decision, booking, notice (including deletions) and certificate issued through the portal."
+        intro="A searchable record of every request, decision, booking, notice and certificate."
       />
 
       <form method="get" action="/audit" className="card space-y-3 print:hidden" role="search">
@@ -170,7 +170,7 @@ export default async function Audit({
                     </td>
                     <td>{l.actorName}</td>
                     <td>
-                      <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">
+                      <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">
                         {l.action}
                       </span>
                     </td>

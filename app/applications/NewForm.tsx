@@ -65,7 +65,7 @@ export default function NewForm({
         setFields({ ...(d.fields || {}) });
         setMsg(null);
         setSmartMsg(
-          `${d.mode === "gemini" ? "Gemini" : "Offline classifier"} suggested: ${d.label} (confidence ${d.confidence}). ` +
+          `${d.mode === "gemini" ? "Gemini" : "Suggested from your sentence"} suggested: ${d.label} (confidence ${d.confidence}). ` +
             `Nothing has been submitted — please review every field below, tick any declarations yourself, then press Submit.`,
         );
       } else {
