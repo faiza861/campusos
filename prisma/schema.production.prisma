@@ -26,6 +26,9 @@ model User {
   documents Document[]
   bookings Booking[]
   attendance AttendanceRecord[]
+  marks MarksRecord[]
+  supportActionsReceived SupportAction[] @relation("SupportStudent")
+  supportActionsRecorded SupportAction[] @relation("SupportRecorder")
   fees FeeRecord[]
   libraryRecords LibraryRecord[]
   hostelRecords HostelRecord[]
@@ -234,4 +237,38 @@ model WeeklyWorkload {
   weekIndex Int
   applications Int
   period String @default("Regular")
+}
+
+// Stage 4: labelled SAMPLE marks per course. Quizzes/assignments out
+// of 20 + Mid out of 30 = marks available so far (out of 50); Terminal
+// out of 50 is pending (null) until sat. Early-warning rules in
+// lib/early-warning.mjs read these rows; they are demonstration data.
+model MarksRecord {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  courseCode String
+  courseName String
+  teacher String
+  quizzesAssignments Int
+  mid Int
+  terminal Int?
+  createdAt DateTime @default(now())
+  @@unique([userId, courseCode])
+}
+
+// Stage 4: a support action recorded by faculty for a student who
+// needs support (meeting / message / extra class + note + date). The
+// student can see it. Stage 5 support cases will extend this table
+// (e.g. a nullable case link) rather than replace the history.
+model SupportAction {
+  id Int @id @default(autoincrement())
+  studentId Int
+  student User @relation("SupportStudent", fields: [studentId], references: [id])
+  recordedById Int
+  recordedBy User @relation("SupportRecorder", fields: [recordedById], references: [id])
+  kind String
+  note String
+  actionDate DateTime
+  createdAt DateTime @default(now())
 }

@@ -8,6 +8,9 @@ import { computeAnalytics, generateInsight } from "@/lib/analytics";
 import { PageHeader, STATUS_LABEL, EmptyState } from "../ui";
 import PrintButton from "./PrintButton";
 import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
+import Link from "next/link";
+// @ts-ignore - plain JS module with unit tests
+import { LEVEL_LABEL } from "@/lib/early-warning.mjs";
 
 const pkr = (n: number) => `PKR ${n.toLocaleString("en-US")}`;
 const fmtDate = (iso: string | null) =>
@@ -38,7 +41,7 @@ export default async function Analytics() {
     [String(a.attendance.atRiskCount), `Students with a lecture/lab below ${a.attendance.thresholdPct}% (of ${a.attendance.studentsTracked} tracked)`],
     [`${a.fees.collectionRatePct}%`, `Fee collected — ${pkr(a.fees.totalPaid)} of ${pkr(a.fees.totalDue)}`],
     [`${a.turnaround.finalDecision.avgHours} h`, `Average final-decision turnaround (${a.turnaround.finalDecision.sampleSize} decided cases)`],
-    [String(a.workload.overcrowding.predictedPeakApplications), `Forecast peak applications (${a.workload.overcrowding.predictedPeakWeek}, ${a.workload.overcrowding.predictedPeakDemandLevel})`],
+    [`${a.earlyWarning.counts["at-risk"]} / ${a.earlyWarning.counts.watch} / ${a.earlyWarning.counts.safe}`, `Students at risk — needs support / watch / safe (clear rules, sample marks)`],
   ];
 
   const maxVal = Math.max(1, ...a.workload.history.map((h) => h.applications), ...a.workload.forecastNext4Weeks);
@@ -67,6 +70,99 @@ export default async function Analytics() {
         issued · {a.totals.bookings} confirmed bookings · machine-readable version:{" "}
         <a className="link" href="/api/analytics">/api/analytics</a>
       </p>
+
+      {/* Stage 4 action cards at the top, each linking to its records */}
+      <section aria-label="Action cards" className="grid gap-3 md:grid-cols-3">
+        <div className="card">
+          <h2 className="h-card">Stuck requests ({a.actionCards.stuckCount})</h2>
+          <p className="faint mt-1 text-xs">Pending over 3 days or past their deadline, oldest first.</p>
+          {a.actionCards.stuckRequests.length === 0 ? <p className="mt-2 text-sm">Nothing is stuck.</p> : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {a.actionCards.stuckRequests.map((p) => (
+                <li key={p.id}><Link className="link link-action" href={`/applications/${p.id}`}>#{p.id} {p.typeLabel}</Link> — {p.applicant}, {p.ageDays} days old{p.deadlineBreached ? ", deadline breached" : ""}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="card">
+          <h2 className="h-card">Near deadlines ({a.actionCards.nearDeadlineCount})</h2>
+          <p className="faint mt-1 text-xs">Deadline breached or due within 48 hours.</p>
+          {a.actionCards.nearDeadlines.length === 0 ? <p className="mt-2 text-sm">No deadlines are near.</p> : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {a.actionCards.nearDeadlines.map((p) => (
+                <li key={p.id}><Link className="link link-action" href={`/applications/${p.id}`}>#{p.id} {p.typeLabel}</Link> — {p.applicant}, deadline {fmtDate(p.deadline)}{p.deadlineBreached ? " (breached)" : ""}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="card">
+          <h2 className="h-card">Overdue fees ({a.actionCards.overdueFeeCount})</h2>
+          <p className="faint mt-1 text-xs">Overdue fee records; follow up via the Accounts clearance queue.</p>
+          {a.actionCards.overdueFees.length === 0 ? <p className="mt-2 text-sm">No overdue fees.</p> : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {a.actionCards.overdueFees.map((f) => (
+                <li key={f.id}><Link className="link link-action" href="/clearance">{f.name}{f.studentId ? ` (${f.studentId})` : ""}</Link> — {pkr(f.outstanding)} outstanding, due {f.dueDate}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      {/* Stage 4 early warning: clear rules, exact reasons */}
+      <section className="card" aria-label="Early warning">
+        <h2 className="h-card">Early warning — students who need support</h2>
+        <p className="muted mt-1 text-sm">{a.earlyWarning.sampleDataNote} Safe {a.earlyWarning.counts.safe} · Watch {a.earlyWarning.counts.watch} · At risk — needs support {a.earlyWarning.counts["at-risk"]} (of {a.earlyWarning.counts.total} students).</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+          {a.earlyWarning.rules.map((r: string) => <li key={r}>{r}</li>)}
+        </ul>
+        <div className="mt-3 grid gap-5 lg:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-semibold">Safe / watch / at-risk by department</h3>
+            <ul className="mt-2 space-y-2 text-sm">
+              {Object.entries(a.earlyWarning.byDepartment).map(([dept, c]: [string, any]) => (
+                <li key={dept}>
+                  <div className="flex flex-wrap justify-between gap-2 text-xs"><span><b>{dept}</b></span><span>Safe {c.safe} · Watch {c.watch} · At risk — needs support {c["at-risk"]} (of {c.total})</span></div>
+                  <div className="mt-1 flex h-2 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700" role="img" aria-label={`${dept}: safe ${c.safe}, watch ${c.watch}, at risk needs support ${c["at-risk"]}, of ${c.total}`}>
+                    {c.safe > 0 && <span className="h-full bg-teal-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
+                    {c.watch > 0 && <span className="h-full bg-amber-500" style={{ width: `${(c.watch / c.total) * 100}%` }} />}
+                    {c["at-risk"] > 0 && <span className="h-full bg-red-500" style={{ width: `${(c["at-risk"] / c.total) * 100}%` }} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <h3 className="mt-4 text-sm font-semibold">Safe / watch / at-risk by course</h3>
+            <ul className="mt-2 space-y-2 text-sm">
+              {a.earlyWarning.byCourse.map((c: any) => (
+                <li key={c.courseCode}>
+                  <div className="flex flex-wrap justify-between gap-2 text-xs"><span><b>{c.course}</b></span><span>Safe {c.safe} · Watch {c.watch} · At risk — needs support {c["at-risk"]} (of {c.total})</span></div>
+                  <div className="mt-1 flex h-2 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700" role="img" aria-label={`${c.course}: safe ${c.safe}, watch ${c.watch}, at risk needs support ${c["at-risk"]}, of ${c.total}`}>
+                    {c.safe > 0 && <span className="h-full bg-teal-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
+                    {c.watch > 0 && <span className="h-full bg-amber-500" style={{ width: `${(c.watch / c.total) * 100}%` }} />}
+                    {c["at-risk"] > 0 && <span className="h-full bg-red-500" style={{ width: `${(c["at-risk"] / c.total) * 100}%` }} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">Flagged students with the exact reason</h3>
+            <ul className="mt-2 space-y-3 text-sm">
+              {a.earlyWarning.students.filter((st: any) => st.level !== "safe").map((st: any) => (
+                <li key={st.userId} className="rowline pb-2 last:border-0">
+                  <p><b>{st.name}</b> ({st.studentId || "—"}, {st.department}) — {(LEVEL_LABEL as Record<string,string>)[st.level]}{st.supportActionCount > 0 ? ` · ${st.supportActionCount} support action(s) recorded` : " · no support action yet"}</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">{st.reasons.map((r: string) => <li key={r}>{r}</li>)}</ul>
+                </li>
+              ))}
+            </ul>
+            <h3 className="mt-4 text-sm font-semibold">At risk with no support action yet ({a.earlyWarning.atRiskNoSupport.length})</h3>
+            {a.earlyWarning.atRiskNoSupport.length === 0 ? <p className="mt-1 text-sm">Every at-risk student has a recorded support action.</p> : (
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                {a.earlyWarning.atRiskNoSupport.map((st: any) => <li key={st.userId}>{st.name} ({st.studentId || "—"}, {st.department}) — needs support; ask their department faculty to record a support action.</li>)}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Top bottleneck + suggested action FIRST, above charts and insight */}
       <section className="card" aria-label="Top bottleneck">
@@ -359,7 +455,9 @@ export default async function Analytics() {
       </section>
 
       <section className="card" aria-label="Workload forecast">
-        <h2 className="h-card mb-2">Workload forecast — next {a.workload.forecastWeeks} weeks (from simulated history)</h2>
+        <details>
+        <summary className="link link-action h-card">Details — Workload forecast, MAE, RMSE and R² (simulated history)</summary>
+        <h2 className="h-card mb-2 mt-3">Workload forecast — next {a.workload.forecastWeeks} weeks (from simulated history)</h2>
         <p className="muted text-sm">
           {a.workload.historyNote} Linear regression on {a.workload.historyWeeks} weeks (avg {a.workload.historyAverage}/week,
           peak {a.workload.historyPeak}, trend {a.workload.slopePerWeek}/week). {a.workload.r2PlainWords}
@@ -397,7 +495,7 @@ export default async function Analytics() {
         <div className="mt-3 overflow-x-auto">
           <table className="tbl min-w-[480px]">
             <thead>
-              <tr><th>Forecast week</th><th>Predicted applications</th><th>Demand level</th><th>Why this forecast</th></tr>
+              <tr><th>Forecast week</th><th>Predicted applications</th><th>Period (simulated cycle)</th><th>Why this forecast</th></tr>
             </thead>
             <tbody>
               {a.workload.forecast.map((f) => (
@@ -405,8 +503,7 @@ export default async function Analytics() {
                   <td>{f.label}</td>
                   <td><b>{f.applications}</b></td>
                   <td>
-                    {f.demandLevel}
-                    {f.nearestPeriodAvg !== null ? ` (closest to the ${f.nearestPeriod} average of ${f.nearestPeriodAvg}/week)` : ""}
+                    {f.period} period{f.nearestPeriodAvg !== null ? ` (simulated ${f.period} average ${f.nearestPeriodAvg}/week)` : ""}
                   </td>
                   <td>{f.explanation}</td>
                 </tr>
@@ -443,6 +540,7 @@ export default async function Analytics() {
           <a className="link" href="/api/ai/bottlenecks">bottleneck report (JSON)</a> — its figures are computed from
           the same records as this page.
         </p>
+        </details>
       </section>
 
       {/* Printable performance report */}
@@ -470,7 +568,7 @@ export default async function Analytics() {
               <tr><td>Attendance</td><td><b>{n.averageAttendancePct}%</b> overall average</td><td>{n.atRiskStudents} of {n.studentsTracked} students with a lecture/lab below {n.attendanceThresholdPct}% · {n.courseRiskRecords} components below threshold</td></tr>
               <tr><td>Fees</td><td><b>{n.feeCollectionRatePct}%</b> collected</td><td>{pkr(n.feeOutstandingPkr)} outstanding · {n.feeOverdueRecords} overdue records ({pkr(n.feeOverdueAmountPkr)})</td></tr>
               <tr><td>Bookings</td><td><b>{n.totalBookings}</b> bookings</td><td>{n.totalBookedHours} booked hours · busiest {a.insightLabels.busiestResource} at {n.busiestResourceBookedHours} h ({n.busiestResourceUtilisationPct}%) · least used {a.insightLabels.leastUsedResource} at {n.leastUsedResourceBookedHours} h</td></tr>
-              <tr><td>Workload forecast</td><td><b>{n.forecastPeakApplications}</b> peak</td><td>{a.insightLabels.forecastPeakWeek} ({a.insightLabels.forecastPeakDemandLevel}) · {n.peakPctAboveHistoryAverage}% above the {n.historyAverageWeeklyApplications}/week simulated-history average · R² = {n.r2} ({n.r2ExplainedPct}% of variation explained)</td></tr>
+              <tr><td>Workload forecast</td><td><b>{n.forecastPeakApplications}</b> peak</td><td>{a.insightLabels.forecastPeakWeek} ({a.insightLabels.forecastPeakDemandLevel}) · {n.peakPctAboveHistoryAverage}% above the {n.historyAverageWeeklyApplications}/week simulated-history average · see Details above for MAE, RMSE and R²</td></tr>
               <tr><td>Documents issued</td><td><b>{n.documentsIssued}</b></td><td>Digitally verifiable documents on record</td></tr>
             </tbody>
           </table>

@@ -12,6 +12,9 @@ import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance"
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
 import { attendanceSummary } from "@/lib/student-record";
+import { assessedStudents, summariseAssessments } from "@/lib/early-warning-server";
+import { StudentWhatToDo, FacultyEarlyWarning } from "./EarlyWarning";
+import { trackForStudent } from "@/lib/track-server";
 
 function AttendanceBar({ label, comp }: { label: string; comp: { attended: number; total: number; pct: number; pctExact: number; belowThreshold: boolean; classesNeeded: number } }) {
   return (
@@ -81,6 +84,11 @@ export default async function Dashboard() {
     const att = await attendanceSummary(user.id);
     const attPct = att.pct;
     const fee = await prisma.feeRecord.findFirst({ where: { userId: user.id }, orderBy: { id: "desc" } });
+    const [me] = await assessedStudents({ id: user.id });
+    const supportActions = await prisma.supportAction.findMany({ where: { studentId: user.id }, orderBy: { actionDate: "desc" }, include: { recordedBy: { select: { name: true } } } });
+    const advisor = await prisma.user.findFirst({ where: { role: "FACULTY", department: user.department }, select: { name: true } });
+    const tracked = await trackForStudent(user);
+    const pendingTracked = tracked.filter((t: any) => !/completed/i.test(t.stage)).map((t: any) => ({ id: t.id, label: TYPE_LABEL[t.type] || t.type, stage: t.stage, deadline: t.deadline || null }));
     return (
       <div className="space-y-5">
         {heading}
@@ -109,6 +117,15 @@ export default async function Dashboard() {
             </ul>
           )}
         </div>
+        {me && (
+          <StudentWhatToDo
+            me={me}
+            pending={pendingTracked}
+            fee={fee ? { semester: fee.semester, outstanding: Math.max(0, fee.amountDue - fee.amountPaid), dueDate: fee.dueDate, status: fee.status } : null}
+            advisorName={advisor?.name || null}
+            supportActions={supportActions.map((a) => ({ id: a.id, kind: a.kind, note: a.note, actionDate: a.actionDate, recordedByName: a.recordedBy.name }))}
+          />
+        )}
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">
             <h2 className="mb-2 h-card">My requests</h2>
@@ -138,22 +155,23 @@ export default async function Dashboard() {
     const queue = await prisma.application.findMany({ where: { status: "SUBMITTED", applicant: { department: user.department } }, include: { applicant: true }, orderBy: { createdAt: "asc" }, take: 10 });
     const decided = await prisma.approvalStep.findMany({ where: { approverId: user.id }, include: { application: { include: { applicant: true } } }, orderBy: { createdAt: "desc" }, take: 5 });
     const myBookings = await prisma.booking.findMany({ where: { userId: user.id, status: "CONFIRMED" }, orderBy: { date: "asc" }, take: 6 });
-    const attRows = await prisma.attendanceRecord.findMany({ include: { user: true } });
-    const byStudent = new Map<number, { name: string; studentId: string | null; rows: typeof attRows }>();
-    for (const r of attRows) { const e = byStudent.get(r.userId) ?? { name: r.user.name, studentId: r.user.studentId, rows: [] }; e.rows.push(r); byStudent.set(r.userId, e); }
-    const atRisk = [...byStudent.values()].map(async (e) => e).length ? await Promise.all([...byStudent.entries()].map(async ([uid, e]) => { const sum = await attendanceSummary(uid); return { name: e.name, studentId: e.studentId, pct: sum.pct, warnings: sum.warnings }; })).then((all) => all.filter((p) => p.warnings.length > 0)) : [];
+    // Stage 4: department-only early-warning list, at-risk first.
+    // No fee records are loaded for faculty at all.
+    const deptStudents = await assessedStudents({ department: user.department });
+    const atRisk = deptStudents.filter((x) => x.level === "at-risk");
+    const deptSummary = summariseAssessments(deptStudents);
     return (
       <div className="space-y-5">
         {heading}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="stat"><p className="h-page">{queue.length}</p><p className="text-xs faint">Awaiting your review</p></div>
-          <div className="stat"><p className="h-page">{atRisk.length}</p><p className="text-xs faint">Students at risk (any lecture/lab &lt;80%)</p></div>
+          <div className="stat"><p className="h-page">{atRisk.length}</p><p className="text-xs faint">Students at risk — needs support (attendance/marks rules)</p></div>
           <div className="stat"><p className="h-page">{myBookings.length}</p><p className="text-xs faint">My room / lab bookings</p></div>
           <div className="stat"><p className="h-page">{decided.length}</p><p className="text-xs faint">Recent decisions by you</p></div>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">
-            <h2 className="mb-2 h-card">Review queue — step 1 of 2</h2>
+            <h2 className="mb-2 h-card">Requests waiting for me — oldest first (step 1 of 2)</h2>
             <p className="mb-2 text-xs faint">You review new student applications first (Batch Advisor / Department Faculty, step 1). Approved applications then go to the Department Admin / Registrar for the final decision.</p>
             {queue.length === 0 ? <EmptyState title="Review queue is clear">Nothing is waiting for your review. New student applications will appear here.</EmptyState> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
@@ -168,12 +186,7 @@ export default async function Dashboard() {
             )}
           </div>
           <div className="space-y-5">
-            <div className="card">
-              <h2 className="mb-2 h-card">Students needing support</h2>
-              {atRisk.length === 0 ? <EmptyState title="No students at risk">No student has a lecture or lab below 80% (the credit threshold). Keep monitoring attendance each week.</EmptyState> : (
-                <ul className="space-y-1 text-sm">{atRisk.map((p) => <li key={p.name}><b>{p.name}</b> ({p.studentId || "—"}) — {p.pct}% overall average; below 80%: {p.warnings.map((w) => `${w.course} ${w.kind} ${w.pctExact}%`).join(", ")}</li>)}</ul>
-              )}
-            </div>
+            <FacultyEarlyWarning students={deptStudents} byCourse={deptSummary.byCourse} department={user.department} />
             <div className="card">
               <h2 className="mb-2 h-card">My bookings</h2>
               {myBookings.length === 0 ? <EmptyState title="No upcoming bookings" action={<Link href="/timetable">Book a room, lab or equipment</Link>}>You have no upcoming bookings.</EmptyState> : (

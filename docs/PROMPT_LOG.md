@@ -310,3 +310,24 @@ assistant, clearance per-office waiting-with/reasons, 15-second
 auto-refresh pausing when the tab is hidden, helpful empty state.
 323 tests passed. Deployment still rate-limited on Vercel; verified
 locally (build, tests, 360px screenshot), not live yet.
+
+## 2026-12-13 — Stage 4: Early-warning analytics (clear rules)
+
+Prompt intent (paraphrased): rule-based early warning, not AI
+guesses — labelled sample marks (quizzes/assignments /20, Mid /30,
+Terminal /50 pending), rules shown on screen with exact reasons
+(at risk: any lecture/lab below 80% or marks below 50% so far;
+watch: 80–<85% or 50–<60%), student "What you should do" card,
+faculty department-only list with support-action recording and no
+fee details, admin action cards and safe/watch/at-risk counts by
+department and course, forecast/MAE/RMSE/R² in collapsed Details,
+consistent forecast period label, supportive "needs support"
+wording, boundary and access tests.
+Outcome: shared rules in `lib/early-warning.mjs`, MarksRecord and
+SupportAction tables (both schemas), seeded safe/watch/at-risk
+students, student/faculty/admin views as specified, forecast
+demand label now matches the assumed period (a Regular week is
+never called Exam-level demand). 346 tests passed (323 + 23).
+Deployment still rate-limited on Vercel; verified locally (seed,
+tsc, build, tests, 360px student/faculty/admin screenshots), not
+live yet. Production needs redeploy + db:push:prod + seed:prod.

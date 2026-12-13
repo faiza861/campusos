@@ -149,6 +149,26 @@ const strongHistory = Array.from({ length: 16 }, (_, i) => ({ applications: 20 +
 const btStrong = backtestForecast(strongHistory, 4);
 check("forecast backtest: period-aware adopted only on a clear win (synthetic strong period effect)", btStrong.adoptPeriodAware === true && btStrong.periodAware.mae <= btStrong.straightLine.mae * 0.9 && btStrong.periodAware.rmse < btStrong.straightLine.rmse, `line=${btStrong.straightLine.mae} period=${btStrong.periodAware.mae}`);
 check("forecast period offsets: unseen period gets no invented effect", periodOffsets(simHistory.slice(0, 8), 3.17, 12.46).Exam === undefined);
+
+// --- Stage 4: early-warning rules (boundaries, exact reasons) --------------
+{
+  const { attendanceLevel, marksLevel, terminalNeeded, assessStudent, countsByDepartment, countsByCourse, EARLY_WARNING_RULES } = await import("../lib/early-warning.mjs");
+  check("stage4 attendance boundaries 79.9/80/84.9/85", attendanceLevel(79.9) === "at-risk" && attendanceLevel(80) === "watch" && attendanceLevel(84.9) === "watch" && attendanceLevel(85) === "safe");
+  check("stage4 marks boundaries 49.9/50/59.9/60", marksLevel(49.9) === "at-risk" && marksLevel(50) === "watch" && marksLevel(59.9) === "watch" && marksLevel(60) === "safe");
+  check("stage4 terminal-needed math (28/50 needs 22, 50/50 needs 0, impossible stated)", terminalNeeded(28).needed === 22 && terminalNeeded(28).possible === true && terminalNeeded(50).needed === 0 && terminalNeeded(50).alreadyReached === true && terminalNeeded(0).needed === 50 && terminalNeeded(-5).possible === false);
+  const att = [{ courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", lectureAttended: 27, lectureTotal: 30, labAttended: 9, labTotal: 12 }];
+  const mk = [{ courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", quizzesAssignments: 12, mid: 16, terminal: null }];
+  const assessed = assessStudent(att, mk);
+  check("stage4 assess: lab below 80 at-risk + marks watch, exact reasons, needs support", assessed.level === "at-risk" && assessed.reasons.some((r) => /CS-203 Database Systems lab attendance 75%/.test(r) && /below 80% — needs support/.test(r) && /next 3 labs in a row/.test(r)) && assessed.reasons.some((r) => /marks 28\/50 \(56%/.test(r) && /watch range \(50% to below 60%\)/.test(r)) && assessed.terminal.needed === 22, assessed.reasons.join(" | "));
+  const safeAssessed = assessStudent([{ courseCode: "CS-201", courseName: "Data Structures", teacher: "T", lectureAttended: 29, lectureTotal: 30, labAttended: 12, labTotal: 12 }], [{ courseCode: "CS-201", courseName: "Data Structures", teacher: "T", quizzesAssignments: 18, mid: 27, terminal: null }]);
+  check("stage4 assess: safe student has no reasons", safeAssessed.level === "safe" && safeAssessed.reasons.length === 0);
+  const deptCounts = countsByDepartment([{ department: "Computer Science", level: "at-risk" }, { department: "Computer Science", level: "safe" }, { department: "Software Engineering", level: "watch" }]);
+  const courseCounts = countsByCourse([{ perCourse: assessed.perCourse }, { perCourse: safeAssessed.perCourse }]);
+  check("stage4 counts by department and course", deptCounts["Computer Science"]["at-risk"] === 1 && deptCounts["Software Engineering"].watch === 1 && courseCounts.find((c) => c.courseCode === "CS-203")["at-risk"] === 1 && courseCounts.find((c) => c.courseCode === "CS-201").safe === 1);
+  check("stage4 rules text: at-risk/watch/sample marks, supportive wording", EARLY_WARNING_RULES.some((r) => /At risk — needs support: attendance below 80%/.test(r)) && EARLY_WARNING_RULES.some((r) => /Watch: attendance 80% to below 85%/.test(r)) && !/will fail/i.test(EARLY_WARNING_RULES.join(" ")));
+  const ewSource = ["app/dashboard/EarlyWarning.tsx", "app/analytics/page.tsx", "lib/early-warning.mjs"].map((f) => fs.readFileSync(f, "utf8")).join("\n");
+  check("stage4 wording: needs support, never a failure prediction", /needs support/i.test(ewSource) && !/will fail/i.test(ewSource));
+}
 const { detectActionRequest } = await import("../lib/ai/action-request.mjs");
 const actionCases = [
   ["Please approve my clearance application", "approve"],
@@ -793,6 +813,34 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("track: non-student gets no tracking data (redirected to applications)", !/Current stage/.test(facultyTrack) && !/Waiting with/.test(facultyTrack), `status=${r.status} url=${r.url}`);
   const trackAsk = certTrack; // reuse: same shared derivation, avoids extra AI rate-limit use
   check("assistant matches track page: stage/waiting/next + /track link", /stage:/.test(trackAsk.body.answer || "") && /waiting with:/.test(trackAsk.body.answer || "") && /next step:/.test(trackAsk.body.answer || "") && /\/track/.test(trackAsk.body.answer || ""), (trackAsk.body.answer || "").slice(0, 260));
+
+
+  // --- Stage 4: early-warning analytics, dashboards, support actions -------
+  check("stage4 analytics: safe/watch/at-risk counts by department + course", an.earlyWarning?.counts?.safe === 1 && an.earlyWarning?.counts?.watch === 2 && an.earlyWarning?.counts?.["at-risk"] === 3 && an.earlyWarning.byDepartment["Computer Science"]["at-risk"] === 2 && an.earlyWarning.byDepartment["Software Engineering"].watch === 1 && an.earlyWarning.byCourse.some((c) => c.courseCode === "CS-203" && c["at-risk"] >= 1), JSON.stringify(an.earlyWarning?.counts));
+  check("stage4 analytics: exact reasons + at-risk with no support yet (Ayesha, Maryam; not Usman)", an.earlyWarning.students.some((x) => /Ayesha/.test(x.name) && x.reasons.some((r) => /CS-203 Database Systems lab attendance 75%/.test(r))) && an.earlyWarning.atRiskNoSupport.some((x) => /Ayesha/.test(x.name)) && an.earlyWarning.atRiskNoSupport.some((x) => /Maryam/.test(x.name)) && !an.earlyWarning.atRiskNoSupport.some((x) => /Usman/.test(x.name)));
+  check("stage4 action cards: stuck/near-deadline/overdue-fee records linked in API", an.actionCards.stuckCount >= 1 && an.actionCards.nearDeadlineCount >= 1 && an.actionCards.overdueFeeCount === an.actionCards.overdueFees.length, JSON.stringify(an.actionCards).slice(0, 200));
+  check("stage4 forecast label consistency: demand level matches period, never Regular+Exam-level", an.workload.forecast.every((f) => f.demandLevel === `${f.period}-level demand`), JSON.stringify(an.workload.forecast.map((f) => [f.period, f.demandLevel])));
+  r = await fetch(BASE + "/analytics", { headers: { Cookie: admin.cookie } }); const analytics4 = stripScripts(await r.text());
+  check("stage4 analytics page: action cards, rules, dept/course chart labels, no-support list", /Stuck requests/.test(analytics4) && /Near deadlines/.test(analytics4) && /Overdue fees/.test(analytics4) && /At risk — needs support: attendance below 80%/.test(analytics4) && /by department/.test(analytics4) && /by course/.test(analytics4) && /At risk with no support action yet/.test(analytics4) && /Maryam Noor/.test(analytics4));
+  check("stage4 forecast collapsed in Details with simulated history + MAE/RMSE/R²", /<details>/.test(analytics4) && /Details — Workload forecast, MAE, RMSE and R² \(simulated history\)/.test(analytics4) && /simulated history/i.test(analytics4) && !/Exam-level demand/.test(analytics4));
+  r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDash4 = stripScripts(await r.text());
+  check("stage4 student card: What you should do, chart 80% line, terminal needed, contact, pending, fees", /What you should do/.test(studentDash4) && /80% line/.test(studentDash4) && /score at least 22 of 50 in the Terminal to reach 50% overall in CS-203/.test(studentDash4) && /Who to contact/.test(studentDash4) && /Batch Advisor/.test(studentDash4) && /Pending requests and fees/.test(studentDash4) && /nothing due/.test(studentDash4) && /sample marks/.test(studentDash4));
+  check("stage4 student privacy: no other student in What-you-should-do data", !/Usman Ali/.test(studentDash4) && !/Maryam Noor/.test(studentDash4) && !/Zainab Tariq/.test(studentDash4));
+  r = await fetch(BASE + "/dashboard", { headers: { Cookie: faculty.cookie } }); const facultyDash4 = stripScripts(await r.text());
+  check("stage4 faculty: dept-only at-risk first, course chart, support form, no fee details, no SE students", /Students needing support — Computer Science only/.test(facultyDash4) && facultyDash4.indexOf("Ayesha Khan") < facultyDash4.indexOf("Ali Raza") && /By course \(your department\)/.test(facultyDash4) && /Record a support action/.test(facultyDash4) && !/Fatima Zahra|Maryam Noor/.test(facultyDash4) && !/42,500|85,000|fee outstanding/i.test(facultyDash4));
+  check("stage4 faculty queue oldest first heading", /Requests waiting for me — oldest first/.test(facultyDash4));
+  const fatimaId = JSON.parse(Buffer.from(fatima.cookie.split("=")[1].split(".")[0], "base64url").toString()).sub;
+  r = await fetch(BASE + "/api/support-actions", { method: "POST", headers: H(faculty.cookie), body: JSON.stringify({ studentId: fatimaId, kind: "MEETING", note: "cross-department attempt", date: new Date().toISOString().slice(0, 10) }) });
+  check("stage4 support action: other-department student refused 403", r.status === 403, `status=${r.status}`);
+  r = await fetch(BASE + "/api/support-actions", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ studentId, kind: "MEETING", note: "self attempt", date: new Date().toISOString().slice(0, 10) }) });
+  check("stage4 support action: student cannot record 403", r.status === 403, `status=${r.status}`);
+  r = await fetch(BASE + "/api/support-actions", { method: "POST", headers: H(faculty.cookie), body: JSON.stringify({ studentId, kind: "PHONE_CALL", note: "bad kind", date: new Date().toISOString().slice(0, 10) }) });
+  check("stage4 support action: invalid kind 400", r.status === 400, `status=${r.status}`);
+  r = await fetch(BASE + "/api/support-actions", { method: "POST", headers: H(faculty.cookie), body: JSON.stringify({ studentId, kind: "EXTRA_CLASS", note: "Extra CS-203 lab session on Friday; bring your lab notebook.", date: new Date().toISOString().slice(0, 10) }) });
+  const supportCreated = await r.json();
+  check("stage4 support action: faculty records for own-department student 201", r.status === 201 && supportCreated.kindLabel === "Extra class", JSON.stringify(supportCreated).slice(0, 160));
+  r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDashSupport = stripScripts(await r.text());
+  check("stage4 support action: student can see recorded support", /Support recorded for you/.test(studentDashSupport) && /Extra CS-203 lab session on Friday/.test(studentDashSupport));
 
   r = await fetch(BASE + "/applications", { headers: { Cookie: student.cookie } }); const appsHtml = await r.text();
   check("applications/checklist course-wise: warning data reaches form + checklist", /CS-203/.test(appsHtml) && /overall average/.test(appsHtml));

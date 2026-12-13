@@ -7,6 +7,8 @@ import { PROMPT_VERSION } from "./ai/prompt";
 import { sha256 } from "./auth";
 // @ts-ignore - plain .mjs validator, unit-tested directly by scripts/test.mjs
 import { validateInsight } from "./ai/insight-validate.mjs";
+// @ts-ignore - plain JS module with unit tests
+import { assessStudent, countsByCourse, countsByDepartment, emptyCounts, EARLY_WARNING_RULES } from "./early-warning.mjs";
 
 /**
  * CAMPUSOS analytics — single source of truth.
@@ -246,7 +248,7 @@ export function leastUsedFreeAlternative(
 }
 
 export async function computeAnalytics(now = new Date()) {
-  const [apps, attendance, fees, bookings, timetable, history, documentsIssued, noticesCount] = await Promise.all([
+  const [apps, attendance, fees, bookings, timetable, history, documentsIssued, noticesCount, marks, supportActions, studentUsers] = await Promise.all([
     prisma.application.findMany({
       include: {
         applicant: { select: { id: true, name: true, department: true, studentId: true } },
@@ -262,6 +264,9 @@ export async function computeAnalytics(now = new Date()) {
     prisma.weeklyWorkload.findMany({ orderBy: { weekIndex: "asc" } }),
     prisma.document.count(),
     prisma.notice.count(),
+    prisma.marksRecord.findMany(),
+    prisma.supportAction.findMany({ orderBy: { actionDate: "desc" } }),
+    prisma.user.findMany({ where: { role: "STUDENT" }, select: { id: true, name: true, studentId: true, department: true } }),
   ]);
   const nowMs = now.getTime();
   const HOUR = 3600 * 1000;
@@ -487,9 +492,10 @@ export async function computeAnalytics(now = new Date()) {
     // Demand-level label by the simulated-history period whose average it is
     // closest to — a similarity label, not a claim about the calendar. The
     // assumed period itself comes from the simulated cycle (lib/forecast.mjs).
-    const nearest = periodAverages.length
-      ? [...periodAverages].sort((a, b) => Math.abs(a.avgApplications - applications) - Math.abs(b.avgApplications - applications))[0]
-      : null;
+    // Demand label must agree with the week's assumed period: a Regular
+    // week is never labelled "Exam-level demand" just because its
+    // forecast value is numerically closest to the Exam average.
+    const nearest = periodAverages.find((p) => p.period === f.period) ?? null;
     return {
       weekOffset: f.weekOffset,
       label: `Forecast week ${f.weekOffset}`,
@@ -675,6 +681,41 @@ export async function computeAnalytics(now = new Date()) {
           suggestedAction: topStage.suggestedAction,
         };
 
+  // --- Stage 4 early warning: clear rules, not AI guesses ---------------
+  const supportByStudent = new Map<number, typeof supportActions>();
+  for (const a of supportActions) { const arr = supportByStudent.get(a.studentId) ?? []; arr.push(a); supportByStudent.set(a.studentId, arr); }
+  const ewStudents = studentUsers.map((u) => {
+    const a = assessStudent(
+      attendance.filter((r) => r.userId === u.id),
+      marks.filter((r) => r.userId === u.id),
+    );
+    return {
+      userId: u.id, name: u.name, studentId: u.studentId, department: u.department,
+      level: a.level, levelLabel: a.levelLabel, reasons: a.reasons, perCourse: a.perCourse,
+      supportActionCount: (supportByStudent.get(u.id) || []).length,
+    };
+  }).sort((x: any, y: any) => ({ "at-risk": 0, watch: 1, safe: 2 } as any)[x.level] - ({ "at-risk": 0, watch: 1, safe: 2 } as any)[y.level] || x.name.localeCompare(y.name));
+  const ewCounts = emptyCounts();
+  for (const st of ewStudents) { ewCounts[st.level as "safe" | "watch" | "at-risk"] += 1; ewCounts.total += 1; }
+  const earlyWarning = {
+    rules: EARLY_WARNING_RULES,
+    sampleDataNote: "Sample attendance and sample marks (quizzes/assignments /20, Mid /30, Terminal /50 pending).",
+    counts: ewCounts,
+    byDepartment: countsByDepartment(ewStudents),
+    byCourse: countsByCourse(ewStudents),
+    students: ewStudents,
+    atRiskNoSupport: ewStudents.filter((st: any) => st.level === "at-risk" && st.supportActionCount === 0),
+  };
+  // Admin action cards: stuck, near-deadline and overdue-fee records.
+  const actionCards = {
+    stuckRequests: pendingDetail.filter((p) => p.ageDays > 3 || p.deadlineBreached).slice(0, 10),
+    stuckCount: pendingDetail.filter((p) => p.ageDays > 3 || p.deadlineBreached).length,
+    nearDeadlines: pendingDetail.filter((p) => p.deadline && (p.deadlineBreached || p.dueWithin48Hours)).slice(0, 10),
+    nearDeadlineCount: pendingDetail.filter((p) => p.deadline && (p.deadlineBreached || p.dueWithin48Hours)).length,
+    overdueFees: feesSummary.overdue,
+    overdueFeeCount: feesSummary.overdueCount,
+  };
+
   return {
     generatedAt: now.toISOString(),
     topBottleneck,
@@ -692,6 +733,8 @@ export async function computeAnalytics(now = new Date()) {
     pending,
     attendance: attendanceSummary,
     fees: feesSummary,
+    earlyWarning,
+    actionCards,
     bookingUtilisation: utilisation,
     timetableRoomLoad,
     workload,

@@ -18,6 +18,7 @@ async function main() {
   await prisma.weeklyWorkload.deleteMany(); await prisma.aiCallLog.deleteMany(); await prisma.auditLog.deleteMany();
   await prisma.document.deleteMany(); await prisma.clearanceStep.deleteMany(); await prisma.approvalStep.deleteMany(); await prisma.application.deleteMany();
   await prisma.libraryRecord.deleteMany(); await prisma.hostelRecord.deleteMany();
+  await prisma.supportAction.deleteMany(); await prisma.marksRecord.deleteMany();
   await prisma.booking.deleteMany(); await prisma.feeRecord.deleteMany(); await prisma.attendanceRecord.deleteMany();
   await prisma.timetableEntry.deleteMany(); await prisma.notice.deleteMany(); await prisma.kbArticle.deleteMany(); await prisma.user.deleteMany();
 
@@ -30,6 +31,11 @@ async function main() {
   // Second department's Batch Advisor / Department Faculty, to prove routing:
   // Software Engineering applications go to her queue, not Computer Science.
   const facultySE = await prisma.user.create({ data: { name: "Dr. Sara Malik", email: "faculty.se@campusos.demo", passwordHash: pw, role: "FACULTY", department: "Software Engineering" } });
+  // Stage 4 early-warning sample students, so safe / watch / at-risk all
+  // appear in both departments (sample data, fictional people).
+  const s4 = await prisma.user.create({ data: { name: "Zainab Tariq", email: "zainab@campusos.demo", passwordHash: pw, role: "STUDENT", studentId: "SP25-BCS-017", department: "Computer Science", semester: 3 } });
+  const s5 = await prisma.user.create({ data: { name: "Ali Raza", email: "ali@campusos.demo", passwordHash: pw, role: "STUDENT", studentId: "SP25-BCS-023", department: "Computer Science", semester: 3 } });
+  const s6 = await prisma.user.create({ data: { name: "Maryam Noor", email: "maryam@campusos.demo", passwordHash: pw, role: "STUDENT", studentId: "FA24-BSE-009", department: "Software Engineering", semester: 5 } });
   // Clearance officers: each decides only their own office part.
   const libraryOfficer = await prisma.user.create({ data: { name: "Ms. Amina Tariq", email: "library@campusos.demo", passwordHash: pw, role: "LIBRARY_OFFICER", department: "Library" } });
   const hostelOfficer = await prisma.user.create({ data: { name: "Mr. Imran Sheikh", email: "hostel@campusos.demo", passwordHash: pw, role: "HOSTEL_OFFICER", department: "Hostel / Student Affairs" } });
@@ -109,6 +115,40 @@ async function main() {
     { userId: s3.id, courseCode: "SE-301", courseName: "Software Engineering", teacher: "Dr. Sara Malik", lectureAttended: 30, lectureTotal: 32, labAttended: 11, labTotal: 12 },
     { userId: s3.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 29, lectureTotal: 30, labAttended: 12, labTotal: 12 },
     { userId: s3.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", lectureAttended: 26, lectureTotal: 28, labAttended: null, labTotal: null },
+    { userId: s4.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 29, lectureTotal: 30, labAttended: 12, labTotal: 12 },
+    { userId: s4.id, courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", lectureAttended: 28, lectureTotal: 30, labAttended: 11, labTotal: 12 },
+    { userId: s4.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", lectureAttended: 27, lectureTotal: 28, labAttended: null, labTotal: null },
+    { userId: s5.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 23, lectureTotal: 28, labAttended: 10, labTotal: 12 },
+    { userId: s5.id, courseCode: "CS-205", courseName: "Artificial Intelligence", teacher: "Ms. Areeba Noor", lectureAttended: 26, lectureTotal: 30, labAttended: 10, labTotal: 12 },
+    { userId: s6.id, courseCode: "SE-301", courseName: "Software Engineering", teacher: "Dr. Sara Malik", lectureAttended: 28, lectureTotal: 32, labAttended: 11, labTotal: 12 },
+    { userId: s6.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", lectureAttended: 27, lectureTotal: 30, labAttended: 11, labTotal: 12 },
+  ]});
+  // Stage 4: labelled SAMPLE marks per course — quizzes/assignments out
+  // of 20, Mid out of 30, Terminal out of 50 pending (null). Rules:
+  // at risk below 50% of marks so far, watch 50% to below 60%.
+  // Ayesha watch-level marks in CS-203 (already at risk on lab
+  // attendance); Usman at risk on marks; Fatima watch on SE-301 marks;
+  // Zainab safe; Ali watch on attendance only; Maryam at risk on
+  // SE-301 marks with safe attendance.
+  await prisma.marksRecord.createMany({ data: [
+    { userId: student.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", quizzesAssignments: 16, mid: 24, terminal: null },
+    { userId: student.id, courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", quizzesAssignments: 12, mid: 16, terminal: null },
+    { userId: student.id, courseCode: "CS-205", courseName: "Artificial Intelligence", teacher: "Ms. Areeba Noor", quizzesAssignments: 17, mid: 25, terminal: null },
+    { userId: student.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", quizzesAssignments: 15, mid: 22, terminal: null },
+    { userId: student.id, courseCode: "ENG-201", courseName: "Technical Writing", teacher: "Ms. Hina Raza", quizzesAssignments: 18, mid: 26, terminal: null },
+    { userId: s2.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", quizzesAssignments: 8, mid: 13, terminal: null },
+    { userId: s2.id, courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", quizzesAssignments: 7, mid: 12, terminal: null },
+    { userId: s2.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", quizzesAssignments: 9, mid: 14, terminal: null },
+    { userId: s3.id, courseCode: "SE-301", courseName: "Software Engineering", teacher: "Dr. Sara Malik", quizzesAssignments: 11, mid: 16, terminal: null },
+    { userId: s3.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", quizzesAssignments: 17, mid: 26, terminal: null },
+    { userId: s3.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", quizzesAssignments: 16, mid: 24, terminal: null },
+    { userId: s4.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", quizzesAssignments: 18, mid: 27, terminal: null },
+    { userId: s4.id, courseCode: "CS-203", courseName: "Database Systems", teacher: "Dr. Sara Malik", quizzesAssignments: 17, mid: 26, terminal: null },
+    { userId: s4.id, courseCode: "MTH-201", courseName: "Linear Algebra", teacher: "Prof. Naveed Khan", quizzesAssignments: 16, mid: 25, terminal: null },
+    { userId: s5.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", quizzesAssignments: 14, mid: 21, terminal: null },
+    { userId: s5.id, courseCode: "CS-205", courseName: "Artificial Intelligence", teacher: "Ms. Areeba Noor", quizzesAssignments: 13, mid: 20, terminal: null },
+    { userId: s6.id, courseCode: "SE-301", courseName: "Software Engineering", teacher: "Dr. Sara Malik", quizzesAssignments: 9, mid: 14, terminal: null },
+    { userId: s6.id, courseCode: "CS-201", courseName: "Data Structures", teacher: "Dr. Bilal Ahmed", quizzesAssignments: 15, mid: 22, terminal: null },
   ]});
   await prisma.feeRecord.createMany({ data: [
     { userId: student.id, semester: "Spring 2027", amountDue: 85000, amountPaid: 85000, dueDate: "2027-01-15", status: "PAID" },
@@ -174,6 +214,9 @@ async function main() {
     { userId: faculty.id, resource: "Lab 1", resourceType: "LAB", date: demoDate, startTime: "09:00", endTime: "11:00", purpose: "DB lab session" },
     { userId: faculty.id, resource: "Room 204", resourceType: "ROOM", date: demoDate, startTime: "11:00", endTime: "13:00", purpose: "Data Structures lecture" },
   ]});
+  // One recorded support action (Usman) so admin can also see at-risk
+  // students with no support action yet (Ayesha, Maryam).
+  await prisma.supportAction.create({ data: { studentId: s2.id, recordedById: faculty.id, kind: "MEETING", note: "Met after the CS-201 lecture; agreed a catch-up plan for missed labs and weekly check-ins.", actionDate: ago(1, 4) } });
   const weeks = [18, 22, 19, 25, 31, 28, 35, 42, 38, 47, 52, 44];
   const periods = ["Regular","Regular","Regular","Regular","Admission","Admission","Registration","Registration","Regular","Exam","Exam","Exam"];
   for (let i = 0; i < 12; i++) await prisma.weeklyWorkload.create({ data: { weekLabel: `Week ${i + 1}`, weekIndex: i + 1, applications: weeks[i], period: periods[i] } });
@@ -198,6 +241,6 @@ async function main() {
   ]});
   // Referenced so the seeded officer accounts are visibly part of the demo.
   void hostelOfficer; void accountsOfficer;
-  console.log("Seed complete: users=9 (incl. Library/Hostel/Accounts officers) kb=26 (14 sample policies + 12 help) notices=6 timetable=15 attendance=11 fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
+  console.log("Seed complete: users=12 (incl. Library/Hostel/Accounts officers) kb=26 (14 sample policies + 12 help) notices=6 timetable=15 attendance=18 marks=18 supportActions=1 fees=3 libraryRecords=4 hostelRecords=3 applications=7 clearanceSteps=3 bookings=2 workloadWeeks=12 documents=1 (demo certificate CMP-DEMO26)");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });
