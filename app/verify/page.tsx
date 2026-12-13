@@ -13,6 +13,7 @@ import {
   truncateHash,
 } from "@/lib/certificate";
 import { certificateQr } from "@/lib/qr";
+import { BRANDING } from "@/lib/branding.mjs";
 import { CopyButton, RevokeCertificateButton } from "./VerifyActions";
 import { evaluateDocument } from "@/lib/document-signing";
 
@@ -26,9 +27,9 @@ import { evaluateDocument } from "@/lib/document-signing";
 export const dynamic = "force-dynamic";
 
 const card =
-  "rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-700 dark:bg-slate-900";
+  "rounded-2xl border border-teal-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-700 dark:bg-slate-900";
 const link =
-  "font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-950 dark:text-indigo-300 dark:decoration-indigo-700 dark:hover:text-indigo-100";
+  "font-medium text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950 dark:text-teal-300 dark:decoration-teal-700 dark:hover:text-teal-100";
 
 function CheckIcon() {
   return (
@@ -111,7 +112,7 @@ export default async function Verify({
   const body = (
     <div className="space-y-5 text-slate-900 dark:text-slate-100">
       <div>
-        <h1 className="text-2xl font-bold text-[#0b1035] dark:text-white">Verify a certificate</h1>
+        <h1 className="text-2xl font-bold text-[#06302c] dark:text-white">Verify a certificate</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           Scan the certificate QR code or enter its code to check: VALID (matches the CAMPUSOS
           demo record as signed), TAMPERED (altered after signing) or REVOKED. No sign-in required.
@@ -126,7 +127,7 @@ export default async function Verify({
           <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="verify-code"
-            className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-indigo-800"
+            className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-teal-800"
             name="code"
             defaultValue={code}
             placeholder="CMP-XXXXXX"
@@ -135,7 +136,7 @@ export default async function Verify({
             spellCheck={false}
           />
           <button
-            className="min-h-[44px] shrink-0 rounded-lg bg-[#2e3a9e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#232e7d] active:bg-[#1b2260] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="min-h-[44px] shrink-0 rounded-lg bg-[#0f766e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0f766e] active:bg-[#0d5249] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
             type="submit"
           >
             Verify
@@ -262,14 +263,14 @@ export default async function Verify({
       <section aria-labelledby="how-verification-works" className="max-w-3xl">
         <h2
           id="how-verification-works"
-          className="text-lg font-bold text-[#0b1035] dark:text-white"
+          className="text-lg font-bold text-[#06302c] dark:text-white"
         >
           How verification works
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {SECURITY_STEPS.map(([title, text]) => (
             <div key={title} className={card}>
-              <h3 className="text-sm font-bold text-[#0b1035] dark:text-white">{title}</h3>
+              <h3 className="text-sm font-bold text-[#06302c] dark:text-white">{title}</h3>
               <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                 {text}
               </p>
@@ -286,23 +287,23 @@ export default async function Verify({
 
   if (user) return body;
   return (
-    <div className="min-h-screen bg-[#eef0f7] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="bg-[#0b1035] text-white shadow-md">
+    <div className="min-h-screen bg-[#eef6f5] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="bg-[#06302c] text-white shadow-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/comsats-logo.png"
-            alt="COMSATS University Islamabad logo"
+            src={BRANDING.logoPath}
+            alt={BRANDING.logoAlt}
             width={512}
             height={512}
-            className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-white/50"
+            className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-white/50"
           />
           <span className="leading-tight">
             <span className="block text-[15px] font-bold tracking-wide">
-              COMSATS University Islamabad
+              {BRANDING.universityName}
             </span>
-            <span className="block text-xs text-indigo-300">
-              Sahiwal Campus · CAMPUSOS Smart Campus Portal
+            <span className="block text-xs text-teal-300">
+              {BRANDING.campusName} · CAMPUSOS Smart Campus Portal
             </span>
           </span>
           <Link
@@ -315,7 +316,7 @@ export default async function Verify({
       </header>
       <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 py-6">{body}</main>
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500 dark:text-slate-400">
-        <p>COMSATS University Islamabad — Sahiwal Campus · CAMPUSOS Smart Campus Portal</p>
+        <p>{BRANDING.universityName} — {BRANDING.campusName} · CAMPUSOS Smart Campus Portal</p>
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
 import { parseDetails, type ProcedureType } from "./procedures";
+import { UNIVERSITY_CAMPUS } from "./branding.mjs";
 
 // Digital document issued automatically on Department Admin /
 // Registrar final approval, for EVERY approved request type. Each document
@@ -14,7 +15,7 @@ interface AppLike { id: number; type: string; reason: string; details: string; s
 
 export function documentFor(app: AppLike, holder: Holder, issuedIso: string): DocumentSpec {
   const d = parseDetails(app.details);
-  const who = `${holder.name} (${holder.studentId || "registration no. on record"}), Department of ${holder.department}, semester ${holder.semester}, COMSATS University Islamabad, Sahiwal Campus`;
+  const who = `${holder.name} (${holder.studentId || "registration no. on record"}), Department of ${holder.department}, semester ${holder.semester}, ${UNIVERSITY_CAMPUS}`;
   const tail =
     app.type === "CLEARANCE_CERTIFICATE"
       ? `Issued ${issuedIso} under application #${app.id} after Library, Hostel and Accounts clearance from office records and Department Admin / Registrar final approval.`

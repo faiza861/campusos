@@ -176,13 +176,13 @@ export default function NoticeForm() {
       {preview && (
         <div
           role="status"
-          className="rounded-lg border border-indigo-200 bg-brand-50 p-3 dark:border-indigo-800 dark:bg-indigo-950/60"
+          className="rounded-lg border border-teal-200 bg-brand-50 p-3 dark:border-teal-800 dark:bg-teal-950/60"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-navy-900 dark:text-indigo-200">
+            <span className="text-xs font-semibold uppercase tracking-wide text-navy-900 dark:text-teal-200">
               Summary preview
             </span>
-            <span className="badge bg-indigo-100 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-100">
+            <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100">
               {preview.label}
             </span>
           </div>

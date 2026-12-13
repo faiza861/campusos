@@ -1,22 +1,23 @@
 import "./globals.css";
 import { getSessionUser } from "@/lib/auth";
 import Shell from "./components/Shell";
+import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 
 import type { Metadata, Viewport } from "next";
 
 const DESCRIPTION =
-  "CAMPUSOS — the Smart Campus Portal of COMSATS University Islamabad, Sahiwal Campus. Paperless student requests and approvals, verifiable certificates, notices, timetable and room booking, and a campus AI assistant answering from sample policies.";
+  `CAMPUSOS — the Smart Campus Portal of ${UNIVERSITY_CAMPUS}. Paperless student requests and approvals, verifiable certificates, notices, timetable and room booking, and a campus AI assistant answering from sample policies.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
   title: {
-    default: "CAMPUSOS — COMSATS University Islamabad, Sahiwal Campus",
+    default: `CAMPUSOS — ${UNIVERSITY_CAMPUS}`,
     template: "%s | CAMPUSOS",
   },
   description: DESCRIPTION,
   applicationName: "CAMPUSOS",
-  keywords: ["CAMPUSOS", "COMSATS University Islamabad", "Sahiwal Campus", "smart campus portal", "paperless university"],
-  authors: [{ name: "COMSATS University Islamabad — Sahiwal Campus" }],
+  keywords: ["CAMPUSOS", BRANDING.universityName, BRANDING.campusName, "smart campus portal", "paperless university"],
+  authors: [{ name: `${BRANDING.universityName} — ${BRANDING.campusName}` }],
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -31,18 +32,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "CAMPUSOS",
-    title: "CAMPUSOS — COMSATS University Islamabad, Sahiwal Campus",
+    title: `CAMPUSOS — ${UNIVERSITY_CAMPUS}`,
     description: DESCRIPTION,
-    images: [
-      { url: "/sahiwal-campus.png", alt: "COMSATS University Islamabad, Sahiwal Campus" },
-      { url: "/comsats-logo.png", alt: "COMSATS University Islamabad logo" },
-    ],
+images: [{ url: BRANDING.logoPath, alt: BRANDING.logoAlt }],
   },
   twitter: {
     card: "summary",
-    title: "CAMPUSOS — COMSATS University Islamabad, Sahiwal Campus",
+    title: `CAMPUSOS — ${UNIVERSITY_CAMPUS}`,
     description: DESCRIPTION,
-    images: ["/comsats-logo.png"],
+    images: [BRANDING.logoPath],
   },
 };
 
@@ -50,8 +48,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0b1035" },
-    { media: "(prefers-color-scheme: dark)", color: "#070b24" },
+    { media: "(prefers-color-scheme: light)", color: BRANDING.colors.themeColor },
+    { media: "(prefers-color-scheme: dark)", color: BRANDING.colors.darkBackground },
   ],
 };
 

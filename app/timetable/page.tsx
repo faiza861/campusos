@@ -118,7 +118,7 @@ export default async function Timetable() {
                     <td className="min-w-[110px]">
                       <span className="block h-2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
                         <span
-                          className="block h-2 rounded-full bg-indigo-600 dark:bg-indigo-400"
+                          className="block h-2 rounded-full bg-teal-600 dark:bg-teal-400"
                           style={{ width: `${Math.min(100, r.utilisationPct)}%` }}
                         />
                       </span>

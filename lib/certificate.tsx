@@ -1,3 +1,4 @@
+import { BRANDING } from "./branding.mjs";
 // Shared formal certificate rendering, used by the printable document page
 // (/documents/[code]) and by the public verification result (/verify), so
 // what a verifier sees is a picture of the actual issued certificate.
@@ -100,10 +101,10 @@ export function CertificateView({
         WebkitPrintColorAdjust: "exact",
       }}
     >
-      <div className="relative overflow-hidden border-2 border-[#0b1035] bg-[#ffffff] px-4 py-8 text-[#0f172a] sm:px-10 sm:py-10 print:break-inside-avoid">
+      <div className="relative overflow-hidden border-2 border-[#06302c] bg-[#ffffff] px-4 py-8 text-[#0f172a] sm:px-10 sm:py-10 print:break-inside-avoid">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-1.5 border border-[#7a1e2b]/50"
+          className="pointer-events-none absolute inset-1.5 border border-[#b45309]/50"
         />
         {/* Large diagonal watermark — prints too (print CSS in
             globals.css keeps it visible with exact colour). */}
@@ -121,7 +122,7 @@ export function CertificateView({
               // desktop (58px cap), mobile (7vw) and print (7vw of page).
               fontSize: "clamp(22px, 7vw, 58px)",
               maxWidth: "100%",
-              color: "rgba(122,30,43,0.16)",
+              color: "rgba(180,83,9,0.16)",
               printColorAdjust: "exact",
               WebkitPrintColorAdjust: "exact",
             }}
@@ -142,26 +143,26 @@ export function CertificateView({
         <div className="relative text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/comsats-logo.png"
-            alt="COMSATS University Islamabad logo"
+            src={BRANDING.logoPath}
+            alt={BRANDING.logoAlt}
             width={512}
             height={512}
-            className="mx-auto h-24 w-24 rounded-full object-cover shadow-sm ring-1 ring-[#0b1035]/15 sm:h-28 sm:w-28"
+            className="mx-auto h-24 w-24 rounded-3xl object-cover shadow-sm ring-1 ring-[#06302c]/15 sm:h-28 sm:w-28"
           />
-          <p className="mt-4 font-serif text-xl font-bold tracking-[0.14em] text-[#0b1035] sm:text-2xl">
-            COMSATS UNIVERSITY ISLAMABAD
+          <p className="mt-4 font-serif text-xl font-bold tracking-[0.14em] text-[#06302c] sm:text-2xl">
+            {BRANDING.universityName.toUpperCase()}
           </p>
           <p className="mt-1 text-sm font-semibold tracking-[0.3em] text-[#475569]">
-            SAHIWAL CAMPUS
+            {BRANDING.campusName.toUpperCase()}
           </p>
-          <div aria-hidden="true" className="mx-auto mt-4 h-0.5 w-28 bg-[#7a1e2b]" />
+          <div aria-hidden="true" className="mx-auto mt-4 h-0.5 w-28 bg-[#b45309]" />
 
-          <h2 className="mt-7 break-words font-serif text-[26px] font-bold leading-tight text-[#0b1035] sm:text-4xl">
+          <h2 className="mt-7 break-words font-serif text-[26px] font-bold leading-tight text-[#06302c] sm:text-4xl">
             {doc.title}
           </h2>
 
           <p className="mt-7 text-base text-[#334155]">This is to certify that</p>
-          <p className="mt-2 break-words font-serif text-[26px] font-bold leading-tight text-[#0b1035] sm:text-3xl">{printedName}</p>
+          <p className="mt-2 break-words font-serif text-[26px] font-bold leading-tight text-[#06302c] sm:text-3xl">{printedName}</p>
           <p className="mt-2 text-sm leading-relaxed text-[#334155]">
             Registration No. <span className="font-semibold">{printedRegNo || "—"}</span>
             <span aria-hidden="true"> · </span>
@@ -219,7 +220,7 @@ export function CertificateView({
 
         </div>
 
-        <p className="relative mt-6 rounded-lg border border-[#dfe4f8] bg-[#eef0fb] p-3 text-left text-[13px] leading-relaxed text-[#334155]">
+        <p className="relative mt-6 rounded-lg border border-[#ccebe6] bg-[#e6f4f2] p-3 text-left text-[13px] leading-relaxed text-[#334155]">
           <strong>How to verify this certificate:</strong> scan the QR code, or open{" "}
           <span className="break-all font-mono font-semibold">{verifyUrl}</span> and enter the
           verification code <span className="font-mono font-semibold">{doc.verificationCode}</span>.

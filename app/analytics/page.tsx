@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth";
 import { computeAnalytics, generateInsight } from "@/lib/analytics";
 import { PageHeader, STATUS_LABEL, EmptyState } from "../ui";
 import PrintButton from "./PrintButton";
+import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 
 const pkr = (n: number) => `PKR ${n.toLocaleString("en-US")}`;
 const fmtDate = (iso: string | null) =>
@@ -47,7 +48,7 @@ export default async function Analytics() {
     Admission: "#0e7c86",
     Registration: "#7c3aed",
     Exam: "#b4232e",
-    Regular: "#3b4cc0",
+    Regular: "#14919b",
   };
 
   return (
@@ -80,7 +81,7 @@ export default async function Analytics() {
       <section className="card" aria-label="Management insight">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="h-card">Management insight</h2>
-          <span className="badge bg-indigo-100 text-indigo-900 dark:bg-indigo-500/25 dark:text-indigo-100">
+          <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">
             {insight.label}
           </span>
         </div>
@@ -314,7 +315,7 @@ export default async function Analytics() {
                   <td className="min-w-[120px]">
                     <span className="block h-2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
                       <span
-                        className="block h-2 rounded-full bg-indigo-600 dark:bg-indigo-400"
+                        className="block h-2 rounded-full bg-teal-600 dark:bg-teal-400"
                         style={{ width: `${Math.min(100, r.utilisationPct)}%` }}
                       />
                     </span>
@@ -373,7 +374,7 @@ export default async function Analytics() {
           >
             {a.workload.history.map((h, i) => (
               <g key={h.weekIndex}>
-                <rect x={10 + i * barW} y={150 - (h.applications / maxVal) * 130} width="24" height={(h.applications / maxVal) * 130} fill={periodColour[h.period] || "#3b4cc0"} />
+                <rect x={10 + i * barW} y={150 - (h.applications / maxVal) * 130} width="24" height={(h.applications / maxVal) * 130} fill={periodColour[h.period] || "#14919b"} />
                 <text x={22 + i * barW} y={142 - (h.applications / maxVal) * 130} fontSize="9" textAnchor="middle">{h.applications}</text>
                 <text x={22 + i * barW} y="165" fontSize="9" textAnchor="middle">{h.weekIndex}</text>
                 <text x={22 + i * barW} y="178" fontSize="8" textAnchor="middle">{h.period.slice(0, 4)}</text>
@@ -450,7 +451,7 @@ export default async function Analytics() {
           <div>
             <h2 className="h-card">Performance report</h2>
             <p className="faint text-xs">
-              COMSATS University Islamabad, Sahiwal Campus — CAMPUSOS Admin Office · Data as of {dataAsOf} (PKT)
+              {UNIVERSITY_CAMPUS} — CAMPUSOS Admin Office · Data as of {dataAsOf} (PKT)
             </p>
           </div>
           <div className="print:hidden">

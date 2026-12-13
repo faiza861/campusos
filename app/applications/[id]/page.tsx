@@ -329,7 +329,7 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
                 <b>{s.label}</b> <span className="faint">— {s.who}</span>
                 <span className="muted block text-xs">{s.when}</span>
                 {s.state === "current" && (
-                  <span className="badge bg-indigo-100 text-indigo-900 dark:bg-indigo-500/25 dark:text-indigo-100">Current step</span>
+                  <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">Current step</span>
                 )}
               </span>
             </li>

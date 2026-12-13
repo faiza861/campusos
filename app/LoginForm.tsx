@@ -73,7 +73,7 @@ export default function LoginForm() {
   const inputCls =
     "min-h-[48px] w-full rounded-lg border px-3.5 py-3 text-[15px] outline-none transition-shadow focus:ring-2 disabled:opacity-60 " +
     "border-slate-300 bg-[#ffffff] text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:ring-brand-500/30 " +
-    "dark:border-indigo-300/30 dark:bg-[#11164a] dark:text-white dark:placeholder:text-indigo-200/50 dark:focus:border-peri-400 dark:focus:ring-peri-400/40";
+    "dark:border-teal-300/30 dark:bg-[#0a3f39] dark:text-white dark:placeholder:text-teal-200/50 dark:focus:border-peri-400 dark:focus:ring-peri-400/40";
 
   return (
     <div className="min-w-0" data-login-form="theme-aware">
@@ -92,7 +92,7 @@ export default function LoginForm() {
               "min-h-[44px] flex-1 px-1 pb-3 pt-2 text-center text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:focus-visible:ring-peri-400 " +
               (role === r.key
                 ? "-mb-px border-b-2 border-brand-600 font-bold text-navy-900 dark:border-peri-300 dark:text-white"
-                : "font-medium text-slate-500 hover:text-navy-900 dark:text-indigo-200/60 dark:hover:text-indigo-100")
+                : "font-medium text-slate-500 hover:text-navy-900 dark:text-teal-200/60 dark:hover:text-teal-100")
             }
           >
             {r.label}
@@ -101,7 +101,7 @@ export default function LoginForm() {
       </div>
 
       <h1 className="mt-8 text-[28px] font-bold leading-tight text-navy-900 dark:text-white sm:text-3xl">Sign in to CAMPUSOS</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-slate-600 dark:text-indigo-200/80">
+      <p className="mt-2 text-[15px] leading-relaxed text-slate-600 dark:text-teal-200/80">
         {isStudent
           ? "Students sign in with their unique registration number and password."
           : "Use the campus email and password issued by the university."}
@@ -128,7 +128,7 @@ export default function LoginForm() {
           />
           {fieldErr.identifier && <p id="identifier-error" className="field-error" role="alert">{fieldErr.identifier}</p>}
           {isStudent && (
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-indigo-200/60">
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-teal-200/60">
               Your registration number is printed on your university ID card.
             </p>
           )}
@@ -174,9 +174,9 @@ export default function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-8 rounded-xl border border-slate-200 bg-[#eef0fb] p-4 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-indigo-100">
+      <div className="mt-8 rounded-xl border border-slate-200 bg-[#e6f4f2] p-4 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-teal-100">
         <p className="font-semibold text-navy-900 dark:text-white">Demonstration accounts</p>
-        <p className="mt-1 text-slate-600 dark:text-indigo-200/80">
+        <p className="mt-1 text-slate-600 dark:text-teal-200/80">
           Select a tab above to fill an account, then enter the password:{" "}
           <span className="font-mono font-semibold text-navy-900 dark:text-white">demo1234</span>
         </p>
@@ -210,7 +210,7 @@ export default function LoginForm() {
         </ul>
       </div>
 
-      <p className="mt-6 text-center text-sm text-slate-600 dark:text-indigo-200/80">
+      <p className="mt-6 text-center text-sm text-slate-600 dark:text-teal-200/80">
         Employers and third parties can{" "}
         <Link href="/verify" className="inline-flex min-h-[40px] items-center font-semibold text-brand-600 underline decoration-brand-500/50 underline-offset-2 transition-colors hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-peri-300 dark:decoration-peri-300/50 dark:hover:text-white dark:focus-visible:ring-peri-400">
           verify a certificate

@@ -306,7 +306,7 @@ export default function NewForm({
           {area("reason", "Medical reason", "e.g. Hospitalised with dengue fever; advised two weeks' rest")}
           {text("medicalCertificateRef", "Medical certificate reference", {
             required: true,
-            placeholder: "e.g. DHQ Hospital Sahiwal, cert. no. 1234, dated 10 Dec 2026",
+            placeholder: "e.g. City Hospital, cert. no. 1234, dated 10 Dec 2026",
           })}
           {text("coursesAffected", "Course(s) affected (optional)", { placeholder: "e.g. CS-201, CS-203" })}
           <p className="faint text-xs">A short absence of a day or two needs no application — attendance simply drops. Bring the original medical certificate to the department office.</p>

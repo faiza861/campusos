@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Roundel, ROLE_LABEL } from "../ui";
 import ThemeToggle from "./ThemeToggle";
 import Toaster from "./Toast";
+import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 
 export type ShellUser = {
   name: string;
@@ -30,14 +31,14 @@ function NavIcon({ href, active }: { href: string; active: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
       strokeLinecap="round" strokeLinejoin="round"
-      className={"h-5 w-5 shrink-0 " + (active ? "text-peri-300" : "text-indigo-300/70")}>
+      className={"h-5 w-5 shrink-0 " + (active ? "text-peri-300" : "text-teal-300/70")}>
       {ICON_PATHS[href] || <circle cx="12" cy="12" r="3" />}
     </svg>
   );
 }
 
 /**
- * Portal interior shell: navy sidebar (logo + role navigation)
+ * Portal interior shell: deep-teal sidebar (logo + role navigation)
  * and a top header (page context, user, theme toggle, log out) on desktop;
  * a top bar with a hamburger-driven drawer on mobile.
  */
@@ -82,9 +83,9 @@ export default function Shell({
       <Link href="/dashboard" className="flex min-h-[44px] items-center gap-3 px-5 pb-5 pt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri-300" onClick={() => setOpen(false)}>
         <Roundel size={52} />
         <span className="leading-tight">
-          <span className="block text-[15px] font-bold tracking-wide">COMSATS University Islamabad</span>
-          <span className="mt-0.5 block text-xs font-medium text-peri-300">Sahiwal Campus</span>
-          <span className="block text-[11px] text-indigo-200/70">CAMPUSOS Smart Campus Portal</span>
+          <span className="block text-[15px] font-bold tracking-wide">{BRANDING.universityName}</span>
+          <span className="mt-0.5 block text-xs font-medium text-peri-300">{BRANDING.campusName}</span>
+          <span className="block text-[11px] text-teal-200/70">CAMPUSOS Smart Campus Portal</span>
         </span>
       </Link>
 
@@ -95,7 +96,7 @@ export default function Shell({
         </span>
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold">{user.name}</span>
-          <span className="block truncate text-xs text-indigo-200/80">
+          <span className="block truncate text-xs text-teal-200/80">
             {user.department}
             {user.studentId ? ` · ${user.studentId}` : ""}
           </span>
@@ -116,7 +117,7 @@ export default function Shell({
                 "flex min-h-[44px] items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300 " +
                 (active
                   ? "border-peri-300 bg-white/15 font-bold text-white"
-                  : "border-transparent font-medium text-indigo-100/85 hover:bg-white/10 hover:text-white active:bg-white/20")
+                  : "border-transparent font-medium text-teal-100/85 hover:bg-white/10 hover:text-white active:bg-white/20")
               }
             >
               <NavIcon href={href} active={active} />
@@ -163,7 +164,7 @@ export default function Shell({
               aria-expanded={open}
               aria-controls="portal-nav-drawer"
               onClick={() => setOpen(true)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 lg:hidden"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
@@ -173,7 +174,7 @@ export default function Shell({
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-bold text-[var(--heading)]">
                 {current ? current[1] : "CAMPUSOS"}
-                <span className="muted hidden font-medium sm:inline"> · COMSATS University Islamabad, Sahiwal Campus</span>
+                <span className="muted hidden font-medium sm:inline"> · {UNIVERSITY_CAMPUS}</span>
               </p>
               <p className="faint hidden truncate text-xs min-[420px]:block">
                 {user.name} · {user.department}
@@ -186,7 +187,7 @@ export default function Shell({
               <form action="/api/auth/logout" method="post" className="inline">
                 <button
                   type="submit"
-                  className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
                 >
                   Log out
                 </button>
@@ -198,7 +199,7 @@ export default function Shell({
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 py-6 sm:px-6">{children}</main>
 
         <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-[var(--faint)] sm:px-6">
-          <p>COMSATS University Islamabad — Sahiwal Campus · CAMPUSOS Smart Campus Portal</p>
+          <p>{BRANDING.universityName} — {BRANDING.campusName} · CAMPUSOS Smart Campus Portal</p>
         </footer>
       </div>
 

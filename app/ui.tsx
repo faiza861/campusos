@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { BRANDING } from "@/lib/branding.mjs";
 
 // Shared CAMPUSOS brand + status helpers.
-// Roundel renders the university emblem (public/comsats-logo.png), which
-// is processed as a clean round emblem with transparent corners, so it
-// sits directly on navy headers, the login photo panel and certificate
-// paper alike — no white square edges in either theme.
+// Roundel renders the original CampusOS Demo University mark
+// (public/logo.svg, from lib/branding.mjs): an open book with an amber
+// sun on teal — drawn for this project, not any real university emblem.
 export function Roundel({ size = 44 }: { size?: number }) {
   return (
     <span
@@ -13,11 +13,11 @@ export function Roundel({ size = 44 }: { size?: number }) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/comsats-logo.png"
-        alt="COMSATS University Islamabad logo"
+        src={BRANDING.logoPath}
+        alt={BRANDING.logoAlt}
         width={512}
         height={512}
-        className="h-full w-full rounded-full object-cover"
+        className="h-full w-full object-cover"
       />
     </span>
   );

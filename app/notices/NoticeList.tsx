@@ -135,7 +135,7 @@ export default function NoticeList({
               {" · "}
               <button
                 type="button"
-                className="inline-flex min-h-[40px] items-center font-medium text-indigo-800 underline underline-offset-2 transition-colors hover:text-indigo-950 active:text-indigo-600 dark:text-indigo-300 dark:hover:text-indigo-100"
+                className="inline-flex min-h-[40px] items-center font-medium text-teal-800 underline underline-offset-2 transition-colors hover:text-teal-950 active:text-teal-600 dark:text-teal-300 dark:hover:text-teal-100"
                 onClick={() => {
                   setQuery("");
                   setCategory("All");
@@ -189,14 +189,14 @@ export default function NoticeList({
 
             {n.aiSummary ? (
               <>
-                <div className="mt-3 rounded-lg border border-indigo-100 bg-brand-50 p-3 dark:border-indigo-800 dark:bg-indigo-950/60">
-                  <span className="badge bg-indigo-100 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-100">
+                <div className="mt-3 rounded-lg border border-teal-100 bg-brand-50 p-3 dark:border-teal-800 dark:bg-teal-950/60">
+                  <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100">
                     {n.summaryLabel}
                   </span>
                   <p className="mt-1.5 text-sm text-slate-800 dark:text-slate-100">{n.aiSummary}</p>
                 </div>
                 <details className="mt-3">
-                  <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-2 transition-colors hover:text-indigo-950 active:text-indigo-600 dark:text-indigo-300 dark:hover:text-indigo-100">
+                  <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-teal-800 underline decoration-teal-300 underline-offset-2 transition-colors hover:text-teal-950 active:text-teal-600 dark:text-teal-300 dark:hover:text-teal-100">
                     Read full notice
                   </summary>
                   <p className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>

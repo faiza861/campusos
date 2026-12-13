@@ -9,6 +9,7 @@ import { getSessionUser } from "@/lib/auth";
 import { CertificateView, normalizeVerificationCode } from "@/lib/certificate";
 import { certificateQr } from "@/lib/qr";
 import { CopyButton, PrintButton, RevokeCertificateButton } from "../../verify/VerifyActions";
+import { BRANDING } from "@/lib/branding.mjs";
 
 // The issued certificate itself, with its QR code linking to the public
 // verification page. Unknown codes 404. Renders inside the portal shell
@@ -35,7 +36,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
     <div className="space-y-4 py-2 text-slate-900 dark:text-slate-100">
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 print:hidden">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold text-[#0b1035] dark:text-white">
+          <h1 className="truncate text-xl font-bold text-[#06302c] dark:text-white">
             {doc.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -47,7 +48,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Link
             href={`/verify?code=${doc.verificationCode}`}
-            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-indigo-300 hover:bg-indigo-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-indigo-500 dark:hover:bg-slate-700"
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-teal-300 hover:bg-teal-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-teal-500 dark:hover:bg-slate-700"
           >
             Verify this certificate
           </Link>
@@ -78,23 +79,23 @@ export default async function DocPage({ params }: { params: { code: string } }) 
 
   if (user) return body;
   return (
-    <div className="min-h-screen bg-[#eef0f7] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="bg-[#0b1035] text-white shadow-md print:hidden">
+    <div className="min-h-screen bg-[#eef6f5] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="bg-[#06302c] text-white shadow-md print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/comsats-logo.png"
-            alt="COMSATS University Islamabad logo"
+            src={BRANDING.logoPath}
+            alt={BRANDING.logoAlt}
             width={512}
             height={512}
-            className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-white/50"
+            className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-white/50"
           />
           <span className="leading-tight">
             <span className="block text-[15px] font-bold tracking-wide">
-              COMSATS University Islamabad
+              {BRANDING.universityName}
             </span>
-            <span className="block text-xs text-indigo-300">
-              Sahiwal Campus · CAMPUSOS Smart Campus Portal
+            <span className="block text-xs text-teal-300">
+              {BRANDING.campusName} · CAMPUSOS Smart Campus Portal
             </span>
           </span>
           <Link
@@ -107,7 +108,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
       </header>
       <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 py-6">{body}</main>
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500 print:hidden dark:text-slate-400">
-        <p>COMSATS University Islamabad — Sahiwal Campus · CAMPUSOS Smart Campus Portal</p>
+        <p>{BRANDING.universityName} — {BRANDING.campusName} · CAMPUSOS Smart Campus Portal</p>
       </footer>
     </div>
   );

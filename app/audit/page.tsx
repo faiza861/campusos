@@ -170,7 +170,7 @@ export default async function Audit({
                     </td>
                     <td>{l.actorName}</td>
                     <td>
-                      <span className="badge bg-indigo-100 text-indigo-900 dark:bg-indigo-500/25 dark:text-indigo-100">
+                      <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">
                         {l.action}
                       </span>
                     </td>
