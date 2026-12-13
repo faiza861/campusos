@@ -86,6 +86,16 @@ check("smart sanitise: declaration checkboxes never auto-filled, unknown fields 
 check("smart sanitise: invalid type rejected", sanitiseSmartSuggestion({ type: "APPROVE_EVERYTHING", fields: {} }) === null);
 const { cosineSimilarity, EMBEDDING_MIN_SIMILARITY } = await import("../lib/ai/embeddings.mjs");
 check("embeddings: cosine identical=1, orthogonal=0, threshold sane", Math.abs(cosineSimilarity([1,0],[1,0]) - 1) < 1e-9 && cosineSimilarity([1,0],[0,1]) === 0 && EMBEDDING_MIN_SIMILARITY > 0.5 && EMBEDDING_MIN_SIMILARITY < 0.8);
+const { backtestForecast, forecastWorkload, periodOffsets } = await import("../lib/forecast.mjs");
+const simHistory = [18,22,19,25,31,28,35,42,38,47,52,44].map((applications, i) => ({ applications, period: ["Regular","Regular","Regular","Regular","Admission","Admission","Registration","Registration","Regular","Exam","Exam","Exam"][i] }));
+const bt = backtestForecast(simHistory, 4);
+check("forecast backtest: both errors on held-back weeks, period-aware not adopted without clear win", bt.holdoutWeeks === 4 && bt.trainWeeks === 8 && bt.straightLine.mae === 4.25 && bt.periodAware.mae === 4.23 && bt.straightLine.rmse === 4.65 && bt.periodAware.rmse === 4.63 && bt.adoptPeriodAware === false && bt.chosenMethod === "straight-line", JSON.stringify(bt.straightLine) + JSON.stringify(bt.periodAware));
+const fwUnit = forecastWorkload(simHistory, 4);
+check("forecast: straight line kept, assumed simulated periods + one-sentence explanations", fwUnit.method === "straight-line" && fwUnit.forecast.map((f) => f.applications).join(",") === "53,56,59,62" && fwUnit.forecast.every((f) => f.period === "Regular" && /assumed to be a normal \(Regular\) week in the simulated cycle/.test(f.explanation) && /no period adjustment is applied because it did not clearly beat the trend in backtesting/.test(f.explanation)) && /not the real COMSATS calendar/.test(fwUnit.periodAssumption), fwUnit.forecast[0].explanation);
+const strongHistory = Array.from({ length: 16 }, (_, i) => ({ applications: 20 + (i % 4 === 3 ? 30 : 0), period: i % 4 === 3 ? "Exam" : "Regular" }));
+const btStrong = backtestForecast(strongHistory, 4);
+check("forecast backtest: period-aware adopted only on a clear win (synthetic strong period effect)", btStrong.adoptPeriodAware === true && btStrong.periodAware.mae <= btStrong.straightLine.mae * 0.9 && btStrong.periodAware.rmse < btStrong.straightLine.rmse, `line=${btStrong.straightLine.mae} period=${btStrong.periodAware.mae}`);
+check("forecast period offsets: unseen period gets no invented effect", periodOffsets(simHistory.slice(0, 8), 3.17, 12.46).Exam === undefined);
 const { checkRateLimit } = await import("../lib/rate-limit.mjs");
 const rlNow = Date.now();
 let rlLast = null;
@@ -542,7 +552,8 @@ try {
   // --- V7 item 7: turnaround, simulated history, bottleneck first, 3 bullets -
   check("analytics turnaround never 0h (avg and min > 0)", an.turnaround?.finalDecision?.avgHours > 0 && an.turnaround?.finalDecision?.minHours > 0, `avg=${an.turnaround?.finalDecision?.avgHours} min=${an.turnaround?.finalDecision?.minHours}`);
   check("weekly history labelled simulated history, not seeded applications", /simulated history/i.test(an.workload?.historyLabel || "") && /simulated/i.test(an.workload?.historyNote || "") && /not counts of the seeded/i.test(an.workload?.historyNote || ""), `label=${an.workload?.historyLabel}`);
-  check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?.bullets) && an.insight.bullets.length === 3 && (an.insight.text || "").split("\n").filter((l) => /^[-•*]\s/.test(l.trim())).length === 3, `bullets=${an.insight?.bullets?.length}`);
+  check("analytics forecast: backtest both errors + decision + explanations in API", an.workload?.forecastMethod === "straight-line" && an.workload?.backtest?.straightLine?.mae === 4.25 && an.workload?.backtest?.periodAware?.mae === 4.23 && /did not clearly beat/.test(an.workload?.backtest?.decision || "") && an.workload.forecast.every((f) => f.explanation && f.period) && /simulated 12-week period cycle/.test(an.workload?.periodAssumption || ""), JSON.stringify(an.workload?.backtest?.straightLine));
+check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?.bullets) && an.insight.bullets.length === 3 && (an.insight.text || "").split("\n").filter((l) => /^[-•*]\s/.test(l.trim())).length === 3, `bullets=${an.insight?.bullets?.length}`);
   check("analytics API top bottleneck + suggested action present", !!an.topBottleneck?.label && typeof an.topBottleneck?.count === "number" && !!an.topBottleneck?.suggestedAction, `top=${an.topBottleneck?.label} count=${an.topBottleneck?.count}`);
   r = await fetch(BASE + "/analytics", { headers: { Cookie: admin.cookie } }); const analyticsHtml = stripScripts(await r.text());
   const idxBottleneck = analyticsHtml.indexOf("Top bottleneck");

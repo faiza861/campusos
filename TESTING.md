@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**242 automated tests, all passing** (last verified 2026-12-13 against a
+**247 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 242 passed, 0 failed
+npm test               # expect: 247 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 242 checks cover
+## What the 247 checks cover
 
 | Category | Examples |
 |---|---|
@@ -42,6 +42,7 @@ Notes:
 | **AI honesty guardrails** | Contradictory "Not in sample policies" prefix stripped from grounded answers, genuine refusals untouched (`lib/ai/clean.mjs`); analytics insight validator accepts Gemini formatting/label dates but rejects invented numbers, so the offline label is only shown on a real fallback (`lib/ai/insight-validate.mjs`) |
 | **Security** | Production refuses missing/short/example `SESSION_SECRET`/`CERT_SECRET`; 8-hour session expiry; forged/old-format tokens rejected; login throttling; prototype line exactly once in the UI |
 | **Analytics correctness** | Turnaround never 0 h; exactly 3 insight bullets quoting only computed numbers; top bottleneck + suggested action first; simulated history labelled as simulated |
+| **Forecast backtest** | Period-aware (trend + Admission/Registration/Exam/Regular offsets) vs straight line on the last 4 held-back simulated weeks: MAE 4.23 vs 4.25, RMSE 4.63 vs 4.65 — not a clear win, so the straight line is kept and both errors are shown; each forecast week has a one-sentence explanation with its assumed simulated period; unseen periods get no invented effect; synthetic strong-period data proves adoption happens only on a clear win |
 | **Smart Request** | Roman Urdu/Urdu/English sentence → correct type + filled fields (offline classifier labelled); AI creates **no** application; faculty 403; injection flagged, still only a suggestion; declaration checkboxes never auto-filled; invalid AI type rejected |
 | **Embeddings & Why-this-answer** | Cosine similarity unit checks + threshold; answer API returns exact passage, confidence, Gemini-vs-offline and retrieval method; refusal returns no passages (keyword fallback when no key) |
 | **Rate limiting** | Limiter unit checks (over-limit refused with retry-after, window reset); AI burst over limit → HTTP 429 with `Retry-After`; rate-limit headers present |

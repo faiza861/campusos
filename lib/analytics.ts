@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { forecastNext } from "./forecast";
+import { forecastNext, forecastWorkload } from "./forecast";
 import { callGemini } from "./ai/gemini";
 import { PROMPT_VERSION } from "./ai/prompt";
 import { sha256 } from "./auth";
@@ -471,6 +471,10 @@ export async function computeAnalytics(now = new Date()) {
   // --- Workload forecast + overcrowding ------------------------------------
   const historyValues = history.map((h) => h.applications);
   const fc = forecastNext(historyValues, 4);
+  // Period-aware candidate (trend + Admission/Registration/Exam/Regular
+  // offsets) backtested against the straight line on held-back simulated
+  // weeks; adopted only on a clear win (see lib/forecast.mjs).
+  const fw = forecastWorkload(history, 4);
   const periodGroups = new Map<string, number[]>();
   for (const h of history) periodGroups.set(h.period, [...(periodGroups.get(h.period) || []), h.applications]);
   const periodAverages = [...periodGroups.entries()]
@@ -478,16 +482,20 @@ export async function computeAnalytics(now = new Date()) {
     .sort((a, b) => b.avgApplications - a.avgApplications);
   const historyAvg = historyValues.length ? round1(historyValues.reduce((s, v) => s + v, 0) / historyValues.length) : 0;
   const historyPeak = historyValues.length ? Math.max(...historyValues) : 0;
-  const forecast = fc.forecast.map((applications, i) => {
-    // Label forecast demand by the simulated-history period whose average it is
-    // closest to — a similarity label, not a claim about the calendar.
+  const forecast = fw.forecast.map((f) => {
+    const applications = f.applications;
+    // Demand-level label by the simulated-history period whose average it is
+    // closest to — a similarity label, not a claim about the calendar. The
+    // assumed period itself comes from the simulated cycle (lib/forecast.mjs).
     const nearest = periodAverages.length
       ? [...periodAverages].sort((a, b) => Math.abs(a.avgApplications - applications) - Math.abs(b.avgApplications - applications))[0]
       : null;
     return {
-      weekOffset: i + 1,
-      label: `Forecast week ${i + 1}`,
+      weekOffset: f.weekOffset,
+      label: `Forecast week ${f.weekOffset}`,
       applications,
+      period: f.period,
+      explanation: f.explanation,
       demandLevel: nearest ? `${nearest.period}-level demand` : "Unclassified demand",
       nearestPeriod: nearest?.period ?? null,
       nearestPeriodAvg: nearest?.avgApplications ?? null,
@@ -510,7 +518,14 @@ export async function computeAnalytics(now = new Date()) {
     historyLabel: "Simulated history",
     historyNote: "Simulated history — seeded weekly counts for the forecast demo, not counts of the seeded demonstration applications.",
     forecastLabel: "Forecast from simulated history",
-    method: "Ordinary least-squares linear regression on the simulated weekly history (lib/forecast.ts, no ML library)",
+    method:
+      fw.method === "period-aware"
+        ? "Period-aware forecast: least-squares trend plus shrunk Admission/Registration/Exam/Regular period offsets, adopted because it clearly beat the straight line in backtesting (lib/forecast.mjs, no ML library)"
+        : "Ordinary least-squares linear regression on the simulated weekly history (lib/forecast.mjs, no ML library); a period-aware variant was backtested and not adopted because it did not clearly beat the straight line",
+    forecastMethod: fw.method,
+    periodAssumption: fw.periodAssumption,
+    periodOffsets: fw.periodOffsets,
+    backtest: fw.backtest,
     historyWeeks: history.length,
     history: history.map((h) => ({ weekLabel: h.weekLabel, weekIndex: h.weekIndex, applications: h.applications, period: h.period })),
     historyAverage: historyAvg,
@@ -531,7 +546,7 @@ export async function computeAnalytics(now = new Date()) {
           }`,
     forecastWeeks: forecast.length,
     forecast,
-    forecastNext4Weeks: fc.forecast,
+    forecastNext4Weeks: forecast.map((f) => f.applications),
     overcrowding: {
       risk: overcrowdingRisk,
       predictedPeakApplications: forecastPeak,
@@ -611,6 +626,9 @@ export async function computeAnalytics(now = new Date()) {
     slopeApplicationsPerWeek: workload.slopePerWeek,
     r2: workload.r2,
     r2ExplainedPct: r2Pct,
+    backtestHoldoutWeeks: fw.backtest.holdoutWeeks,
+    backtestStraightLineMae: fw.backtest.straightLine.mae ?? 0,
+    backtestPeriodAwareMae: fw.backtest.periodAware.mae ?? 0,
     documentsIssued,
   };
 
@@ -666,7 +684,7 @@ export async function computeAnalytics(now = new Date()) {
     byStatus: byStatusCounts,
     feeDue,
     feePaid,
-    forecastNext4Weeks: fc.forecast,
+    forecastNext4Weeks: workload.forecastNext4Weeks,
     slope: workload.slopePerWeek,
     r2: workload.r2,
     turnaround,

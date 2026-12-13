@@ -114,7 +114,7 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 The participant directed every iteration, reviewed screenshots and flows on
 her own laptop, ran the app locally, created the GitHub repository, Neon
 database and Vercel project, and entered all secrets herself in Vercel.
-Nothing was submitted untested: 242 automated tests, live deployment
+Nothing was submitted untested: 247 automated tests, live deployment
 verified end to end (login, certificate VALID, live Gemini Roman Urdu
 answer with sources).
 
@@ -146,3 +146,16 @@ ensure the fee-instalment article excludes transport fees; purge old
 figures/wording everywhere; run all tests and give reseed steps. Outcome
 recorded in `docs/policy-sources.md`; KB articles are seeded, so production
 needs a reseed by the owner for the live assistant to use the new articles.
+
+## 2026-12-13 — period-aware forecast backtest (Part A, item 1)
+
+Prompt intent (paraphrased): forecast weekly workload with trend plus
+admission/registration/exam/normal period effects, backtest against the
+straight-line method on held-back simulated weeks, show both errors, adopt
+only if it really does better, explain each forecast week in one plain
+sentence, keep the simulated-history label. Outcome: period-aware MAE 4.23 /
+RMSE 4.63 vs straight-line MAE 4.25 / RMSE 4.65 on the last 4 held-back
+simulated weeks — not a clear win, so the straight-line trend was kept, both
+errors are shown on the analytics page, and future periods are documented as
+repeating the seeded simulated cycle, not the real COMSATS calendar.
+247 tests passing.

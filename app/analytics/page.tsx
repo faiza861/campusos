@@ -396,7 +396,7 @@ export default async function Analytics() {
         <div className="mt-3 overflow-x-auto">
           <table className="tbl min-w-[480px]">
             <thead>
-              <tr><th>Forecast week</th><th>Predicted applications</th><th>Demand level</th></tr>
+              <tr><th>Forecast week</th><th>Predicted applications</th><th>Demand level</th><th>Why this forecast</th></tr>
             </thead>
             <tbody>
               {a.workload.forecast.map((f) => (
@@ -407,12 +407,20 @@ export default async function Analytics() {
                     {f.demandLevel}
                     {f.nearestPeriodAvg !== null ? ` (closest to the ${f.nearestPeriod} average of ${f.nearestPeriodAvg}/week)` : ""}
                   </td>
+                  <td>{f.explanation}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
+        <p className="muted mt-3 text-sm">
+          Backtest on the last {a.workload.backtest.holdoutWeeks} held-back simulated weeks (trained on the first{" "}
+          {a.workload.backtest.trainWeeks}): straight-line MAE {a.workload.backtest.straightLine.mae} / RMSE{" "}
+          {a.workload.backtest.straightLine.rmse}; period-aware (trend + Admission/Registration/Exam/Regular effects)
+          MAE {a.workload.backtest.periodAware.mae} / RMSE {a.workload.backtest.periodAware.rmse}.{" "}
+          {a.workload.backtest.decision} {a.workload.periodAssumption}
+        </p>
         <h3 className="mt-4 text-sm font-semibold">
           Overcrowding prediction — risk: {a.workload.overcrowding.risk}
         </h3>
