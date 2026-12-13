@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**298 automated tests, all passing** (last verified 2026-12-13 against a
+**311 automated tests, all passing** (last verified 2026-12-13 against a
 fresh seed and production build). The suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
@@ -15,7 +15,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 298 passed, 0 failed
+npm test               # expect: 311 passed, 0 failed
 ```
 
 Notes:
@@ -29,7 +29,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 298 checks cover
+## What the 311 checks cover
 
 | Category | Examples |
 |---|---|
@@ -50,6 +50,7 @@ Notes:
 | **Rate limiting** | Limiter unit checks (over-limit refused with retry-after, window reset); AI burst over limit → HTTP 429 with `Retry-After`; rate-limit headers present |
 | **Course-wise attendance (Stage 1)** | Classes-needed math; lab-only below 80% warns despite overall average above 80%; no-lab course; dashboard bars/warning/overall-average label; assistant + analytics + checklist use the same course-wise rule; student sees no other student's attendance |
 | **At-risk reasons** | Every at-risk student carries a reason from real records (attendance %, fee outstanding, pending requests) |
+| **Intent classification (Stage 2)** | Classifier JSON validated against the intent enum (invented user ids dropped, invalid rejected); keyword fallback for kia/kiya/hogai spellings, follow-up history, greeting/unrelated/action; help-article answer with source; offline classification labelled; other-student fees refused with no figures |
 | **Docs honesty** | AI disclosure entries present; "sample policies" wording; demo-script scene order; no stale claims |
 
 ## Reading a failure

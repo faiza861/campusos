@@ -43,13 +43,14 @@ Claude (Anthropic): project planning, code review, and writing the improvement p
   student) are ignored, and the suggestion is validated against a per-type field whitelist
   (`lib/ai/smart-request.mjs`).
 - **Embeddings retrieval (added 2026-12-13):** `gemini-embedding-001` (fallback
-  `text-embedding-004`, env `GEMINI_EMBEDDING_MODEL`) embeds the 14 sample-policy articles
+  `text-embedding-004`, env `GEMINI_EMBEDDING_MODEL`) embeds the 26 KB articles (14 sample policies + 12 help articles)
   (in-memory cache) and the question; passages qualify by cosine similarity ≥ 0.68 or by the
   keyword gate. Any embedding failure falls back to keyword retrieval, and the method used
   (embedding / keyword / embedding+keyword) is reported in every answer's "Why this answer".
 - **AI evaluation (2026-12-13):** `npm run eval:ai` runs 30 questions (English, Roman Urdu,
   Urdu script, personal, unrelated, prompt injection) against the deployed assistant API with
   real Gemini; actual results including failures are saved in `docs/ai-evaluation.md`.
+- **Intent classification (Stage 2):** Gemini classifies each assistant message into one of ten intents (structured JSON validated server-side; the classifier never chooses whose records to read — data is fetched only for the signed-in user). 40 new questions run once on live Gemini scored 37/40 (see `docs/ai-evaluation.md`).
 - **Offline fallback:** with no key (or on Gemini error) the assistant uses a rule-based
   keyword search over the seeded sample policies and returns `mode: "kb-fallback"`, labelled in the UI
   **"Offline KB mode — Gemini unavailable"**; Smart Request likewise falls back to a labelled

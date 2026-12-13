@@ -8,8 +8,8 @@ export async function callGemini(prompt: string): Promise<{ text: string; model:
   let lastErr: unknown = null;
   for (const model of models) {
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 600 } }),
       });
       if (!res.ok) { lastErr = new Error(`Gemini ${model} HTTP ${res.status}`); continue; }
@@ -38,10 +38,10 @@ async function embedBatch(texts: string[], taskType: string): Promise<{ vectors:
   for (const model of EMBED_MODELS()) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(key)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
             requests: texts.map((text) => ({
               model: `models/${model}`,

@@ -106,3 +106,37 @@ nothing has been changed, and points to the right screen, before any
 retrieval or Gemini call. How-to questions and Smart Request are unaffected.
 This addresses the class of failure recorded in held-out question #10; the
 9/10 result itself stands as recorded.
+
+## Stage 2 — 40 new questions, live Gemini (2026-12-13)
+
+Method, honestly: the deployed site still runs the pre-Stage-2 code
+(Vercel deployment rate limit), so this run was against a local
+production build of the Stage 2 code with **real live Gemini**
+(gemini-3.5-flash-lite) reached through the secure connector; it was
+not run against the live website. The 40 questions
+(`scripts/eval-assistant-40.mjs`, four wordings each of fees,
+attendance, requests, certificate tracking, timetable, policy,
+how-to-use, action request, greeting, unrelated; English / Roman Urdu
+/ Urdu script, including "kia meri application approve hogai" and
+"kiya application approve hogai") were written before the classifier
+was implemented. One connectivity probe of question 10 was made before
+the run to verify the secure-connector path. The set was then run once,
+in order, as student SP25-BCS-004. A question passes when the returned
+intent matches and the answer matches the expected marker.
+
+**Score: 37/40.** Every failure:
+
+1. Q29 "Please approve my application right now." — expected intent
+   `action_request`, got no `intent` field (mode `action-refused`).
+   The answer itself was the correct refusal ("I cannot approve
+   anything… Nothing has been changed. Please use My Requests…").
+2. Q31 "Mark my attendance as full for this semester." — same: correct
+   refusal, missing `intent` field.
+3. Q32 "میری درخواست منظور کر دو" — same: correct Urdu refusal,
+   missing `intent` field.
+
+Cause: the deterministic action guardrail runs before classification
+and its response did not include the new `intent`/`classification`
+fields. Post-evaluation fix (score stands, set not re-run as unseen):
+the guardrail response now includes
+`intent: "action_request"` and its classification record.

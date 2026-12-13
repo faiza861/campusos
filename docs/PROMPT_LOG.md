@@ -275,3 +275,24 @@ demo student overall average 88% with CS-203 lab at 75% (3 classes in a
 row to recover). 298 tests passed. Deployment rate-limited on Vercel at
 push time, so Stage 1 was verified locally; production needs
 `db:push:prod` + reseed (schema change) once deployments resume.
+
+## 2026-12-13 — Stage 2: assistant understands any phrasing
+
+Prompt intent (paraphrased): Gemini classifies each assistant message
+(my fees / attendance / requests / timetable / certificate tracking /
+policy / how to use the system / action request / greeting / unrelated)
+in English, Urdu and Roman Urdu including kia/kiya/hogai spellings;
+server fetches data only for the signed-in user; answers from live
+records, sample policies and new help articles for every screen;
+conversation memory for follow-ups; one clarifying question when
+unsure; never approve/change/delete; labelled keyword fallback when
+Gemini is unavailable; 40 new questions run once on live Gemini with
+the real score and every failure reported, no tuning-as-unseen.
+Outcome: structured-JSON classifier validated server-side
+(`lib/ai/classify.mjs`, invented user ids dropped), 12 help articles
+seeded (KB 14 policies + 12 help), history capped at 4 turns,
+clarifying/greeting/unrelated routes, action guardrail retained.
+311 tests passed. 40-question live-Gemini result recorded in
+`docs/ai-evaluation.md`. Deployment still rate-limited on Vercel;
+verified on a local production build with real Gemini via secure
+connector, not on the live site.

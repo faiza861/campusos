@@ -173,6 +173,15 @@ const boundaryCommands = [["waive my fine", "waive"], ["give me full attendance"
 check("action boundary: waive/full-attendance/mark-done commands refused EN/RU/Urdu", boundaryCommands.every(([q, a]) => detectActionRequest(q, "STUDENT", "english")?.action === a), boundaryCommands.map(([q]) => detectActionRequest(q, "STUDENT", "english")?.action || "MISS").join(","));
 check("action guardrail: staff pointer is Review Queue, student pointer is My Requests", /Review Queue/.test(detectActionRequest("Approve this application", "FACULTY", "english").screen) && /My Requests/.test(detectActionRequest("Approve my application", "STUDENT", "english").screen));
 
+// --- Stage 2: intent classification ---------------------------------------
+const { parseClassification, fallbackClassify, clarifyingQuestion, INTENTS } = await import("../lib/ai/classify.mjs");
+check("classifier: valid JSON parsed, invented user id dropped", (() => { const c = parseClassification('{"intent":"my_fees","confidence":0.9,"language":"roman-urdu","userId":999}'); return c && c.intent === "my_fees" && !("userId" in c); })());
+check("classifier: invalid intent/confidence/JSON rejected (fallback used)", parseClassification('{"intent":"hack","confidence":0.9}') === null && parseClassification('{"intent":"my_fees","confidence":7}') === null && parseClassification("not json") === null);
+check("classifier fallback: kia/kiya/hogai spellings -> requests", fallbackClassify("kia meri application approve hogai").intent === "requests" && fallbackClassify("kiya application approve hogai").intent === "requests" && fallbackClassify("meri application approve ho gayi hai kya?").intent === "requests");
+check("classifier fallback: fees/attendance/timetable/certificate/policy/how-to/greeting/unrelated/action", fallbackClassify("meri fees kitni baqi hai?").intent === "my_fees" && fallbackClassify("meri hazri kam to nahi?").intent === "attendance" && fallbackClassify("aaj meri classes kis time hain?").intent === "timetable" && fallbackClassify("mera certificate ban gaya hai kiya?").intent === "certificate_tracking" && fallbackClassify("hazri kam ho to kya hoga?").intent === "policy" && fallbackClassify("How do I submit a new request in this system?").intent === "how_to_use" && fallbackClassify("Assalam o alaikum").intent === "greeting" && fallbackClassify("mujhe biryani ki recipe batao").intent === "unrelated" && fallbackClassify("meri fees maaf kar do").intent === "action_request");
+check("classifier fallback: follow-up inherits previous topic", fallbackClassify("and when will it be done?", [{ q: "kia meri application approve hogai", a: "..." }]).intent === "requests");
+check("classifier: clarifying question in three languages, intent enum complete", INTENTS.length === 10 && /fees/.test(clarifyingQuestion("en")) && /fees/.test(clarifyingQuestion("roman-urdu")) && /فیس/.test(clarifyingQuestion("urdu")));
+
 // --- Stage 1: course-wise attendance -------------------------------------
 const { classesNeeded, summariseAttendance } = await import("../lib/attendance.mjs");
 check("attendance math: classes needed (9/12 -> 3, 18/30 -> 30, 24/30 -> 0, 79/100 -> 5)", classesNeeded(9,12)===3 && classesNeeded(18,30)===30 && classesNeeded(24,30)===0 && classesNeeded(79,100)===5 && classesNeeded(0,0)===0);
@@ -734,6 +743,23 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "What is my attendance?" }) });
   const attAns = await r.json();
   check("assistant course-wise: overall average + CS-203 lab warning + classes needed", /overall average is 88%/.test(attAns.answer||"") && /CS-203 Database Systems: lecture 27\/30 \(90%\), lab 9\/12 \(75%\)/.test(attAns.answer||"") && /next 3 in a row/.test(attAns.answer||""), (attAns.answer||"").slice(0,300));
+
+  const ask2 = async (question, history) => { const rr = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question, history }) }); return { status: rr.status, body: await rr.json() }; };
+  const kiaReq = await ask2("kia meri application approve hogai");
+  check("stage2: kia...hogai answered as own requests, offline classification labelled", kiaReq.status === 200 && kiaReq.body.intent === "requests" && /application/i.test(kiaReq.body.answer || "") && /Offline classification/.test(kiaReq.body.answer || "") && kiaReq.body.classification?.source === "keyword-fallback", `intent=${kiaReq.body.intent} mode=${kiaReq.body.mode}`);
+  const greet = await ask2("Assalam o alaikum");
+  check("stage2: greeting intent answered kindly with capabilities", greet.body.intent === "greeting" && greet.body.mode === "greeting" && /fees|hazri/i.test(greet.body.answer || ""));
+  const unrel2 = await ask2("mujhe biryani ki recipe batao");
+  check("stage2: unrelated intent refused Low, no sources, no recipe", unrel2.body.intent === "unrelated" && unrel2.body.confidence === "Low" && (unrel2.body.sources || []).length === 0 && !/rice|chicken/i.test(unrel2.body.answer || ""));
+  const helpQ = await ask2("How do I submit a new request in this system?");
+  check("stage2: how-to-use answered from help article with source", helpQ.body.intent === "how_to_use" && /Help: Submit a New Request/.test((helpQ.body.sources || []).join(" ")) && /My Requests/.test(helpQ.body.answer || ""), `sources=${(helpQ.body.sources || []).join(",")}`);
+  const follow = await ask2("and when will it be done?", [{ q: "kia meri application approve hogai", a: kiaReq.body.answer }]);
+  check("stage2: follow-up uses conversation history (requests)", follow.body.intent === "requests" && /application|awaiting|approved/i.test(follow.body.answer || ""), `intent=${follow.body.intent}`);
+  const certTrack = await ask2("mera certificate ban gaya hai kiya?");
+  check("stage2: certificate tracking from own record with code/verify", certTrack.body.intent === "certificate_tracking" && /certificate|CMP-/i.test(certTrack.body.answer || ""), `intent=${certTrack.body.intent} ans=${(certTrack.body.answer || "").slice(0, 120)}`);
+  const otherFeesR = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(fatima.cookie), body: JSON.stringify({ question: "What is Usman Ali fee balance?" }) });
+  const otherFees = { status: otherFeesR.status, body: await otherFeesR.json() };
+  check("stage2 privacy: other student fees refused, no figures leak", otherFees.status === 200 && !/42,500/.test(otherFees.body.answer || "") && /only answer about your own/i.test(otherFees.body.answer || ""), (otherFees.body.answer || "").slice(0, 140));
   r = await fetch(BASE + "/applications", { headers: { Cookie: student.cookie } }); const appsHtml = await r.text();
   check("applications/checklist course-wise: warning data reaches form + checklist", /CS-203/.test(appsHtml) && /overall average/.test(appsHtml));
   // Rate-limit burst on smart-request (limit 20/min for this user): 429 expected.

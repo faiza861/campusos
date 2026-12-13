@@ -3,13 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, sha256 } from "@/lib/auth";
 import { PROMPT_VERSION, containsInjection } from "@/lib/ai/prompt";
 import { retrieveKbSmart, kbFallbackAnswer, notInRecordsAnswer, confidenceFor, detectLanguage } from "@/lib/ai/retrieve";
-import { personalAnswer } from "@/lib/ai/personal";
+import { personalForIntent } from "@/lib/ai/personal";
 import { policySourceLabel } from "@/lib/policy-sources";
 import { callGemini } from "@/lib/ai/gemini";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { detectActionRequest } from "@/lib/ai/action-request.mjs";
+// @ts-ignore - plain .mjs classifier, unit-tested directly
+import { buildClassifierPrompt, parseClassification, fallbackClassify, clarifyingQuestion, greetingAnswer, CLARIFY_BELOW } from "@/lib/ai/classify.mjs";
 // @ts-ignore - plain .mjs limiter, unit-tested directly
 import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
 
@@ -34,7 +36,15 @@ export async function POST(req: Request) {
       { error: `Too many assistant questions. Please wait ${rl.retryAfterSec} seconds and try again.` },
       { status: 429, headers: rateLimitHeaders(rl) },
     );
-  const { question } = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => ({}));
+  const { question } = body;
+  // Conversation memory: last few turns from the client, capped and
+  // sanitised. History only resolves follow-ups; data is still fetched
+  // solely for the signed-in session user.
+  const history = (Array.isArray(body.history) ? body.history : [])
+    .slice(-4)
+    .map((h: any) => ({ q: String(h?.q || "").slice(0, 300), a: String(h?.a || "").slice(0, 500) }))
+    .filter((h: any) => h.q);
   if (!question || String(question).trim().length < 3)
     return NextResponse.json({ error: "Question required" }, { status: 400 });
   const q = String(question).trim().slice(0, 1000);
@@ -85,6 +95,8 @@ export async function POST(req: Request) {
       offlineLabel: "Assistant cannot perform actions",
       injectionFlagged: injection,
       retrievalMethod: "action-guardrail",
+      intent: "action_request",
+      classification: { intent: "action_request", confidence: 1, source: "action-guardrail" },
       actionRequest: { action: actionRequest.action, screen: actionRequest.screen },
       explanation: {
         passages: [],
@@ -96,7 +108,44 @@ export async function POST(req: Request) {
     }, { headers: rateLimitHeaders(rl) });
   }
 
-  const personal = await personalAnswer(user, q);
+  // Stage 2 classification: Gemini structured JSON validated server-side;
+  // keyword fallback (labelled) when Gemini is unavailable/over limit.
+  let classification: { intent: string; confidence: number; source: string } = fallbackClassify(q, history);
+  if (hasKey) {
+    try {
+      const g = await callGemini(buildClassifierPrompt(q, history, user.role));
+      const parsed = parseClassification(g.text);
+      if (parsed) classification = { ...parsed, source: "gemini" };
+    } catch { /* fall through to keyword fallback */ }
+  }
+  const intent: string = classification.intent;
+  const classificationNote = classification.source !== "gemini"
+    ? "\n\n(Offline classification — Gemini unavailable; keyword method used.)" : "";
+
+  const early = async (answerText: string, modeName: string, conf: string) => {
+    const latencyMs = Date.now() - start;
+    await prisma.aiCallLog.create({ data: { model: modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: classification!.source !== "gemini", questionHash: sha256(q) } });
+    return NextResponse.json({
+      answer: injectionNote + answerText + classificationNote, mode: modeName, model: modeName,
+      promptVersion: PROMPT_VERSION, sources: [], confidence: conf, language, coverage: null, latencyMs,
+      offlineLabel: classification!.source !== "gemini" ? "Offline classification — Gemini unavailable" : null,
+      injectionFlagged: injection, retrievalMethod: "classification", intent,
+      classification, explanation: { passages: [], confidence: conf, mode: modeName, answeredBy: `Intent classification (${classification!.source})`, retrievalMethod: "classification" },
+    }, { headers: rateLimitHeaders(rl) });
+  };
+  if (classification.confidence < CLARIFY_BELOW)
+    return early(clarifyingQuestion(language), "clarify", "Low");
+  if (intent === "greeting") return early(greetingAnswer(language, user.name.split(" ")[0]), "greeting", "High");
+  if (intent === "unrelated") { const nr = notInRecordsAnswer(language); return early(nr.answer, "not-in-records", nr.confidence); }
+  if (intent === "action_request") {
+    const det = detectActionRequest(q, user.role, language);
+    return early(det ? det.answer : "I cannot approve, change, delete or pay anything — I only answer questions. Nothing has been changed. Please use the relevant screen (My Requests) or office.", "action-refused", "High");
+  }
+
+  const personalIntents = ["my_fees", "attendance", "requests", "timetable", "certificate_tracking"];
+  const personal = personalIntents.includes(intent)
+    ? await personalForIntent(user, intent, q)
+    : null;
   if (personal) {
     retrievalMethod = "personal-record";
     if (personal.kind === "personal")
@@ -184,7 +233,7 @@ export async function POST(req: Request) {
     }
   }
 
-  answer = injectionNote + answer;
+  answer = injectionNote + answer + classificationNote;
   const latencyMs = Date.now() - start;
   await prisma.aiCallLog.create({
     data: { model, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed, questionHash: sha256(q) },
@@ -209,6 +258,8 @@ export async function POST(req: Request) {
             : null,
     injectionFlagged: injection,
     retrievalMethod,
+    intent,
+    classification,
     explanation: {
       passages: explanationPassages,
       confidence,

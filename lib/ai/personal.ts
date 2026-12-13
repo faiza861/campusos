@@ -51,11 +51,11 @@ function refusal(user: SessionUser): PersonalResult {
   };
 }
 
-async function studentPersonal(user: SessionUser, q: string): Promise<PersonalResult | null> {
+async function studentPersonal(user: SessionUser, q: string, force?: string): Promise<PersonalResult | null> {
   // Own-record markers in English, Roman Urdu and Urdu script:
   // "meri fees kitni baqi hai?", "میری حاضری کتنی ہے؟" are personal.
   const mine = /\b(my|mine|i|me|meri|mera|mere|mujhe)\b/.test(q) || /(میری|میرا|میرے|مجھے)/.test(q);
-  if ((/\b(attendance|hazri)\b/.test(q) || /حاضری/.test(q)) && (mine || /eligible|credit|exam/.test(q) && /\bam i\b/.test(q))) {
+  if (force === "attendance" || (/\b(attendance|hazri)\b/.test(q) || /حاضری/.test(q)) && (mine || /eligible|credit|exam/.test(q) && /\bam i\b/.test(q))) {
     const att = await attendanceSummary(user.id);
     if (att.pct === null)
       return { kind: "personal", text: `From your records\n\nNo attendance records are on file for you yet, ${user.name}. The credit rule requires at least ${ATTENDANCE_THRESHOLD}% attendance in each course.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
@@ -74,7 +74,7 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
         `\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
-  if ((/\b(fee|fees|dues|balance|owe|paid|payable|challan|baqi)\b/.test(q) || /(فیس|باقی)/.test(q)) && mine) {
+  if (force === "my_fees" || (/\b(fee|fees|dues|balance|owe|paid|payable|challan|baqi)\b/.test(q) || /(فیس|باقی)/.test(q)) && mine) {
     const fees = await prisma.feeRecord.findMany({ where: { userId: user.id }, orderBy: { id: "desc" } });
     if (fees.length === 0)
       return { kind: "personal", text: `From your records\n\nNo fee record is on file for you yet.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
@@ -87,7 +87,7 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
       text: `From your records\n\n${lines}\n\nYour total outstanding balance is PKR ${balance.toLocaleString()}${balance > 0 ? ". Unpaid fees block the exam admit card; you can apply for a fee installment under My Requests." : " — nothing to pay."}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
-  if ((/\b(request|requests|application|applications|status|pending|approved|certificate|darkhwast)\b/.test(q) || /درخواست/.test(q)) && mine) {
+  if (force === "requests" || force === "certificate_tracking" || (/\b(request|requests|application|applications|status|pending|approved|certificate|darkhwast)\b/.test(q) || /درخواست/.test(q)) && mine) {
     const apps = await prisma.application.findMany({
       where: { applicantId: user.id },
       orderBy: { createdAt: "desc" },
@@ -110,10 +110,10 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
       text: `From your records\n\nYour applications (most recent first):\n${lines}\n\n${pending} of these ${pending === 1 ? "is" : "are"} still awaiting a decision.\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
-  if (/\b(timetable|classes|schedule|lectures?)\b/.test(q) && (mine || /\btoday\b/.test(q))) {
+  if (force === "timetable" || /\b(timetable|classes|schedule|lectures?)\b/.test(q) && (mine || /\btoday\b/.test(q))) {
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const today = days[new Date().getDay()];
-    const day = /\btomorrow\b/.test(q) ? days[(new Date().getDay() + 1) % 7] : today;
+    const day = /\b(tomorrow|kal)\b/.test(q) || /کل/.test(q) ? days[(new Date().getDay() + 1) % 7] : today;
     const entries = await prisma.timetableEntry.findMany({ where: { day }, orderBy: { startTime: "asc" } });
     if (entries.length === 0)
       return { kind: "personal", text: `From your records\n\nNo classes are scheduled on ${day} in the campus timetable. Classes run Monday to Friday.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
@@ -218,4 +218,30 @@ export async function personalAnswer(user: SessionUser, question: string): Promi
     return studentPersonal(user, q);
   }
   return staffPersonal(user, q);
+}
+
+/**
+ * Stage 2: answer a classified personal intent from the signed-in user's
+ * own record only. The classifier never supplies a user id; this function
+ * only ever queries by session user.id. Other-student asks are refused.
+ */
+export async function personalForIntent(user: SessionUser, intent: string, question: string): Promise<PersonalResult | null> {
+  if (await asksAboutAnotherStudent(user, question)) return refusal(user);
+  if (user.role !== "STUDENT") return staffPersonal(user, question.toLowerCase());
+  if (intent === "certificate_tracking") {
+    const apps = await prisma.application.findMany({
+      where: { applicantId: user.id }, orderBy: { createdAt: "desc" }, take: 6,
+      include: { documents: { select: { verificationCode: true, title: true } } },
+    });
+    const issued = apps.filter((a) => a.documents.length > 0);
+    const pending = apps.filter((a) => a.documents.length === 0 && ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(a.status));
+    const lines: string[] = [];
+    for (const a of issued) lines.push(`• ${a.documents[0].title} — issued, certificate code ${a.documents[0].verificationCode}. Anyone can check it on the Verify page (/verify).`);
+    for (const a of pending) lines.push(`• ${typeLabel(a.type)} — not issued yet: ${STATUS_TEXT[a.status] ?? a.status}${a.deadline ? ` (decision deadline ${new Date(a.deadline).toLocaleDateString()})` : ""}.`);
+    return {
+      kind: "personal",
+      text: `From your records\n\n${lines.length ? lines.join("\n") : "You have no issued certificates and no pending certificate requests yet. Apply under My Requests → New Request."}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
+    };
+  }
+  return studentPersonal(user, question.toLowerCase(), intent);
 }

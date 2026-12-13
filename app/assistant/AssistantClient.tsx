@@ -31,7 +31,7 @@ export default function AssistantClient() {
       const r = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, history: msgs.slice(-4).map((m) => ({ q: m.q, a: m.a })) }),
       });
       const d = await r.json().catch(() => ({}));
       setMsgs((m) => [
@@ -89,7 +89,13 @@ export default function AssistantClient() {
                     : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
               }`}
             >
-              {m.mode === "gemini"
+              {m.mode === "greeting"
+                ? "Greeting"
+                : m.mode === "clarify"
+                  ? "Needs clarification"
+                  : m.mode === "action-refused"
+                    ? "Assistant cannot perform actions"
+                    : m.mode === "gemini"
                 ? "Gemini (grounded in sample policies)"
                 : m.mode === "error"
                   ? "Connection error"
