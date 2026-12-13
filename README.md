@@ -22,6 +22,21 @@ appear only in this README and the project docs, not in the product UI.
 > ("Student competition project. Not an official university system."), and every certificate carries a large diagonal
 > **SAMPLE, NOT VALID** watermark (including in print).
 
+## Menus by role (simplify-by-role pass, 2026-12-13)
+
+Each role sees only its own short menu, and every permission is enforced
+on the server, not just hidden: Student — Home, My Requests (New
+request / My progress / My support tabs), Assistant, Notices &
+Timetable. Faculty — Home, Review Queue, Student Support, Room Booking,
+Assistant. Library/Hostel/Accounts officers — Clearance Queue,
+Assistant. Counsellor — My Cases, Assistant. Admin — Home & Analytics,
+Applications, Bookings, Audit Log, Assistant. Certificate verification
+stays public. Fees are visible only to the student, Accounts and Admin;
+private counselling notes only to the case owner; Admin sees support
+case status and dates only. The assistant suggests different questions
+per role and answers only from data that role may see. Every home opens
+with "What needs your action" (at most three items, one main button).
+
 ## For evaluators — start here
 
 - **Live app:** <https://campusos-xoxh.vercel.app> (sample data; demo
@@ -30,7 +45,7 @@ appear only in this README and the project docs, not in the product UI.
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 370 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 394 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)

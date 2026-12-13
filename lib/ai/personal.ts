@@ -9,6 +9,7 @@ import { attendanceSummary } from "../student-record";
 import { summariseAttendance } from "../attendance.mjs";
 import { ATTENDANCE_THRESHOLD, PROCEDURE_META, isProcedureType } from "../procedures";
 import { trackForStudent } from "../track-server";
+import { assessedStudents } from "../early-warning-server";
 // @ts-ignore - plain JS module
 import { trackSummaryLine, TRACK_PATH } from "../track.mjs";
 
@@ -50,6 +51,19 @@ async function studentPersonal(user: SessionUser, q: string, force?: string): Pr
   // Own-record markers in English, Roman Urdu and Urdu script:
   // "meri fees kitni baqi hai?", "میری حاضری کتنی ہے؟" are personal.
   const mine = /\b(my|mine|i|me|meri|mera|mere|mujhe)\b/.test(q) || /(میری|میرا|میرے|مجھے)/.test(q);
+  if (/\bcounsell?or\b/.test(q) || /مشیر/.test(q)) {
+    const supportCase = await prisma.supportCase.findFirst({
+      where: { studentId: user.id, status: { not: "CLOSED" } },
+      include: { owner: { select: { name: true, role: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (supportCase?.owner)
+      return { kind: "personal", text: `From your records\n\nYour support contact is ${supportCase.owner.name} (${supportCase.owner.role === "COUNSELLOR" ? "Counsellor" : "Teacher"}). You can see your plan and reply under My Requests → My support.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+    if (supportCase)
+      return { kind: "personal", text: `From your records\n\nYour support contact is being arranged — we will let you know here and under My Requests → My support as soon as someone is assigned.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+    const advisor = await prisma.user.findFirst({ where: { role: "FACULTY", department: user.department }, select: { name: true } });
+    return { kind: "personal", text: `From your records\n\nYou do not have a support case right now, so no counsellor is assigned to you. Your Batch Advisor is ${advisor?.name || "your department faculty"} — you can ask them for help any time.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+  }
   if (force === "attendance" || (/\b(attendance|hazri)\b/.test(q) || /حاضری/.test(q)) && (mine || /eligible|credit|exam/.test(q) && /\bam i\b/.test(q))) {
     const att = await attendanceSummary(user.id);
     if (att.pct === null)
@@ -96,6 +110,13 @@ async function studentPersonal(user: SessionUser, q: string, force?: string): Pr
     const pending = tracks.filter((t: any) =>
       ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(t.status),
     ).length;
+    if (force === "certificate_tracking" && /\b(when|kab)\b/.test(q)) {
+      const cert = list.find((t: any) => /CERTIFICATE/.test(t.type)) || list[0];
+      if (cert?.download)
+        return { kind: "personal", text: `From your records\n\nYour ${typeLabel(cert.type).toLowerCase()} is ready now — download it here: ${cert.download.href} (code ${cert.download.code}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+      if (cert)
+        return { kind: "personal", text: `From your records\n\nYour ${typeLabel(cert.type).toLowerCase()} is at this stage: ${cert.stage}, waiting with ${cert.waitingWith}.${cert.deadline ? ` The decision deadline is ${cert.deadline}.` : ""} Next step: ${cert.nextStep} Follow it live under My Requests → My progress (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+    }
     return {
       kind: "personal",
       text: `From your records\n\nYour applications (most recent first):\n${lines}\n\n${pending} of these ${pending === 1 ? "is" : "are"} still awaiting a decision. Track every stage live on Track My Requests (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
@@ -118,11 +139,60 @@ async function studentPersonal(user: SessionUser, q: string, force?: string): Pr
 }
 
 async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResult | null> {
-  const queueAsk = /\b(queue|pending|waiting|review|applications?|requests?)\b/.test(q) && /\b(how many|count|my|waiting|pending|queue)\b/.test(q);
-  const atRiskAsk = /\b(at[- ]?risk|below|short attendance|attendance)\b/.test(q) && /\b(how many|count|students)\b/.test(q);
-  const feeAsk = user.role === "ADMIN" && /\b(fee|fees|overdue|dues)\b/.test(q) && /\b(how many|count|total|students)\b/.test(q);
-  if (!queueAsk && !atRiskAsk && !feeAsk) return null;
+  const wrap = (text: string): PersonalResult => ({
+    kind: "personal",
+    text: `From your records\n\n${text}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
+  });
+  const feeTopic = /\b(fee|fees|overdue|dues|balance|outstanding)\b/.test(q);
+  // Fees: only the student, Accounts and Admin may see fee data.
+  if (feeTopic && !["ADMIN", "ACCOUNTS_OFFICER"].includes(user.role))
+    return wrap("Fee details are only visible to the student, the Accounts office and Admin, so I cannot show them here. The Accounts clearance queue holds fee records.");
+  if (feeTopic && ["ADMIN", "ACCOUNTS_OFFICER"].includes(user.role)) {
+    const fees = await prisma.feeRecord.findMany({ select: { amountDue: true, amountPaid: true, status: true, dueDate: true } });
+    const outstanding = fees.filter((f) => f.amountDue > f.amountPaid);
+    const overdue = outstanding.filter((f) => f.status === "OVERDUE");
+    const totalDue = outstanding.reduce((sum, f) => sum + f.amountDue - f.amountPaid, 0);
+    return wrap(`${overdue.length} fee record${overdue.length === 1 ? " is" : "s are"} overdue; ${outstanding.length} record${outstanding.length === 1 ? " has" : "s have"} an outstanding balance, totalling PKR ${totalDue.toLocaleString()}. Follow up in the Accounts clearance queue.`);
+  }
 
+  if (user.role === "FACULTY" && /\b(need support|needing support|at[- ]?risk|support)\b/.test(q)) {
+    const dept = await assessedStudents({ department: user.department });
+    const flagged = dept.filter((x) => x.level !== "safe");
+    if (!flagged.length) return wrap(`No student in ${user.department} needs support right now under the attendance and marks rules.`);
+    const lines = flagged.map((x) => `• ${x.name} (${x.studentId || "—"}) — ${x.levelLabel}: ${x.reasons.join("; ")}`).join("\n");
+    return wrap(`Students in ${user.department} who need support (clear attendance/marks rules, sample marks):\n${lines}\n\nOpen Student Support to see their cases.`);
+  }
+  if (user.role === "COUNSELLOR" && /\b(case|cases|assigned|follow[- ]?up)\b/.test(q)) {
+    const cases = await prisma.supportCase.findMany({
+      where: { ownerId: user.id, status: { not: "CLOSED" } },
+      include: { student: { select: { name: true, studentId: true } } },
+      orderBy: { nextFollowUp: "asc" },
+    });
+    if (!cases.length) return wrap("No open cases are assigned to you right now.");
+    const lines = cases.map((c) => `• ${c.student.name} (${c.student.studentId || "—"}) — ${c.status.replace(/_/g, " ").toLowerCase()}${c.nextFollowUp ? `, next follow-up ${new Date(c.nextFollowUp).toLocaleDateString("en-GB")}` : ""}`).join("\n");
+    return wrap(`Cases assigned to you:\n${lines}\n\nOpen My Cases to record contacts and plans.`);
+  }
+  if (user.role === "ADMIN" && /\b(bottleneck|support|pending|waiting|approval|approvals|queue)\b/.test(q)) {
+    const [submitted, finalApproval, clearancePending, openCases, unowned, overdueFollowUps] = await Promise.all([
+      prisma.application.count({ where: { status: "SUBMITTED" } }),
+      prisma.application.count({ where: { status: { in: ["FACULTY_APPROVED", "CLEARANCE_OFFICES_APPROVED"] } } }),
+      prisma.application.count({ where: { status: "CLEARANCE_PENDING" } }),
+      prisma.supportCase.count({ where: { status: { not: "CLOSED" } } }),
+      prisma.supportCase.count({ where: { status: { not: "CLOSED" }, ownerId: null } }),
+      prisma.supportCase.count({ where: { status: { not: "CLOSED" }, nextFollowUp: { lt: new Date() } } }),
+    ]);
+    const stages: [string, number][] = [
+      ["waiting for faculty review", submitted],
+      ["waiting for your final approval", finalApproval],
+      ["with Library, Hostel and Accounts officers", clearancePending],
+    ];
+    const bottleneck = [...stages].sort((a, b) => b[1] - a[1])[0];
+    return wrap(`${finalApproval} application${finalApproval === 1 ? " is" : "s are"} waiting for your final approval; ${submitted} awaiting faculty review; ${clearancePending} clearance application${clearancePending === 1 ? " is" : "s are"} with the officers. The biggest bottleneck is requests ${bottleneck[0]} (${bottleneck[1]}). Support: ${openCases} open case${openCases === 1 ? "" : "s"}, ${unowned} with no owner yet, ${overdueFollowUps} overdue follow-up${overdueFollowUps === 1 ? "" : "s"}.`);
+  }
+
+  const queueAsk = /\b(queue|pending|waiting|review|applications?|requests?|clearance)\b/.test(q) && /\b(how many|count|my|waiting|pending|queue)\b/.test(q);
+  const atRiskAsk = /\b(at[- ]?risk|below|short attendance|attendance)\b/.test(q) && /\b(how many|count|students)\b/.test(q);
+  if (!queueAsk && !atRiskAsk) return null;
   const parts: string[] = [];
   if (queueAsk) {
     if (user.role.endsWith("_OFFICER")) {
@@ -133,49 +203,36 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
       const returned = await prisma.clearanceStep.count({
         where: { office, status: "RETURNED", application: { status: "CLEARANCE_PENDING" } },
       });
-      parts.push(
-        `${waiting} clearance part${waiting === 1 ? " is" : "s are"} waiting for your ${office.toLowerCase()} decision; ${returned} returned part${returned === 1 ? " is" : "s are"} waiting for students to fix and resubmit.`,
-      );
+      parts.push(`${waiting} clearance part${waiting === 1 ? " is" : "s are"} waiting for your ${office.toLowerCase()} decision; ${returned} returned part${returned === 1 ? " is" : "s are"} waiting for students to fix and resubmit. Open your Clearance Queue to decide them.`);
     } else if (user.role === "FACULTY") {
-      const queue = await prisma.application.findMany({ where: { status: "SUBMITTED" }, select: { type: true } });
+      const queue = await prisma.application.findMany({
+        where: { status: "SUBMITTED", applicant: { department: user.department } },
+        select: { type: true },
+      });
       const byType = queue.reduce<Record<string, number>>((m, a) => ((m[typeLabel(a.type)] = (m[typeLabel(a.type)] ?? 0) + 1), m), {});
-      parts.push(
-        `${queue.length} application${queue.length === 1 ? " is" : "s are"} waiting for Batch Advisor / Department Faculty review (step 1)` +
-          (queue.length ? `: ${Object.entries(byType).map(([k, v]) => `${k} ×${v}`).join(", ")}.` : "."),
-      );
-    } else {
+      parts.push(`${queue.length} application${queue.length === 1 ? " is" : "s are"} waiting for your review in ${user.department}` +
+        (queue.length ? `: ${Object.entries(byType).map(([k, v]) => `${k} ×${v}`).join(", ")}.` : "."));
+    } else if (user.role === "ADMIN") {
       const [submitted, facultyApproved, clearancePending, approved, rejected, total] = await Promise.all([
         prisma.application.count({ where: { status: "SUBMITTED" } }),
-        prisma.application.count({
-          where: { status: { in: ["FACULTY_APPROVED", "CLEARANCE_OFFICES_APPROVED"] } },
-        }),
+        prisma.application.count({ where: { status: { in: ["FACULTY_APPROVED", "CLEARANCE_OFFICES_APPROVED"] } } }),
         prisma.application.count({ where: { status: "CLEARANCE_PENDING" } }),
         prisma.application.count({ where: { status: "APPROVED" } }),
         prisma.application.count({ where: { status: "REJECTED" } }),
         prisma.application.count(),
       ]);
-      parts.push(
-        `${facultyApproved} application${facultyApproved === 1 ? " is" : "s are"} waiting for your Department Admin / Registrar final approval; ${submitted} awaiting Batch Advisor / Department Faculty review; ${clearancePending} clearance application${clearancePending === 1 ? " is" : "s are"} with the Library, Hostel and Accounts officers; ${approved} approved and ${rejected} rejected of ${total} total.`,
-      );
+      parts.push(`${facultyApproved} application${facultyApproved === 1 ? " is" : "s are"} waiting for your final approval; ${submitted} awaiting faculty review; ${clearancePending} with the officers; ${approved} approved and ${rejected} rejected of ${total} total.`);
+    } else {
+      return null;
     }
   }
-  if (atRiskAsk) {
-    const rows = await prisma.attendanceRecord.findMany({ select: { userId: true, courseCode: true, courseName: true, teacher: true, lectureAttended: true, lectureTotal: true, labAttended: true, labTotal: true } });
-    const per = new Map<number, typeof rows>();
-    for (const r of rows) { const a = per.get(r.userId) ?? []; a.push(r); per.set(r.userId, a); }
-    const atRisk = [...per.values()].filter((rs) => summariseAttendance(rs).belowThreshold).length;
-    parts.push(`${atRisk} of ${per.size} students with attendance records have a lecture or lab below the ${ATTENDANCE_THRESHOLD}% credit threshold (aggregate count only).`);
+  if (atRiskAsk && ["FACULTY", "ADMIN"].includes(user.role)) {
+    const dept = await assessedStudents(user.role === "FACULTY" ? { department: user.department } : {});
+    const atRisk = dept.filter((x) => x.level === "at-risk").length;
+    parts.push(`${atRisk} of ${dept.length} students${user.role === "FACULTY" ? ` in ${user.department}` : ""} need support under the attendance and marks rules.`);
   }
-  if (feeAsk) {
-    const fees = await prisma.feeRecord.findMany({ select: { amountDue: true, amountPaid: true, status: true } });
-    const outstanding = fees.filter((f) => f.amountDue > f.amountPaid);
-    const totalDue = outstanding.reduce((s, f) => s + f.amountDue - f.amountPaid, 0);
-    parts.push(`${outstanding.length} fee record${outstanding.length === 1 ? " has" : "s have"} an outstanding balance, totalling PKR ${totalDue.toLocaleString()} (aggregate only).`);
-  }
-  return {
-    kind: "personal",
-    text: `From your records\n\n${parts.join("\n")}\n\nSource: your CAMPUSOS record (scoped counts)\n\nConfidence: High`,
-  };
+  if (!parts.length) return null;
+  return wrap(parts.join("\n"));
 }
 
 /**

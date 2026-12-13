@@ -36,7 +36,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${label}`}
-      className="ml-2 inline-flex min-h-[40px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 align-middle text-xs font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50 active:bg-teal-100 print:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-500 dark:hover:bg-slate-700"
+      className="ml-2 inline-flex min-h-[40px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 align-middle text-xs font-medium text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 active:bg-violet-100 print:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:bg-slate-700"
     >
       {state === "copied" ? "Copied ✓" : state === "failed" ? "Copy failed" : "Copy"}
     </button>
@@ -49,7 +49,7 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex min-h-[40px] items-center rounded-lg bg-[#0f766e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0f766e] active:bg-[#0d5249] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 print:hidden"
+      className="inline-flex min-h-[40px] items-center rounded-lg bg-[#23235f] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#23235f] active:bg-[#17173a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 print:hidden"
     >
       Print / save as PDF
     </button>

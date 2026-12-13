@@ -27,9 +27,9 @@ import { evaluateDocument } from "@/lib/document-signing";
 export const dynamic = "force-dynamic";
 
 const card =
-  "rounded-2xl border border-teal-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-700 dark:bg-slate-900";
+  "rounded-2xl border border-violet-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-700 dark:bg-slate-900";
 const link =
-  "font-medium text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950 dark:text-teal-300 dark:decoration-teal-700 dark:hover:text-teal-100";
+  "font-medium text-violet-800 underline decoration-violet-300 underline-offset-2 hover:text-violet-950 dark:text-violet-300 dark:decoration-violet-700 dark:hover:text-violet-100";
 
 function CheckIcon() {
   return (
@@ -127,7 +127,7 @@ export default async function Verify({
           <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="verify-code"
-            className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-teal-800"
+            className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-violet-800"
             name="code"
             defaultValue={code}
             placeholder="CMP-XXXXXX"
@@ -136,7 +136,7 @@ export default async function Verify({
             spellCheck={false}
           />
           <button
-            className="min-h-[44px] shrink-0 rounded-lg bg-[#0f766e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0f766e] active:bg-[#0d5249] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            className="min-h-[44px] shrink-0 rounded-lg bg-[#23235f] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#23235f] active:bg-[#17173a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             type="submit"
           >
             Verify
@@ -302,7 +302,7 @@ export default async function Verify({
             <span className="block text-[15px] font-bold tracking-wide">
               {BRANDING.universityName}
             </span>
-            <span className="block text-xs text-teal-300">
+            <span className="block text-xs text-violet-300">
               {BRANDING.campusName} · CAMPUSOS Smart Campus Portal
             </span>
           </span>

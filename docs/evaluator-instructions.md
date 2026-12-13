@@ -184,5 +184,5 @@ visible, the private note is not. As **Ayesha** (Student tab) → Your
 Support: a kind invitation, plan, dates and contact person; confirm the
 meeting or reply. Closed cases show attendance/marks when opened vs at
 closing and explicitly do not claim the support caused any change.
-Course-wise attendance, Track My Requests and early-warning analytics
-(Stages 1, 3, 4) are on the student dashboard, /track and /analytics.
+Course-wise attendance, My Requests → My progress (tracking) and
+early-warning analytics are on the student dashboard, /applications?tab=progress and /analytics (Home & Analytics). Menus are per role; see README "Menus by role".

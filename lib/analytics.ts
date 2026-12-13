@@ -76,6 +76,18 @@ export const RESOURCE_CATALOGUE: { resource: string; resourceType: "ROOM" | "LAB
   { resource: "Document camera — Lab 1", resourceType: "EQUIPMENT" },
 ];
 
+/** True-replacement kind: a lab replaces a lab, a projector a projector.
+ *  Different equipment (projector vs PA system vs document camera) is
+ *  never suggested as a replacement for each other. */
+export function resourceKind(resource: string): string {
+  if (/^lab\b/i.test(resource)) return "LAB";
+  if (/^room\b/i.test(resource)) return "ROOM";
+  if (/projector/i.test(resource)) return "PROJECTOR";
+  if (/\bpa system\b|speaker|microphone/i.test(resource)) return "PA_SYSTEM";
+  if (/document camera|camera/i.test(resource)) return "DOCUMENT_CAMERA";
+  return resource.toLowerCase();
+}
+
 export function inferResourceType(resource: string): string {
   const known = RESOURCE_CATALOGUE.find((r) => r.resource === resource);
   if (known) return known.resourceType;
@@ -187,7 +199,7 @@ export function bookingUtilisation(
   // suggestion is made at all.
   const sameTypeIdle = busiest
     ? resources
-        .filter((r) => r.resourceType === busiest.resourceType && r.resource !== busiest.resource)
+        .filter((r) => resourceKind(r.resource) === resourceKind(busiest.resource) && r.resource !== busiest.resource)
         .sort((a, b) => a.bookedHours - b.bookedHours)[0]
     : undefined;
   const sameKindIdleResource =
@@ -201,7 +213,7 @@ export function bookingUtilisation(
     suggestions.push(
       `The quietest start slot is ${leastUsedSlot.slot} with ${leastUsedSlot.bookedHours} booked hours starting then, versus ${busiestSlot.bookedHours} booked hours starting at ${busiestSlot.slot}. Steering flexible bookings to ${leastUsedSlot.slot} spreads demand across the day.`,
     );
-    if (leastUsed.bookedHours === 0 && leastUsed.resourceType === busiest.resourceType) {
+    if (leastUsed.bookedHours === 0 && resourceKind(leastUsed.resource) === resourceKind(busiest.resource)) {
       suggestions.push(`${leastUsed.resource} (${leastUsed.resourceType.toLowerCase()}) has 0 bookings in the window — it is idle ${leastUsed.resourceType.toLowerCase()} capacity that can absorb overflow ${leastUsed.resourceType.toLowerCase()} bookings from ${busiest.resource}.`);
     }
   }
@@ -242,7 +254,7 @@ export function leastUsedFreeAlternative(
       .map((b) => b.resource),
   );
   const candidates = utilisation.resources
-    .filter((r) => r.resourceType === resourceType && r.resource !== excludeResource && !busy.has(r.resource))
+    .filter((r) => r.resourceType === resourceType && resourceKind(r.resource) === resourceKind(excludeResource) && r.resource !== excludeResource && !busy.has(r.resource))
     .sort((a, b) => a.bookedHours - b.bookedHours || a.resource.localeCompare(b.resource));
   return candidates[0] ?? null;
 }
@@ -825,7 +837,7 @@ export async function generateInsight(a: Analytics): Promise<Insight> {
     bullets: insightBullets(offlineText),
     mode: "offline",
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-    label: "Auto-generated insight — offline",
+    label: "Auto-generated insight",
     model: "deterministic",
     numbers: a.insightNumbers,
   };

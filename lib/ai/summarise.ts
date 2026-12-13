@@ -19,7 +19,7 @@ export interface NoticeSummary {
 }
 
 export function summaryLabel(mode: string | null | undefined): string {
-  return mode === "gemini" ? "AI summary (Gemini)" : "Auto-summary — offline";
+  return mode === "gemini" ? "AI summary (Gemini)" : "Auto-summary";
 }
 
 const MAX_SUMMARY_CHARS = 220;

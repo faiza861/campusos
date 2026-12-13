@@ -380,3 +380,18 @@ dark modes, one disclaimer, CMP-DEMO26 still VALID. Screenshots
 (desktop 1440, phone 360, dark login) checked visually; no sideways
 scrolling at 360/768/1024/1440/1920 on login and dashboard. Vercel
 still rate-limited, so verified locally, not live yet.
+
+## Simplify by role + redesign on all pages (2026-12-13)
+
+Menus reduced per role (student 4, faculty 5, officers 2, counsellor 2,
+admin 5) with server-enforced access and a page/API refusal matrix in
+tests. Assistant suggestions and answers are role-scoped; duplicated
+"exact figures" block and technical/offline labels removed (plain
+"Answered from sample policies / your record"). Every home shows "What
+needs your action" (max 3 items, one button); admin home shows a clear
+simulated Workload forecast card (busy period, overcrowding risk,
+recommended schedule) with only MAE/RMSE/R² under Details; faculty home
+charts students needing support by course. Indigo Logo A design applied
+to all pages (no teal left in UI). 394 tests passed (371 + 23), build
+and seed OK, 28 role screenshots at 1440/360 with no horizontal
+overflow. Not live yet: Vercel deployment rate limit.

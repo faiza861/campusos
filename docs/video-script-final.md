@@ -76,7 +76,7 @@ overdue flags, assign Ayesha to the counsellor. Keep it quick.)*
 
 ### 2:30–2:55 — Evaluation, engineering proof + close
 *(Briefly show the GitHub README/TESTING.md/ai-evaluation.md; do not linger.)*
-> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. On 40 assistant questions it scored 39. Behind this are 370 automated tests, a public prompt log
+> "We tested 30 questions. The first run scored 29; after one fix, the same set scored 30. On 10 new questions, it passed 9. On 40 assistant questions it scored 39. Behind this are 394 automated tests, a public prompt log
 > and AI disclosure. CAMPUSOS: paperless, verifiable, and honest about its
 > limits. Thank you."
 
@@ -86,7 +86,7 @@ overdue flags, assign Ayesha to the counsellor. Keep it quick.)*
 - [ ] Live URL visible at least once; no localhost in frame
 - [ ] Sources + confidence readable in the assistant scene (pause 1 second)
 - [ ] VALID and TAMPERED both clearly readable
-- [ ] Spoken numbers match reality on recording day (370 tests)
+- [ ] Spoken numbers match reality on recording day (394 tests)
 - [ ] Captions checked word-for-word; total length under 3:00
 - [ ] Upload as the public Google Drive video the portal asks for; test
       the link in a private window before submitting

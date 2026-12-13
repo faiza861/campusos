@@ -326,10 +326,10 @@ export function kbFallbackAnswer(
   const confidence = confidenceFor(retrieval);
   const prefix =
     retrieval.language === "urdu"
-      ? "نمونہ پالیسیوں (sample policies) سے — آف لائن جواب (Gemini دستیاب نہیں، یہ AI سے تیار کردہ نہیں؛ نیچے متعلقہ نمونہ پالیسی کا متن ہے)"
+      ? "نمونہ پالیسیوں سے:"
       : retrieval.language === "roman-urdu"
-        ? "Sample policies se — offline jawab (Gemini available nahi hai, ye AI-generated nahi hai; neeche mutaliqa sample policy ka text hai)"
-        : "From sample policies (offline extractive answer — Gemini unavailable, not AI-generated)";
+        ? "Sample policies se:"
+        : "From sample policies:";
   return {
     answer:
       `${prefix}\n\n` +

@@ -25,6 +25,16 @@ export async function ensureSupportCases() {
   for (const s of assessed.filter((x) => x.level === "at-risk")) {
     const existing = await prisma.supportCase.findFirst({ where: { studentId: s.userId, openKey: { not: null } } });
     if (existing) continue;
+    // A closed case is not reopened for the same reasons; only a
+    // genuinely new set of reasons opens a fresh case.
+    const closedCases = await prisma.supportCase.findMany({
+      where: { studentId: s.userId, status: "CLOSED" },
+      select: { reasons: true },
+    });
+    const closedSameReasons = closedCases.some((c) =>
+      c.reasons.split("\n").filter(Boolean).every((line) => s.reasons.includes(line)),
+    );
+    if (closedSameReasons) continue;
     try {
       const c = await prisma.supportCase.create({
         data: {
@@ -62,6 +72,11 @@ export async function visibleCases(user: any) {
 
 export function serializeCase(c: any, user: any) {
   const isOwner = !!user && c.ownerId === user.id;
+  const isStudent = !!user && user.role === "STUDENT" && c.studentId === user.id;
+  // Contact summaries and replies: case owner and the student only.
+  // Admin sees case status and dates (plus queue facts needed to
+  // assign an owner), never notes or contact content.
+  const canSeeContactContent = isOwner || isStudent;
   return {
     id: c.id, status: c.status, statusLabel: (CASE_STEP_LABEL as Record<string,string>)[c.status] || c.status,
     department: c.department, reasons: c.reasons.split("\n").filter(Boolean),
@@ -71,13 +86,16 @@ export function serializeCase(c: any, user: any) {
     openedSnapshot: c.openedSnapshot, closedSnapshot: c.closedSnapshot,
     flags: caseFlags(c),
     contacts: (c.contacts || []).map((x: any) => ({
-      id: x.id, kind: x.kind, result: x.result, summary: x.summary,
-      plan: x.plan, followUpDate: x.followUpDate, createdAt: x.createdAt,
+      id: x.id, kind: x.kind, result: x.result,
+      ...(canSeeContactContent ? { summary: x.summary, plan: x.plan } : {}),
+      followUpDate: x.followUpDate, createdAt: x.createdAt,
       recordedByName: x.recordedBy?.name,
       // Private notes: owner only. Absent entirely for everyone else.
       ...(isOwner && x.privateNote ? { privateNote: x.privateNote } : {}),
     })),
-    replies: (c.replies || []).map((r: any) => ({ id: r.id, kind: r.kind, message: r.message, createdAt: r.createdAt })),
+    replies: canSeeContactContent
+      ? (c.replies || []).map((r: any) => ({ id: r.id, kind: r.kind, message: r.message, createdAt: r.createdAt }))
+      : [],
     legacyActions: (c.legacyActions || []).map((a: any) => ({
       id: a.id, kind: a.kind, note: a.note, actionDate: a.actionDate, recordedByName: a.recordedBy?.name,
     })),
