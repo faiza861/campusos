@@ -4,7 +4,7 @@
 // There is deliberately NO generic "leave" application: a short absence needs
 // no application (attendance simply drops); a long/medical break, a semester
 // freeze and a semester withdrawal are separate procedures with their own
-// eligibility rules, mirroring COMSATS practice.
+// eligibility rules, sample demonstration rules.
 
 export const ATTENDANCE_THRESHOLD = 80; // % attendance required to earn credit
 

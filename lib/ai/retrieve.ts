@@ -3,7 +3,7 @@
 // not official university records, and are labelled that way everywhere.
 //
 // The v4 retriever matched any single shared word (and, on no match, returned
-// the first articles anyway), so "how many blocks exist in cui sahiwal" got a
+// the first articles anyway), so "how many blocks exist in this university" got a
 // confident medical-policy answer. This version tokenises, drops stopwords
 // (including the institution's own name, which appears in every record),
 // stems lightly, expands a small synonym set, and scores with TF-IDF-style
@@ -19,7 +19,7 @@ const STOP = new Set(
   (
     "what when where how much many the a an is are was were do does did can could i my me mine to of in on for and or please tell about " +
     "exist exists there any get got give know want need should would will shall if it its this that these those with from by at as be been " +
-    "you your we our they them he she his her who whom which into per via cui comsats sahiwal campus university islamabad happen happens happened " +
+    "you your we our they them he she his her who whom which into per via campusos demo campus university main happen happens happened " +
     // Roman Urdu function words AND the source words that expandQuestion maps
     // to English policy terms: the English expansions carry the meaning, so
     // the originals must not count against query coverage ("hazri kam ho to

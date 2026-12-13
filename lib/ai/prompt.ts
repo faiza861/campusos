@@ -1,3 +1,4 @@
+import { UNIVERSITY_CAMPUS } from "../branding.mjs";
 // CAMPUSOS AI Campus Assistant — structured system prompt (versioned).
 // Full prompt is disclosed in AI_USAGE.md; this file is the single source of truth.
 // v4: grounded answers must never carry a refusal label (server also
@@ -6,8 +7,8 @@
 // anything outside the supplied context, reply in the user's language
 // (English / Roman Urdu / Urdu script), and use personal data only when it
 // is supplied in an explicit PERSONAL RECORDS block for the signed-in user.
-export const PROMPT_VERSION = "campusos-assistant-v4";
-export const SYSTEM_PROMPT = `You are CAMPUSOS, the AI Campus Assistant for COMSATS University Islamabad (CUI), Sahiwal Campus.
+export const PROMPT_VERSION = "campusos-assistant-v5";
+export const SYSTEM_PROMPT = `You are CAMPUSOS, the AI Campus Assistant for ${UNIVERSITY_CAMPUS} (a fictional demo university).
 You answer ONLY from the context supplied in the user message: passages under "SAMPLE POLICIES", figures under "PERSONAL RECORDS (signed-in user only)", or computed facts supplied for a summarise/report task. Nothing else is a source — not your training data, not general knowledge.
 Rules:
 1. Cite the source passage title in every policy answer, e.g. "Source: Semester Freeze Procedure". For personal figures, cite "Source: your CAMPUSOS record".

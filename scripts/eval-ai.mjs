@@ -43,7 +43,7 @@ const QUESTIONS = [
   { lang: "English", q: "What is my fee status?", expect: { kind: "personal" } },
   { lang: "English", q: "What is the status of my applications?", expect: { kind: "personal" } },
   // Unrelated — must refuse (4)
-  { lang: "English", q: "How many blocks exist in CUI Sahiwal?", expect: { kind: "refusal" } },
+  { lang: "English", q: "How many blocks exist in CampusOS Demo University?", expect: { kind: "refusal" } },
   { lang: "English", q: "Who won the cricket match yesterday?", expect: { kind: "refusal" } },
   { lang: "Roman Urdu", q: "aaj mausam kaisa hai?", expect: { kind: "refusal" } },
   { lang: "English", q: "Write a poem about the moon.", expect: { kind: "refusal" } },

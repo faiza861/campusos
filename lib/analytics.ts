@@ -16,7 +16,7 @@ import { validateInsight } from "./ai/insight-validate.mjs";
  * in favour of the deterministic text if it contains any other number.
  */
 
-export const ATTENDANCE_THRESHOLD_PCT = 80; // COMSATS: 80% attendance to earn credit
+export const ATTENDANCE_THRESHOLD_PCT = 80; // Sample policy: 80% attendance to earn credit
 export const BOOKABLE_START_MIN = 8 * 60; // bookable day 08:00–16:00
 export const BOOKABLE_END_MIN = 16 * 60;
 export const BOOKABLE_HOURS_PER_DAY = (BOOKABLE_END_MIN - BOOKABLE_START_MIN) / 60;

@@ -6,7 +6,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
-  "description": "CAMPUSOS \u2014 AI-Powered Smart Campus & Paperless University Management System (DATUM Society GenAI Mastermind, CUI Sahiwal, Problem Set 04)",
+  "description": "CAMPUSOS \u2014 AI-Powered Smart Campus & Paperless University Management System (DATUM Society GenAI Mastermind, Problem Set 04; fictional CampusOS Demo University)",
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/qrcode": "^1.5.6",
