@@ -5,62 +5,136 @@ export const metadata: Metadata = { title: { absolute: "Sign In | CAMPUSOS" } };
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import LoginForm from "./LoginForm";
-import { Roundel } from "./ui";
+import { Logo, Wordmark } from "./ui";
 import ThemeToggle from "./components/ThemeToggle";
 import { BRANDING } from "@/lib/branding.mjs";
+
+const BENEFITS = [
+  {
+    title: "Paperless requests",
+    text: "Apply for certificates and clearance online, and track every step.",
+    icon: (
+      <>
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+        <path d="M14 3v5h5" />
+        <path d="m9 15 2 2 4-4" />
+      </>
+    ),
+  },
+  {
+    title: "Verifiable documents",
+    text: "Approved documents carry a code anyone can check, without signing in.",
+    icon: (
+      <>
+        <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" />
+        <path d="m9 12 2 2 4-4" />
+      </>
+    ),
+  },
+  {
+    title: "Answers in your language",
+    text: "The campus assistant answers from sample policies in English, Roman Urdu and Urdu.",
+    icon: (
+      <>
+        <path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z" />
+        <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
+      </>
+    ),
+  },
+];
+
+/** Simple product preview drawn with CSS. It shows the shape of the
+ *  student dashboard only — no sample figures are presented as data. */
+function ProductPreview() {
+  return (
+    <figure aria-label="Preview of the student dashboard" className="mt-10 hidden max-w-md lg:block">
+      <div aria-hidden="true" className="rounded-2xl border border-white/15 bg-white/[0.07] p-5 shadow-2xl backdrop-blur">
+        <div className="flex items-center gap-3">
+          <Logo size={34} variant="dark" />
+          <div>
+            <p className="font-display text-base font-bold leading-none text-white">Student dashboard</p>
+            <p className="mt-1 text-xs text-indigo-200/80">What you should do, first</p>
+          </div>
+          <span className="ml-auto rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white">Student</span>
+        </div>
+        <div className="mt-5 space-y-4">
+          {[
+            ["Attendance by course", "72%"],
+            ["Marks so far", "54%"],
+            ["Request progress", "86%"],
+          ].map(([label, w]) => (
+            <div key={label}>
+              <p className="text-xs font-medium text-indigo-100/90">{label}</p>
+              <div className="mt-1.5 h-2 rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-indigo-300" style={{ width: w }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex gap-2">
+          <span className="rounded-lg px-3 py-1.5 text-xs font-semibold" style={{ background: "#ffffff", color: "#17173a" }}>New request</span>
+          <span className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white">Track my requests</span>
+          <span className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white">Ask the assistant</span>
+        </div>
+      </div>
+      <figcaption className="mt-2 text-xs text-indigo-200/70">A preview of the student dashboard.</figcaption>
+    </figure>
+  );
+}
 
 export default async function Home() {
   const user = await getSessionUser();
   if (user) redirect("/dashboard");
   return (
     <div className="grid min-h-screen overflow-x-clip lg:grid-cols-[55%_45%]">
-      {/* Original graphic panel (no campus photo): teal gradient, logo and fictional university name. On mobile a compact header above the form. */}
+      {/* Brand panel: deep indigo, emblem and wordmark, headline,
+          three benefits and a simple product preview. On phones it
+          becomes a compact header above the form. */}
       <section className="relative overflow-hidden bg-navy-900 text-white">
-        <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal-400/20 blur-2xl" />
-        <div aria-hidden="true" className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-amber-500/20 blur-3xl" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-navy-950/85 via-[#0d5249]/70 to-maroon-dark/60" />
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-navy-950/90 to-transparent" />
-        <div className="relative flex min-h-[240px] flex-col px-5 py-6 sm:min-h-[300px] sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
-          <div className="flex items-center gap-3">
-            <Roundel size={56} />
-            <p className="text-lg font-bold leading-tight drop-shadow sm:text-xl">
-              {BRANDING.universityName}
-            </p>
+        <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-navy-950/80 via-navy-900/60 to-violet-950/70" />
+        <div className="relative flex flex-col px-5 py-6 sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
+          <div className="flex items-center gap-3.5">
+            <Logo size={56} variant="dark" />
+            <Wordmark onDark />
           </div>
-          <div className="mt-auto pt-10">
-            <h2 className="text-[42px] font-extrabold sm:text-5xl leading-none tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">
-              Main
+          <div className="mt-8 lg:mt-auto lg:pt-16">
+            <h2 className="font-display max-w-lg text-[34px] font-bold leading-[1.12] tracking-tight sm:text-5xl">
+              Your campus, without the queues
             </h2>
-            <p className="mt-1 text-2xl font-semibold text-teal-100 drop-shadow sm:text-3xl">Campus</p>
-            <div aria-hidden="true" className="mt-4 h-1 w-24 rounded bg-gradient-to-r from-maroon via-peri-300 to-transparent" />
-            <p className="mt-4 max-w-md text-[15px] font-medium leading-relaxed text-teal-50/95 drop-shadow">
-              CAMPUSOS — Smart Campus Portal
+            <p className="mt-4 max-w-md text-base leading-relaxed text-indigo-100/90">
+              CAMPUSOS is the smart campus portal of {BRANDING.universityName}: requests, approvals,
+              notices, timetables and room booking in one place.
             </p>
-            <p className="mt-1 hidden max-w-md text-sm leading-relaxed text-teal-100/85 sm:block">
-              Paperless requests and approvals, notices and timetables, room booking, and a campus
-              assistant that answers from sample policies (English, Roman Urdu and Urdu).
-            </p>
-            <ul className="mt-4 hidden list-none space-y-1.5 text-sm text-teal-100/85 lg:block [&>li]:border-l-2 [&>li]:border-peri-300/60 [&>li]:pl-3">
-              <li>Students submit and track requests online — no office queues</li>
-              <li>Batch Advisor / Department Faculty review, Department Admin gives final approval</li>
-              <li>Verifiable digital documents generated automatically — anyone can verify with a code</li>
+            <ul className="mt-6 grid max-w-xl gap-3 sm:mt-8 sm:gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              {BENEFITS.map((b) => (
+                <li key={b.title} className="flex items-center gap-3 sm:flex-col sm:items-start">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-indigo-100" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      {b.icon}
+                    </svg>
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-white">{b.title}</span>
+                    <span className="mt-0.5 hidden text-[13px] leading-relaxed text-indigo-200/85 sm:block">{b.text}</span>
+                  </span>
+                </li>
+              ))}
             </ul>
+            <ProductPreview />
           </div>
         </div>
       </section>
 
-      {/* Sign-in panel follows the chosen theme: elegant light panel in
-          light theme, deep navy panel in dark theme. The campus photo
-          panel stays photographic in both. */}
-      <section data-login-panel="light-dark" className="relative flex flex-col bg-[#f4f9f8] px-5 py-6 text-slate-900 transition-colors dark:bg-[#03211f] dark:text-white sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
-        {/* Theme pill gets its own row above the sign-in tabs, so it can
-            never overlap the Admin tab at any width. */}
+      {/* Sign-in panel follows the chosen theme. */}
+      <section data-login-panel="light-dark" className="relative flex flex-col bg-[var(--bg)] px-5 py-6 text-[var(--text)] transition-colors sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
         <div className="flex w-full justify-end">
           <ThemeToggle />
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8 lg:py-0">
           <LoginForm />
-          <footer className="mt-10 text-center text-xs text-slate-500 dark:text-teal-200/60">
+          <footer className="mt-10 text-center text-xs text-[var(--faint)]">
             {BRANDING.disclaimer}
           </footer>
         </div>

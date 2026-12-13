@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Roundel, ROLE_LABEL } from "../ui";
+import { Logo, Wordmark, ROLE_LABEL } from "../ui";
 import ThemeToggle from "./ThemeToggle";
 import Toaster from "./Toast";
 import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
@@ -32,14 +32,14 @@ function NavIcon({ href, active }: { href: string; active: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
       strokeLinecap="round" strokeLinejoin="round"
-      className={"h-5 w-5 shrink-0 " + (active ? "text-peri-300" : "text-teal-300/70")}>
+      className={"h-5 w-5 shrink-0 " + (active ? "text-peri-300" : "text-indigo-300/70")}>
       {ICON_PATHS[href] || <circle cx="12" cy="12" r="3" />}
     </svg>
   );
 }
 
 /**
- * Portal interior shell: deep-teal sidebar (logo + role navigation)
+ * Portal interior shell: deep-indigo sidebar (logo + role navigation)
  * and a top header (page context, user, theme toggle, log out) on desktop;
  * a top bar with a hamburger-driven drawer on mobile.
  */
@@ -82,27 +82,26 @@ export default function Shell({
   const sidebar = (
     <div className="flex h-full flex-col bg-gradient-to-b from-navy-800 via-navy-900 to-navy-950 text-white">
       <Link href="/dashboard" className="flex min-h-[44px] items-center gap-3 px-5 pb-5 pt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri-300" onClick={() => setOpen(false)}>
-        <Roundel size={52} />
+        <Logo size={52} variant="dark" />
         <span className="leading-tight">
-          <span className="block text-[15px] font-bold tracking-wide">{BRANDING.universityName}</span>
-          <span className="mt-0.5 block text-xs font-medium text-peri-300">{BRANDING.campusName}</span>
-          <span className="block text-[11px] text-teal-200/70">CAMPUSOS Smart Campus Portal</span>
+          <Wordmark onDark compact />
+          <span className="mt-1.5 block text-[11px] text-indigo-200/70">{BRANDING.campusName} · Smart Campus Portal</span>
         </span>
       </Link>
 
-      <div aria-hidden="true" className="mx-5 mb-4 h-0.5 rounded bg-gradient-to-r from-maroon via-peri-400 to-transparent" />
+      <div aria-hidden="true" className="mx-5 mb-4 h-0.5 rounded bg-gradient-to-r from-peri-400 via-violet-400 to-transparent" />
       <div className="mx-4 mb-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 shadow-inner">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-maroon text-xs font-bold">
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-700 text-xs font-bold">
           {initials}
         </span>
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold">{user.name}</span>
-          <span className="block truncate text-xs text-teal-200/80">
+          <span className="block truncate text-xs text-indigo-200/80">
             {user.department}
             {user.studentId ? ` · ${user.studentId}` : ""}
           </span>
         </span>
-        <span className="badge ml-auto shrink-0 bg-maroon text-white">{ROLE_LABEL[user.role] || user.role}</span>
+        <span className="badge ml-auto shrink-0 bg-violet-700 text-white">{ROLE_LABEL[user.role] || user.role}</span>
       </div>
 
       <nav aria-label="Portal" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
@@ -118,7 +117,7 @@ export default function Shell({
                 "flex min-h-[44px] items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300 " +
                 (active
                   ? "border-peri-300 bg-white/15 font-bold text-white"
-                  : "border-transparent font-medium text-teal-100/85 hover:bg-white/10 hover:text-white active:bg-white/20")
+                  : "border-transparent font-medium text-indigo-100/85 hover:bg-white/10 hover:text-white active:bg-white/20")
               }
             >
               <NavIcon href={href} active={active} />
@@ -165,12 +164,12 @@ export default function Shell({
               aria-expanded={open}
               aria-controls="portal-nav-drawer"
               onClick={() => setOpen(true)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 lg:hidden"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
             <span className="lg:hidden">
-              <Roundel size={36} />
+              <Logo size={36} />
             </span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-bold text-[var(--heading)]">
@@ -183,12 +182,12 @@ export default function Shell({
               </p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-              <span className="badge hidden bg-maroon text-white sm:inline-block">{ROLE_LABEL[user.role] || user.role}</span>
+              <span className="hidden rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white sm:inline-block">{ROLE_LABEL[user.role] || user.role}</span>
               <ThemeToggle />
               <form action="/api/auth/logout" method="post" className="inline">
                 <button
                   type="submit"
-                  className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+                  className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--info-bg)] active:bg-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                 >
                   Log out
                 </button>

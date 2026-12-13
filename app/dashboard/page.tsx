@@ -23,8 +23,8 @@ function AttendanceBar({ label, comp }: { label: string; comp: { attended: numbe
         <span>{label}: <b>{comp.pctExact}%</b> ({comp.attended}/{comp.total}){comp.belowThreshold ? <span className="badge ml-2 bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200">BELOW 80%</span> : null}</span>
         {comp.belowThreshold && <span>Attend the next {comp.classesNeeded} in a row to reach 80%</span>}
       </div>
-      <div className="mt-1 h-2 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700" role="img" aria-label={`${label} attendance ${comp.pctExact} percent${comp.belowThreshold ? ", below 80 percent" : ""}`}>
-        <div className={comp.belowThreshold ? "h-full bg-red-500" : "h-full bg-teal-600"} style={{ width: `${Math.min(100, comp.pctExact)}%` }} />
+      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-[var(--border)]" role="img" aria-label={`${label} attendance ${comp.pctExact} percent${comp.belowThreshold ? ", below 80 percent" : ""}`}>
+        <div className={comp.belowThreshold ? "h-full bg-red-500" : "h-full bg-green-600"} style={{ width: `${Math.min(100, comp.pctExact)}%` }} />
       </div>
     </div>
   );
@@ -89,33 +89,26 @@ export default async function Dashboard() {
     const advisor = await prisma.user.findFirst({ where: { role: "FACULTY", department: user.department }, select: { name: true } });
     const tracked = await trackForStudent(user);
     const pendingTracked = tracked.filter((t: any) => !/completed/i.test(t.stage)).map((t: any) => ({ id: t.id, label: TYPE_LABEL[t.type] || t.type, stage: t.stage, deadline: t.deadline || null }));
+    const firstName = user.name.split(" ")[0];
     return (
-      <div className="space-y-5">
-        {heading}
-        <StudentAlerts alerts={studentAlerts(mine)} />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="stat"><p className="h-page">{mine.length}</p><p className="text-xs faint">My requests</p></div>
-          <div className="stat"><p className="h-page">{pending}</p><p className="text-xs faint">Awaiting a decision</p></div>
-          <div className="stat"><p className="h-page">{approved}</p><p className="text-xs faint">Approved</p></div>
-          <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-xs faint">Attendance (overall average)</p></div>
-        </div>
-        {att.warnings.length > 0 && (
-          <div className="alert-error" role="alert"><b>Attendance warning:</b> below 80% in {att.warnings.map((w) => `${w.course} ${w.kind} (${w.pctExact}%; attend the next ${w.classesNeeded} in a row to reach 80%)`).join(", ")} — the 80% rule applies to every lecture and lab, even though your overall average is {attPct}%. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
-        )}
-        <div className="card">
-          <h2 className="mb-1 h-card">Course-wise attendance <span className="faint text-xs">(sample data)</span></h2>
-          <p className="mb-3 text-xs faint">Overall average: <b>{attPct === null ? "—" : `${attPct}%`}</b>. You need at least 80% in every lecture and lab component to earn credit and sit the Terminal exam.</p>
-          {att.perCourse.length === 0 ? <EmptyState title="No attendance records yet">Your course-wise attendance will appear here once classes are recorded.</EmptyState> : (
-            <ul className="space-y-4">
-              {att.perCourse.map((c) => (
-                <li key={c.courseCode} className="rowline pb-3 last:border-0">
-                  <p className="text-sm"><b>{c.courseCode} {c.courseName}</b> <span className="faint">· {c.teacher}</span></p>
-                  {c.lecture && <AttendanceBar label="Lecture" comp={c.lecture} />}
-                  {c.lab && <AttendanceBar label="Lab" comp={c.lab} />}
-                </li>
-              ))}
-            </ul>
-          )}
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <nav aria-label="Breadcrumb" className="crumb mb-1 flex items-center gap-1.5">
+              <span>Home</span><span aria-hidden="true">›</span>
+              <span aria-current="page" className="font-semibold">Dashboard</span>
+            </nav>
+            <h1 className="h-page">Welcome, {firstName}</h1>
+            <p className="muted mt-1">
+              {ROLE_LABEL[user.role]} · {user.department}{user.studentId ? ` · ${user.studentId}` : ""}. Here is what needs your attention first.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2" aria-label="Quick actions">
+            <Link className="btn" href="/applications">New request</Link>
+            <Link className="btn-secondary" href="/track">Track my requests</Link>
+            <Link className="btn-secondary" href="/assistant">Ask the AI assistant</Link>
+            <Link className="btn-secondary" href="/timetable">View timetable</Link>
+          </div>
         </div>
         {me && (
           <StudentWhatToDo
@@ -126,10 +119,38 @@ export default async function Dashboard() {
             supportActions={supportActions.map((a) => ({ id: a.id, kind: a.kind, note: a.note, actionDate: a.actionDate, recordedByName: a.recordedBy.name }))}
           />
         )}
+        <section aria-label="Key numbers">
+          <h2 className="h-card mb-3">Your key numbers</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="stat"><p className="h-page">{mine.length}</p><p className="text-sm faint">My requests</p></div>
+            <div className="stat"><p className="h-page">{pending}</p><p className="text-sm faint">Awaiting a decision</p></div>
+            <div className="stat"><p className="h-page">{approved}</p><p className="text-sm faint">Approved</p></div>
+            <div className="stat"><p className="h-page">{attPct === null ? "—" : `${attPct}%`}</p><p className="text-sm faint">Attendance (overall average)</p></div>
+          </div>
+        </section>
+        <StudentAlerts alerts={studentAlerts(mine)} collapsibleOlder />
+        {att.warnings.length > 0 && (
+          <div className="alert-error" role="alert"><b>Attendance warning:</b> below 80% in {att.warnings.map((w) => `${w.course} ${w.kind} (${w.pctExact}%; attend the next ${w.classesNeeded} in a row to reach 80%)`).join(", ")} — the 80% rule applies to every lecture and lab, even though your overall average is {attPct}%. Please contact your Batch Advisor / Department Faculty — if the shortfall is medical, apply for medical leave / short-attendance condonation with your medical certificate.</div>
+        )}
+        <div className="card">
+          <h2 className="mb-1 h-card">Course-wise attendance <span className="faint text-xs">(sample data)</span></h2>
+          <p className="mb-3 text-sm faint">Overall average: <b>{attPct === null ? "—" : `${attPct}%`}</b>. You need at least 80% in every lecture and lab component to earn credit and sit the Terminal exam.</p>
+          {att.perCourse.length === 0 ? <EmptyState title="No attendance records yet">Your course-wise attendance will appear here once classes are recorded.</EmptyState> : (
+            <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+              {att.perCourse.map((c) => (
+                <li key={c.courseCode} className="rowline pb-3 last:border-0">
+                  <p className="text-sm"><b>{c.courseCode} {c.courseName}</b> <span className="faint">· {c.teacher}</span></p>
+                  {c.lecture && <AttendanceBar label="Lecture" comp={c.lecture} />}
+                  {c.lab && <AttendanceBar label="Lab" comp={c.lab} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card">
             <h2 className="mb-2 h-card">My requests</h2>
-            {mine.length === 0 ? <EmptyState title="No requests yet">You have not submitted any requests. Use New request below to apply for a certificate, clearance, fee installments and more.</EmptyState> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
+            {mine.length === 0 ? <EmptyState title="No requests yet">You have not submitted any requests. Use New request above to apply for a certificate, clearance, fee installments and more.</EmptyState> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className="btn" href="/applications">New request</Link>
               <Link className="btn-secondary" href="/assistant">Ask the AI assistant</Link>
@@ -142,6 +163,9 @@ export default async function Dashboard() {
               <div className="card">
                 <h2 className="mb-2 h-card">Fee status — {fee.semester}</h2>
                 <p className="text-sm">Paid PKR {fee.amountPaid.toLocaleString()} of PKR {fee.amountDue.toLocaleString()} · Status: <b>{fee.status}</b> · Due {fee.dueDate}</p>
+                <div className="progress mt-3" role="img" aria-label={`Fees paid ${fee.amountDue ? Math.round((fee.amountPaid / fee.amountDue) * 100) : 100} percent`}>
+                  <span style={{ width: `${fee.amountDue ? Math.min(100, (fee.amountPaid / fee.amountDue) * 100) : 100}%` }} />
+                </div>
               </div>
             )}
             <NoticesCard notices={notices} />

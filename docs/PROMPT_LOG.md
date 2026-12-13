@@ -358,3 +358,25 @@ still rate-limited on Vercel; verified locally (seed, tsc, build,
 tests, 360px student/counsellor/admin screenshots), not live yet.
 Production needs redeploy + db:push:prod + seed:prod (same
 CERT_SECRET) once the limit resets.
+
+## 2026-12-13 — Redesign phase 1: Logo A, login + student dashboard
+
+Prompt intent (paraphrased): redesign into a modern, elegant,
+academically professional product, design only — no logic,
+permissions, data or feature changes. Three logo options were shown;
+Logo A (classic shield: open book, small gold star, deep indigo with
+restrained gold) was chosen. Phase 1 only: design-system foundation
+(deep indigo primary, one violet accent, neutral backgrounds,
+green/amber/red for status only; Source Serif 4 headings, Inter
+body, Noto Nastaliq Urdu via next/font; 16px body, tabular numbers,
+reusable button/card/badge/table/form/chart styles), login page
+("Your campus, without the queues", three benefits with icons, CSS
+product preview, demo accounts as one-click chips) and student
+dashboard (greeting, quick actions, "What you should do" first, key
+numbers, progress bars, older alerts collapsible; all existing
+information kept). Shared shell/sidebar/fonts/tokens updated as the
+foundation; other page bodies untouched pending approval. Light and
+dark modes, one disclaimer, CMP-DEMO26 still VALID. Screenshots
+(desktop 1440, phone 360, dark login) checked visually; no sideways
+scrolling at 360/768/1024/1440/1920 on login and dashboard. Vercel
+still rate-limited, so verified locally, not live yet.

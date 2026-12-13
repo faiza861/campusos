@@ -2,23 +2,47 @@ import Link from "next/link";
 import { BRANDING } from "@/lib/branding.mjs";
 
 // Shared CAMPUSOS brand + status helpers.
-// Roundel renders the original CampusOS Demo University mark
-// (public/logo.svg, from lib/branding.mjs): an open book with an amber
-// sun on teal — drawn for this project, not any real university emblem.
-export function Roundel({ size = 44 }: { size?: number }) {
+// Logo renders the original CampusOS Demo University emblem (classic
+// shield with an open book and a small gold star; public/logo.svg,
+// public/logo-dark.svg and public/logo-mono.svg from lib/branding.mjs).
+// It is simple geometric shapes and stays clear at 32px.
+export function Logo({
+  size = 44,
+  variant = "auto",
+}: {
+  size?: number;
+  /** auto follows the theme; dark/light force a version (e.g. sidebar). */
+  variant?: "auto" | "dark" | "light";
+}) {
+  const img = (src: string, cls: string) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={BRANDING.logoAlt} width={size} height={size} className={cls} style={{ width: size, height: size }} />
+  );
+  if (variant === "dark") return <span className="inline-flex shrink-0">{img(BRANDING.logoDarkPath, "object-contain")}</span>;
+  if (variant === "light") return <span className="inline-flex shrink-0">{img(BRANDING.logoPath, "object-contain")}</span>;
   return (
-    <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full shadow-md ring-1 ring-white/50"
-      style={{ width: size, height: size }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={BRANDING.logoPath}
-        alt={BRANDING.logoAlt}
-        width={512}
-        height={512}
-        className="h-full w-full object-cover"
-      />
+    <span className="inline-flex shrink-0">
+      {img(BRANDING.logoPath, "object-contain dark:hidden")}
+      {img(BRANDING.logoDarkPath, "hidden object-contain dark:block")}
+    </span>
+  );
+}
+
+/** Backwards-compatible name used by pages not yet redesigned. */
+export function Roundel({ size = 44 }: { size?: number }) {
+  return <Logo size={size} />;
+}
+
+/** Wordmark: "CampusOS" in Source Serif 4, "Demo University" beneath. */
+export function Wordmark({ onDark = false, compact = false }: { onDark?: boolean; compact?: boolean }) {
+  return (
+    <span className="leading-none">
+      <span className={`font-display block font-bold tracking-tight ${compact ? "text-xl" : "text-2xl"} ${onDark ? "text-white" : "text-[var(--heading)]"}`}>
+        {BRANDING.wordmark}
+      </span>
+      <span className={`mt-1 block text-[11px] font-semibold uppercase tracking-[0.18em] ${onDark ? "text-indigo-200/80" : "text-[var(--faint)]"}`}>
+        {BRANDING.wordmarkSub}
+      </span>
     </span>
   );
 }

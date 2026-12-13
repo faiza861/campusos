@@ -1,4 +1,13 @@
 import "./globals.css";
+import { Inter, Source_Serif_4, Noto_Nastaliq_Urdu } from "next/font/google";
+
+// Efficient self-hosted fonts (next/font, display: swap): Inter for
+// body text, Source Serif 4 for headings/certificates, Noto Nastaliq
+// Urdu for Urdu text.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", display: "swap" });
+const urdu = Noto_Nastaliq_Urdu({ subsets: ["arabic"], variable: "--font-urdu", display: "swap", weight: ["400", "700"] });
+const FONT_VARS = `${inter.variable} ${serif.variable} ${urdu.variable}`;
 import { getSessionUser } from "@/lib/auth";
 import Shell from "./components/Shell";
 import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
@@ -121,7 +130,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // their own full-screen framing; the theme script still applies.
   if (!user) {
     return (
-      <html lang="en" suppressHydrationWarning>
+      <html lang="en" suppressHydrationWarning className={FONT_VARS}>
         <head>
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         </head>
@@ -131,7 +140,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const nav = NAV[user.role] || NAV.STUDENT;
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={FONT_VARS}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>

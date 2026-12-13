@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CampusOS Demo University logo">
+  <title>CampusOS Demo University</title>
+  <path d="M50 6 L84 16 V46 C84 68 70 84 50 94 C30 84 16 68 16 46 V16 Z" fill="#222222"/>
+  <path d="M50 40 C42 33 32 31 24 33 V66 C32 64 42 66 50 72 C58 66 68 64 76 66 V33 C68 31 58 33 50 40 Z" fill="#ffffff"/>
+  <path d="M50 40 V72" stroke="#222222" stroke-width="3.5"/>
+  <path d="M50 13 L54 22.5 L63.5 26.5 L54 30.5 L50 40 L46 30.5 L36.5 26.5 L46 22.5 Z" fill="#ffffff"/>
+</svg>

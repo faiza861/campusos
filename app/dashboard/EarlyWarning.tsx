@@ -12,7 +12,7 @@ export function LevelBadge({ level }: { level: string }) {
       ? "badge bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200"
       : level === "watch"
         ? "badge bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-100"
-        : "badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100";
+        : "badge bg-green-100 text-green-900 dark:bg-green-500/25 dark:text-green-100";
   return <span className={cls}>{(LEVEL_LABEL as Record<string,string>)[level] || level}</span>;
 }
 
@@ -41,7 +41,7 @@ function Bar({
   level: string;
   show80Line?: boolean;
 }) {
-  const colour = level === "at-risk" ? "bg-red-500" : level === "watch" ? "bg-amber-500" : "bg-teal-600";
+  const colour = level === "at-risk" ? "bg-red-500" : level === "watch" ? "bg-amber-500" : "bg-green-600";
   return (
     <div className="mt-1">
       <div className="flex flex-wrap justify-between gap-2 text-xs">
@@ -51,7 +51,7 @@ function Bar({
         </span>
       </div>
       <div
-        className="relative mt-1 h-2 w-full overflow-visible rounded bg-slate-200 dark:bg-slate-700"
+        className="relative mt-1 h-2.5 w-full overflow-visible rounded bg-slate-200 dark:bg-slate-700"
         role="img"
         aria-label={`${label}: ${pctExact} percent, ${(LEVEL_LABEL as Record<string,string>)[level]}${show80Line ? ", 80 percent line marked" : ""}`}
       >
@@ -83,7 +83,7 @@ export function StudentWhatToDo({
   const kindLabel: Record<string, string> = { MEETING: "Meeting", MESSAGE: "Message", EXTRA_CLASS: "Extra class" };
   const flagged = me.perCourse.filter((c: any) => c.level !== "safe");
   return (
-    <section className="card" aria-label="What you should do">
+    <section className="card border-l-4 !border-l-violet-700" aria-label="What you should do">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="h-card">What you should do</h2>
         <LevelBadge level={me.level} />
@@ -253,7 +253,7 @@ export function FacultyEarlyWarning({
               role="img"
               aria-label={`${c.course}: safe ${c.safe}, watch ${c.watch}, at risk needs support ${c["at-risk"]}, of ${c.total} students`}
             >
-              {c.safe > 0 && <span className="h-full bg-teal-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
+              {c.safe > 0 && <span className="h-full bg-green-600" style={{ width: `${(c.safe / c.total) * 100}%` }} />}
               {c.watch > 0 && <span className="h-full bg-amber-500" style={{ width: `${(c.watch / c.total) * 100}%` }} />}
               {c["at-risk"] > 0 && <span className="h-full bg-red-500" style={{ width: `${(c["at-risk"] / c.total) * 100}%` }} />}
             </div>
