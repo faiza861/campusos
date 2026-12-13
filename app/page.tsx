@@ -94,20 +94,20 @@ export default async function Home() {
         <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl" />
         <div aria-hidden="true" className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-navy-950/80 via-navy-900/60 to-violet-950/70" />
-        <div className="relative flex flex-col px-5 py-6 sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
+        <div className="relative flex flex-col px-5 py-4 sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
           <div className="flex items-center gap-3.5">
-            <Logo size={56} variant="dark" />
+            <span className="origin-left scale-[0.72] sm:scale-100"><Logo size={56} variant="dark" /></span>
             <Wordmark onDark />
           </div>
-          <div className="mt-8 lg:mt-auto lg:pt-16">
-            <h2 className="font-display max-w-lg text-[34px] font-bold leading-[1.12] tracking-tight sm:text-5xl">
+          <div className="mt-4 sm:mt-8 lg:mt-auto lg:pt-16">
+            <h2 className="font-display max-w-lg text-[23px] font-bold leading-[1.15] sm:text-[34px] tracking-tight sm:text-5xl">
               Your campus, without the queues
             </h2>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-indigo-100/90">
+            <p className="mt-4 hidden max-w-md text-base leading-relaxed text-indigo-100/90 sm:block">
               CAMPUSOS is the smart campus portal of {BRANDING.universityName}: requests, approvals,
               notices, timetables and room booking in one place.
             </p>
-            <ul className="mt-6 grid max-w-xl gap-3 sm:mt-8 sm:gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            <ul className="mt-6 hidden max-w-xl gap-3 sm:mt-8 sm:grid sm:gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               {BENEFITS.map((b) => (
                 <li key={b.title} className="flex items-center gap-3 sm:flex-col sm:items-start">
                   <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
@@ -128,11 +128,11 @@ export default async function Home() {
       </section>
 
       {/* Sign-in panel follows the chosen theme. */}
-      <section data-login-panel="light-dark" className="relative flex flex-col bg-[var(--bg)] px-5 py-6 text-[var(--text)] transition-colors sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
+      <section data-login-panel="light-dark" className="relative flex flex-col bg-[var(--bg)] px-5 py-3 sm:py-6 text-[var(--text)] transition-colors sm:px-10 sm:py-8 lg:min-h-screen lg:py-10">
         <div className="flex w-full justify-end">
           <ThemeToggle />
         </div>
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8 lg:py-0">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-start py-3 sm:justify-center sm:py-8 lg:py-0">
           <LoginForm />
           <footer className="mt-10 text-center text-xs text-[var(--faint)]">
             {BRANDING.disclaimer}

@@ -3,7 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, sha256 } from "@/lib/auth";
 import { PROMPT_VERSION, containsInjection } from "@/lib/ai/prompt";
 import { retrieveKbSmart, kbFallbackAnswer, notInRecordsAnswer, confidenceFor, detectLanguage } from "@/lib/ai/retrieve";
-import { personalForIntent } from "@/lib/ai/personal";
+import { personalForIntent, personalAnswer } from "@/lib/ai/personal";
+// @ts-ignore - plain .mjs, unit-tested directly
+import { isStaffWorkQuestion, isBookLabQuestion, bookLabSteps, STAFF_HOWTO_ARTICLES } from "@/lib/ai/work-question.mjs";
+// @ts-ignore - plain .mjs how-to steps
+import { howToAnswer } from "@/lib/ai/how-to.mjs";
+// @ts-ignore - plain .mjs suggestions config
+import { ASSISTANT_SUGGESTIONS } from "@/lib/navigation.mjs";
 import { policySourceLabel } from "@/lib/policy-sources";
 import { callGemini } from "@/lib/ai/gemini";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
@@ -100,12 +106,102 @@ export async function POST(req: Request) {
       actionRequest: { action: actionRequest.action, screen: actionRequest.screen },
       explanation: {
         passages: [],
-        confidence: "High",
         mode: "action-refused",
         answeredBy: "Answered directly — nothing has been changed",
         retrievalMethod: "action-guardrail",
       },
     }, { headers: rateLimitHeaders(rl) });
+  }
+
+
+  // Deterministic routing BEFORE Gemini classification. The classifier has
+  // no staff-work intent, so live Gemini could label a queue/cases/support
+  // question "policy" or "unrelated" and the role-scoped data was never
+  // reached. Staff work questions, booking steps, staff how-to topics and
+  // every suggested question are answered here from role-scoped data or the
+  // exact sample-policy article, whatever Gemini would classify them as.
+  const stripConfidence = (t: string) => t.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "").trimEnd();
+  const deterministic = async (answerText: string, modeName: string, conf: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = []) => {
+    const latencyMs = Date.now() - start;
+    await prisma.aiCallLog.create({ data: { model: modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: false, questionHash: sha256(q) } });
+    return NextResponse.json({
+      answer: injectionNote + stripConfidence(answerText), mode: modeName, model: modeName,
+      promptVersion: PROMPT_VERSION, sources: srcs, confidence: conf, language, coverage: null, latencyMs,
+      offlineLabel: modeName === "personal-records" ? "Answered from your record" : "Answered from sample policies",
+      injectionFlagged: injection, retrievalMethod: "deterministic", intent: intentName,
+      classification: { intent: intentName, confidence: 1, source: "deterministic" },
+      explanation: { passages, mode: modeName, answeredBy: modeName === "personal-records" ? "Your CAMPUSOS record" : "Sample policies (exact passage below)", retrievalMethod: "deterministic" },
+    }, { headers: rateLimitHeaders(rl) });
+  };
+
+  // "How do I...?" — numbered steps for this role + link to the screen.
+  const howTo = howToAnswer(user.role, q);
+  if (howTo) return deterministic(howTo.text, "how-to", "High", "how_to_use", [howTo.source]);
+  // Certificate tracking for students, any phrasing ("when will I get
+  // it?", "meri certificate kahan hai?"): real stage, waiting-with and
+  // download link from their own record.
+  const ql = q.toLowerCase();
+  const certAsk = user.role === "STUDENT" && (
+    (/\b(certificate|cert)\b/.test(ql) || /سرٹیفکیٹ/.test(q)) &&
+    /\b(when|where|kab|kahan|milega|ready|issued|status|mera|meri|my)\b/.test(ql) &&
+    !/\b(kaise|kesay)\b/.test(ql) && !/کیسے/.test(q) && !/\bhow (can|do) i (get|obtain|apply)\b/.test(ql) ||
+    /\bwhen will i get (it|my certificate)\b/.test(ql));
+  if (certAsk) {
+    const cert = await personalForIntent(user, "certificate_tracking", q);
+    if (cert) return deterministic(cert.text, "personal-records", "High", "certificate_tracking", ["Your CAMPUSOS record"],
+      [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: stripConfidence(cert.text), score: null, similarity: null }]);
+  }
+  // Follow-ups ("and when?", "aur kab?", "what about that?") resolve from
+  // the last question in the conversation, same role-scoped data.
+  const followUp = /^\s*(and|aur|to|phir|then)?\s*(when|kab|where|kahan|how long|kitni dair|what next|ab kya|phir kya|what about (it|that))\b/.test(ql) || /^(اور|پھر|کب|کہاں)/.test(q.trim());
+  if (followUp && history.length) {
+    const lastQ = history[history.length - 1].q;
+    const resolved = user.role === "STUDENT"
+      ? (/certificate|سرٹیفکیٹ/i.test(lastQ) ? await personalForIntent(user, "certificate_tracking", "when will I get my certificate") : await personalAnswer(user, lastQ))
+      : await personalAnswer(user, lastQ);
+    if (resolved) return deterministic(resolved.text, "personal-records", "High", "requests",
+      resolved.kind === "personal" ? ["Your CAMPUSOS record"] : [],
+      resolved.kind === "personal" ? [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: stripConfidence(resolved.text), score: null, similarity: null }] : []);
+  }
+  // Genuinely unclear: one short clarifying question, never a guess.
+  const vague = /^\s*(help( me)?( with (that|this)( thing)?)?|that thing|this thing|what about that|hmm+|asdf\w*|qwerty\w*)\s*\??\s*$/i.test(q) ||
+    (q.trim().split(/\s+/).length <= 2 && !/[aeiou]/i.test(q) && !/[؀-ۿ]/.test(q));
+  if (vague && !history.length)
+    return deterministic(clarifyingQuestion(language), "clarify", "Low", "clarify");
+  const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  const isSuggestion = ((ASSISTANT_SUGGESTIONS as Record<string, string[]>)[user.role] || []).some((sug: string) => norm(sug) === norm(q));
+  if (isBookLabQuestion(q))
+    return deterministic(bookLabSteps(user.role), "how-to", "High", "how_to_use", ["Help: Timetable and Booking"],
+      [{ title: "Help: Timetable and Booking", source: "sample policy", passage: bookLabSteps(user.role), score: null, similarity: null }]);
+  if (user.role !== "STUDENT") {
+    const howto = STAFF_HOWTO_ARTICLES.find((h: any) => h.re.test(q));
+    if (howto && (isSuggestion || /\bhow\b/i.test(q))) {
+      if (howto.text) return deterministic(howto.text, "how-to", "High", "how_to_use", [howto.text.split("Source: ")[1]?.replace(/ \(sample policies\)$/, "") || "Sample policies"]);
+      const article = await prisma.kbArticle.findFirst({ where: { title: howto.title } });
+      if (article)
+        return deterministic(`From sample policies:\n\n${article.body}\n\nSource: ${article.title}`, "kb-fallback", "High", "policy", [article.title],
+          [{ title: article.title, source: policySourceLabel(article.title, article.source), passage: article.body, score: null, similarity: null }]);
+    }
+    if (isStaffWorkQuestion(user.role, q) || isSuggestion) {
+      const work = await personalAnswer(user, q);
+      if (work)
+        return deterministic(work.text, "personal-records", "High", "staff_work",
+          work.kind === "personal" ? ["Your CAMPUSOS record"] : [],
+          work.kind === "personal" ? [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: stripConfidence(work.text), score: null, similarity: null }] : []);
+    }
+  } else if (isSuggestion) {
+    const own = await personalAnswer(user, q);
+    if (own)
+      return deterministic(own.text, "personal-records", "High", "requests",
+        own.kind === "personal" ? ["Your CAMPUSOS record"] : [],
+        own.kind === "personal" ? [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: stripConfidence(own.text), score: null, similarity: null }] : []);
+    const retrieval = await retrieveKbSmart(q, 1);
+    if (!retrieval.belowThreshold && retrieval.passages.length) {
+      const fb = kbFallbackAnswer(q, retrieval);
+      const used = retrieval.passages.filter((pp) => fb.sources.includes(pp.article.title));
+      return deterministic(fb.answer, "kb-fallback", fb.confidence, "policy", fb.sources,
+        used.map((pp) => ({ title: pp.article.title, source: policySourceLabel(pp.article.title, pp.article.source), passage: pp.article.body, score: Math.round(pp.score * 100) / 100, similarity: pp.similarity ?? null })));
+    }
   }
 
   // Stage 2 classification: Gemini structured JSON validated server-side;
@@ -125,11 +221,11 @@ export async function POST(req: Request) {
     const latencyMs = Date.now() - start;
     await prisma.aiCallLog.create({ data: { model: modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: classification!.source !== "gemini", questionHash: sha256(q) } });
     return NextResponse.json({
-      answer: injectionNote + answerText + classificationNote, mode: modeName, model: modeName,
+      answer: injectionNote + answerText.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "") + classificationNote, mode: modeName, model: modeName,
       promptVersion: PROMPT_VERSION, sources: [], confidence: conf, language, coverage: null, latencyMs,
       offlineLabel: null,
       injectionFlagged: injection, retrievalMethod: "classification", intent,
-      classification, explanation: { passages: [], confidence: conf, mode: modeName, answeredBy: "Answered from your record or sample policies", retrievalMethod: "classification" },
+      classification, explanation: { passages: [], mode: modeName, answeredBy: "Answered from your record or sample policies", retrievalMethod: "classification" },
     }, { headers: rateLimitHeaders(rl) });
   };
   if (classification.confidence < CLARIFY_BELOW)
@@ -172,6 +268,7 @@ export async function POST(req: Request) {
       answer = nr.answer;
       confidence = nr.confidence;
       sources = [];
+      explanationPassages = [];
       mode = hasKey ? "not-in-records" : "kb-fallback";
       model = "relevance-gate";
       fallbackUsed = true;
@@ -180,6 +277,7 @@ export async function POST(req: Request) {
       answer = fb.answer;
       confidence = fb.confidence;
       sources = fb.sources;
+      explanationPassages = explanationPassages.filter((p) => sources.includes(p.title));
       mode = "kb-fallback";
       model = "rule-based-kb";
       fallbackUsed = true;
@@ -197,8 +295,11 @@ export async function POST(req: Request) {
         // refusal prefix the model added (genuine refusals never reach here).
         answer = cleanGroundedAnswer(g.text, { hasSources: retrieval.passages.length > 0, language });
         confidence = confidenceFor(retrieval);
-        if (!/confidence\s*:/i.test(answer)) answer += `\n\nConfidence: ${confidence}`;
-        sources = retrieval.passages.map((p) => p.article.title);
+        // List only sources actually cited in the answer (fallback: best).
+        const cited = retrieval.passages.filter((p) => answer.includes(p.article.title));
+        const usedPassages = cited.length ? cited : retrieval.passages.slice(0, 1);
+        sources = usedPassages.map((p) => p.article.title);
+        explanationPassages = explanationPassages.filter((p) => sources.includes(p.title));
         mode = "gemini";
         model = g.model;
       } catch {
@@ -206,6 +307,7 @@ export async function POST(req: Request) {
         answer = fb.answer;
         confidence = fb.confidence;
         sources = fb.sources;
+        explanationPassages = explanationPassages.filter((p) => sources.includes(p.title));
         mode = "kb-fallback";
         model = "rule-based-kb";
         fallbackUsed = true;
@@ -213,7 +315,7 @@ export async function POST(req: Request) {
     }
   }
 
-  answer = injectionNote + answer + classificationNote;
+  answer = injectionNote + answer.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "") + classificationNote;
   const latencyMs = Date.now() - start;
   await prisma.aiCallLog.create({
     data: { model, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed, questionHash: sha256(q) },
@@ -242,7 +344,6 @@ export async function POST(req: Request) {
     classification,
     explanation: {
       passages: explanationPassages,
-      confidence,
       mode,
       answeredBy: mode === "gemini" ? "Gemini, from the sample policies below" : mode === "personal-records" ? "Your CAMPUSOS record" : "Sample policies (exact passages below)",
       retrievalMethod,

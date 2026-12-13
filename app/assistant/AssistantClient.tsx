@@ -6,7 +6,7 @@ import { Spinner } from "../ui";
 type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
 type Msg = {
   q: string; a: string; mode: string; sources: string[]; confidence?: string;
-  explanation?: { passages: Passage[]; confidence: string; mode: string; answeredBy: string; retrievalMethod: string };
+  explanation?: { passages: Passage[]; mode: string; answeredBy: string; retrievalMethod: string };
 };
 
 
@@ -117,7 +117,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
               <summary className="cursor-pointer text-xs font-medium">Why this answer</summary>
               <div className="muted mt-1.5 space-y-1.5 text-xs leading-relaxed">
                 <p>
-                  Answered by: <b>{m.explanation.answeredBy}</b> · Confidence: <b>{m.explanation.confidence}</b>
+                  Answered by: <b>{m.explanation.answeredBy}</b>
                 </p>
                 {m.explanation.passages.length === 0 ? (
                   <p>No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>

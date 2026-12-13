@@ -270,7 +270,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
 
 /* Print: certificate stays clean white paper */
 @media print {
-  @page { margin: 12mm; }
+  @page { size: A4; margin: 12mm; }
   aside, header, footer, nav, .btn, .btn-secondary { display: none !important; }
   html, body { background: #fff !important; }
   main { padding: 0 !important; max-width: 100% !important; }

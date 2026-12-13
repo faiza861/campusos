@@ -105,15 +105,17 @@ async function studentPersonal(user: SessionUser, q: string, force?: string): Pr
     const shown = force === "certificate_tracking"
       ? tracks.filter((t: any) => t.download || /CERTIFICATE/.test(t.type))
       : tracks;
+    if (force === "certificate_tracking" && shown.length === 0)
+      return { kind: "personal", text: `From your records\n\nYou have no certificate application yet, so there is no certificate to download. To apply: open My Requests, choose New request, pick Character certificate, fill the purpose and submit. Then follow it under My Requests → My progress (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
     const list = (shown.length ? shown : tracks).slice(0, 6);
     const lines = list.map((t: any) => trackSummaryLine(t, typeLabel(t.type))).join("\n");
     const pending = tracks.filter((t: any) =>
       ["SUBMITTED", "FACULTY_APPROVED", "CLEARANCE_PENDING", "CLEARANCE_OFFICES_APPROVED"].includes(t.status),
     ).length;
-    if (force === "certificate_tracking" && /\b(when|kab)\b/.test(q)) {
+    if (force === "certificate_tracking") {
       const cert = list.find((t: any) => /CERTIFICATE/.test(t.type)) || list[0];
       if (cert?.download)
-        return { kind: "personal", text: `From your records\n\nYour ${typeLabel(cert.type).toLowerCase()} is ready now — download it here: ${cert.download.href} (code ${cert.download.code}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
+        return { kind: "personal", text: `From your records\n\nYour ${typeLabel(cert.type).toLowerCase()} is ready now — download it here: ${cert.download.href} (code ${cert.download.code}).\n${trackSummaryLine(cert, typeLabel(cert.type))}\nFollow it live under My Requests → My progress (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
       if (cert)
         return { kind: "personal", text: `From your records\n\nYour ${typeLabel(cert.type).toLowerCase()} is at this stage: ${cert.stage}, waiting with ${cert.waitingWith}.${cert.deadline ? ` The decision deadline is ${cert.deadline}.` : ""} Next step: ${cert.nextStep} Follow it live under My Requests → My progress (${TRACK_PATH}).\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
     }
@@ -143,7 +145,7 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
     kind: "personal",
     text: `From your records\n\n${text}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
   });
-  const feeTopic = /\b(fee|fees|overdue|dues|balance|outstanding)\b/.test(q);
+  const feeTopic = /\b(fee|fees|overdue|dues|balance|outstanding|baqi)\b/.test(q) || /(فیس|بقایا)/.test(q);
   // Fees: only the student, Accounts and Admin may see fee data.
   if (feeTopic && !["ADMIN", "ACCOUNTS_OFFICER"].includes(user.role))
     return wrap("Fee details are only visible to the student, the Accounts office and Admin, so I cannot show them here. The Accounts clearance queue holds fee records.");
@@ -155,14 +157,14 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
     return wrap(`${overdue.length} fee record${overdue.length === 1 ? " is" : "s are"} overdue; ${outstanding.length} record${outstanding.length === 1 ? " has" : "s have"} an outstanding balance, totalling PKR ${totalDue.toLocaleString()}. Follow up in the Accounts clearance queue.`);
   }
 
-  if (user.role === "FACULTY" && /\b(need support|needing support|at[- ]?risk|support)\b/.test(q)) {
+  if (user.role === "FACULTY" && /\b(need support|needing support|at[- ]?risk|support|madad)\b/.test(q) || user.role === "FACULTY" && /(مدد|سپورٹ)/.test(q)) {
     const dept = await assessedStudents({ department: user.department });
     const flagged = dept.filter((x) => x.level !== "safe");
     if (!flagged.length) return wrap(`No student in ${user.department} needs support right now under the attendance and marks rules.`);
     const lines = flagged.map((x) => `• ${x.name} (${x.studentId || "—"}) — ${x.levelLabel}: ${x.reasons.join("; ")}`).join("\n");
     return wrap(`Students in ${user.department} who need support (clear attendance/marks rules, sample marks):\n${lines}\n\nOpen Student Support to see their cases.`);
   }
-  if (user.role === "COUNSELLOR" && /\b(case|cases|assigned|follow[- ]?up)\b/.test(q)) {
+  if (user.role === "COUNSELLOR" && /\b(case|cases|assigned|follow[- ]?up)\b/.test(q) || user.role === "COUNSELLOR" && /(کیس|فالو اپ)/.test(q)) {
     const cases = await prisma.supportCase.findMany({
       where: { ownerId: user.id, status: { not: "CLOSED" } },
       include: { student: { select: { name: true, studentId: true } } },
@@ -172,7 +174,7 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
     const lines = cases.map((c) => `• ${c.student.name} (${c.student.studentId || "—"}) — ${c.status.replace(/_/g, " ").toLowerCase()}${c.nextFollowUp ? `, next follow-up ${new Date(c.nextFollowUp).toLocaleDateString("en-GB")}` : ""}`).join("\n");
     return wrap(`Cases assigned to you:\n${lines}\n\nOpen My Cases to record contacts and plans.`);
   }
-  if (user.role === "ADMIN" && /\b(bottleneck|support|pending|waiting|approval|approvals|queue)\b/.test(q)) {
+  if (user.role === "ADMIN" && /\b(bottleneck|support|pending|waiting|approval|approvals|queue|manzoori)\b/.test(q) || user.role === "ADMIN" && /(منظوری|قطار)/.test(q)) {
     const [submitted, finalApproval, clearancePending, openCases, unowned, overdueFollowUps] = await Promise.all([
       prisma.application.count({ where: { status: "SUBMITTED" } }),
       prisma.application.count({ where: { status: { in: ["FACULTY_APPROVED", "CLEARANCE_OFFICES_APPROVED"] } } }),
@@ -187,10 +189,10 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
       ["with Library, Hostel and Accounts officers", clearancePending],
     ];
     const bottleneck = [...stages].sort((a, b) => b[1] - a[1])[0];
-    return wrap(`${finalApproval} application${finalApproval === 1 ? " is" : "s are"} waiting for your final approval; ${submitted} awaiting faculty review; ${clearancePending} clearance application${clearancePending === 1 ? " is" : "s are"} with the officers. The biggest bottleneck is requests ${bottleneck[0]} (${bottleneck[1]}). Support: ${openCases} open case${openCases === 1 ? "" : "s"}, ${unowned} with no owner yet, ${overdueFollowUps} overdue follow-up${overdueFollowUps === 1 ? "" : "s"}.`);
+    return wrap(`${finalApproval} application${finalApproval === 1 ? " is" : "s are"} waiting for your final approval; ${submitted} awaiting faculty review; ${clearancePending} clearance application${clearancePending === 1 ? " is" : "s are"} with the officers. The biggest bottleneck is requests ${bottleneck[0]} (${bottleneck[1]}). Students who need support: ${openCases} open case${openCases === 1 ? "" : "s"}, ${unowned} with no owner yet, ${overdueFollowUps} overdue follow-up${overdueFollowUps === 1 ? "" : "s"}.`);
   }
 
-  const queueAsk = /\b(queue|pending|waiting|review|applications?|requests?|clearance)\b/.test(q) && /\b(how many|count|my|waiting|pending|queue)\b/.test(q);
+  const queueAsk = (/\b(queue|pending|waiting|review|applications?|requests?|clearance|darkhwast\w*)\b/.test(q) || /(قطار|درخواست)/.test(q)) && (/\b(how many|count|my|waiting|pending|queue|kitni|kitne|meri|mere)\b/.test(q) || /(کتنی|کتنے|میری)/.test(q));
   const atRiskAsk = /\b(at[- ]?risk|below|short attendance|attendance)\b/.test(q) && /\b(how many|count|students)\b/.test(q);
   if (!queueAsk && !atRiskAsk) return null;
   const parts: string[] = [];
@@ -274,6 +276,9 @@ export async function personalAnswer(user: SessionUser, question: string): Promi
  * only ever queries by session user.id. Other-student asks are refused.
  */
 export async function personalForIntent(user: SessionUser, intent: string, question: string): Promise<PersonalResult | null> {
+  // Fee access rule first for staff who may never see fees.
+  if (user.role !== "STUDENT" && !["ADMIN", "ACCOUNTS_OFFICER"].includes(user.role) && /\b(fee|fees|dues|balance|owe|baqi)\b/i.test(question))
+    return staffPersonal(user, question.toLowerCase());
   if (await asksAboutAnotherStudent(user, question)) return refusal(user);
   if (user.role !== "STUDENT") return staffPersonal(user, question.toLowerCase());
   if (intent === "certificate_tracking" || intent === "requests")

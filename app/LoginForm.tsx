@@ -78,8 +78,8 @@ export default function LoginForm() {
 
   return (
     <div className="min-w-0" data-login-form="theme-aware">
-      <div className="mb-6 flex justify-center">
-        <Logo size={76} />
+      <div className="mb-3 hidden justify-center sm:mb-6 sm:flex">
+        <span className="origin-center scale-[0.62] sm:scale-100"><Logo size={76} /></span>
       </div>
       <div className="flex border-b border-[var(--border)]" role="tablist" aria-label="Sign in as">
         {ROLES.map((r) => (
@@ -90,7 +90,7 @@ export default function LoginForm() {
             aria-selected={role === r.key}
             onClick={() => pick(r)}
             className={
-              "min-h-[44px] flex-1 px-1 pb-3 pt-2 text-center text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
+              "min-h-[44px] min-w-0 flex-1 whitespace-nowrap px-0.5 pb-3 pt-2 text-center text-[13px] sm:px-1 sm:text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
               (role === r.key
                 ? "-mb-px border-b-2 border-violet-700 font-bold text-[var(--heading)] dark:border-peri-300"
                 : "font-medium text-[var(--faint)] hover:text-[var(--heading)]")
@@ -101,14 +101,14 @@ export default function LoginForm() {
         ))}
       </div>
 
-      <h1 className="font-display mt-8 text-3xl font-bold leading-tight text-[var(--heading)]">Sign in to CampusOS</h1>
+      <h1 className="font-display mt-4 text-2xl sm:mt-8 sm:text-3xl font-bold leading-tight text-[var(--heading)]">Sign in to CampusOS</h1>
       <p className="mt-2 leading-relaxed text-[var(--muted)]">
         {isStudent
           ? "Students sign in with their unique registration number and password."
           : "Use the campus email and password issued by the university."}
       </p>
 
-      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
+      <form onSubmit={submit} className="mt-4 space-y-4 sm:mt-8 sm:space-y-5" noValidate>
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-[var(--heading)]" htmlFor="identifier">
             {isStudent ? "Registration No." : "Email"}

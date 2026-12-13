@@ -21,7 +21,9 @@ export async function POST(req: Request, { params }: { params: { code: string } 
   if (doc.revokedAt)
     return NextResponse.json({ error: "This document is already revoked.", status: "REVOKED" }, { status: 409 });
   const { reason } = await req.json().catch(() => ({}));
-  const revokeReason = String(reason || "Revoked by administrator").slice(0, 500);
+  const revokeReason = String(reason || "").trim().slice(0, 500);
+  if (!revokeReason)
+    return NextResponse.json({ error: "A reason is required to cancel a document." }, { status: 400 });
   const updated = await prisma.document.update({
     where: { id: doc.id },
     data: { revokedAt: new Date(), revokedBy: `${user.name} (#${user.id})`, revokeReason },

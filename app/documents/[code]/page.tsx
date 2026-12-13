@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Character Certificate" };
+export const metadata: Metadata = { title: "Document" };
 
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -36,7 +36,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
     <div className="space-y-4 py-2 text-slate-900 dark:text-slate-100">
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 print:hidden">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold text-[#06302c] dark:text-white">
+          <h1 className="truncate text-xl font-bold text-[#23235f] dark:text-white">
             {doc.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -50,7 +50,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
             href={`/verify?code=${doc.verificationCode}`}
             className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-slate-700"
           >
-            Verify this certificate
+            {/certificate/i.test(doc.title) ? "Verify this certificate" : "Verify this letter"}
           </Link>
           <PrintButton />
         </div>
@@ -79,8 +79,8 @@ export default async function DocPage({ params }: { params: { code: string } }) 
 
   if (user) return body;
   return (
-    <div className="min-h-screen bg-[#eef6f5] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="bg-[#06302c] text-white shadow-md print:hidden">
+    <div className="min-h-screen bg-[#f0f0fa] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="bg-[#23235f] text-white shadow-md print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

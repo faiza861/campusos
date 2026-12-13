@@ -335,7 +335,8 @@ export function kbFallbackAnswer(
       `${prefix}\n\n` +
       `${ranked.join(" ")}\n\nSource: ${best.article.title}\n\nConfidence: ${confidence}`,
     confidence,
-    sources: retrieval.passages.map((p) => p.article.title),
+    // Only the best article's sentences are quoted, so only it is a source.
+    sources: [best.article.title],
   };
 }
 

@@ -61,13 +61,14 @@ export function RevokeCertificateButton({ code }: { code: string }) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const [reason, setReason] = useState("");
   async function revoke() {
-    if (!window.confirm(`Revoke document ${code}? It will verify as REVOKED from now on.`)) return;
+    if (!reason.trim()) { setState("failed"); return; }
+    if (!window.confirm(`Cancel document ${code}? It will verify as REVOKED from now on. This is recorded in the audit log.`)) return;
     setState("busy");
     try {
       const r = await fetch(`/api/documents/${code}/revoke`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: reason || "Revoked by administrator" }),
+        body: JSON.stringify({ reason: reason.trim() }),
       });
       if (!r.ok) throw new Error(String(r.status));
       setState("done");
@@ -83,7 +84,7 @@ export function RevokeCertificateButton({ code }: { code: string }) {
       <input
         id={`revoke-reason-${code}`}
         className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-        placeholder="Revocation reason (audit-logged)"
+        placeholder="Reason for cancelling (required, audit-logged)"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />
@@ -94,7 +95,7 @@ export function RevokeCertificateButton({ code }: { code: string }) {
         aria-busy={state === "busy"}
         className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#b45309] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5f1621] active:bg-[#4a1019] disabled:opacity-50 print:hidden"
       >
-        {state === "busy" ? <><Spinner /> Revoking…</> : "Revoke document (admin)"}
+        {state === "busy" ? <><Spinner /> Revoking…</> : "Cancel this document (admin)"}
       </button>
       {state === "failed" && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Revoke failed — are you signed in as admin? Your reason is kept above; please try again.</p>}
     </div>

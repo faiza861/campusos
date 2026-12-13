@@ -2,13 +2,14 @@ import { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompt";
 
 export async function callGemini(prompt: string): Promise<{ text: string; model: string }> {
   const key = process.env.GEMINI_API_KEY;
+  const base = (process.env.GEMINI_API_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
   if (!key) throw new Error("GEMINI_API_KEY not set");
   const primary = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const models = [...new Set([primary, "gemini-flash-latest"])]; // any HTTP error (incl. 404 model-unavailable) falls through to the next model, then callers use labelled offline fallback
   let lastErr: unknown = null;
   for (const model of models) {
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 600 } }),
       });
@@ -33,12 +34,13 @@ const EMBED_MODELS = () => [
 
 async function embedBatch(texts: string[], taskType: string): Promise<{ vectors: number[][]; model: string }> {
   const key = process.env.GEMINI_API_KEY;
+  const base = (process.env.GEMINI_API_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
   if (!key) throw new Error("GEMINI_API_KEY not set");
   let lastErr: unknown = null;
   for (const model of EMBED_MODELS()) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents`,
+        `${base}/v1beta/models/${model}:batchEmbedContents`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
