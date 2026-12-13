@@ -439,6 +439,21 @@ try {
   check("direct personal attendance still returns own record (88)", myAtt.status === 200 && /From your records/.test(myAtt.body.answer || "") && /88/.test(myAtt.body.answer || ""), (myAtt.body.answer || "").slice(0, 120));
   const hazri = await ask("hazri kam ho to kya hoga?");
   check("Roman Urdu hazri kam finds attendance policy with source (offline labelled)", hazri.status === 200 && hazri.body.language === "roman-urdu" && /Attendance Policy|Medical Leave/.test((hazri.body.sources || []).join(" ")) && hazri.body.confidence !== "Low" && /sample policies/i.test(hazri.body.answer || "") && /offline/i.test(hazri.body.answer || ""), `lang=${hazri.body.language} conf=${hazri.body.confidence} sources=${(hazri.body.sources || []).join(",")}`);
+  // --- Personal questions in Roman Urdu / Urdu script -> own record -------
+  const persCases = [
+    ["meri fees kitni baqi hai?", /Spring 2027|85,000|outstanding balance/],
+    ["meri hazri kitni hai?", /88/],
+    ["meri application ka status kya hai?", /Your applications|awaiting|approved/],
+    ["میری فیس کتنی باقی ہے؟", /Spring 2027|85,000|outstanding balance/],
+    ["میری حاضری کتنی ہے؟", /88/],
+    ["میری درخواست کا کیا ہوا؟", /Your applications|awaiting|approved/],
+  ];
+  for (const [q, re] of persCases) {
+    const res = await ask(q);
+    check(`personal own-record answer: ${q}`, res.status === 200 && res.body.mode !== "action-refused" && /From your records/.test(res.body.answer || "") && re.test(res.body.answer || ""), `mode=${res.body.mode} ans=${(res.body.answer || "").slice(0, 100)}`);
+  }
+  const howQist = await ask("meri fees qist mein kaise dun?");
+  check("Roman Urdu how-to fees in installments stays policy, not personal", howQist.status === 200 && /Fee Deadline/.test((howQist.body.sources || []).join(" ")) && !/From your records/.test(howQist.body.answer || ""), `sources=${(howQist.body.sources || []).join(",")}`);
   r = await fetch(BASE + "/assistant", { headers: { Cookie: student.cookie } }); const assistantHtml = stripScripts(await r.text());
   check("assistant UI uses sample policies wording", r.status === 200 && /sample policies/i.test(assistantHtml) && !/verified (campus )?records/i.test(assistantHtml), `status=${r.status}`);
 

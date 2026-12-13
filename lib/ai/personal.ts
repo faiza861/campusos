@@ -50,8 +50,10 @@ function refusal(user: SessionUser): PersonalResult {
 }
 
 async function studentPersonal(user: SessionUser, q: string): Promise<PersonalResult | null> {
-  const mine = /\b(my|mine|i|me)\b/.test(q);
-  if (/\battendance\b/.test(q) && (mine || /eligible|credit|exam/.test(q) && /\bam i\b/.test(q))) {
+  // Own-record markers in English, Roman Urdu and Urdu script:
+  // "meri fees kitni baqi hai?", "میری حاضری کتنی ہے؟" are personal.
+  const mine = /\b(my|mine|i|me|meri|mera|mere|mujhe)\b/.test(q) || /(میری|میرا|میرے|مجھے)/.test(q);
+  if ((/\b(attendance|hazri)\b/.test(q) || /حاضری/.test(q)) && (mine || /eligible|credit|exam/.test(q) && /\bam i\b/.test(q))) {
     const att = await attendanceSummary(user.id);
     if (att.pct === null)
       return { kind: "personal", text: `From your records\n\nNo attendance records are on file for you yet, ${user.name}. The credit rule requires at least ${ATTENDANCE_THRESHOLD}% attendance in each course.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
@@ -70,7 +72,7 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
         `\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
-  if (/\b(fee|fees|dues|balance|owe|paid|payable|challan)\b/.test(q) && mine) {
+  if ((/\b(fee|fees|dues|balance|owe|paid|payable|challan|baqi)\b/.test(q) || /(فیس|باقی)/.test(q)) && mine) {
     const fees = await prisma.feeRecord.findMany({ where: { userId: user.id }, orderBy: { id: "desc" } });
     if (fees.length === 0)
       return { kind: "personal", text: `From your records\n\nNo fee record is on file for you yet.\n\nSource: your CAMPUSOS record\n\nConfidence: High` };
@@ -83,7 +85,7 @@ async function studentPersonal(user: SessionUser, q: string): Promise<PersonalRe
       text: `From your records\n\n${lines}\n\nYour total outstanding balance is PKR ${balance.toLocaleString()}${balance > 0 ? ". Unpaid fees block the exam admit card; you can apply for a fee installment under My Requests." : " — nothing to pay."}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
     };
   }
-  if (/\b(request|requests|application|applications|status|pending|approved|certificate)\b/.test(q) && mine) {
+  if ((/\b(request|requests|application|applications|status|pending|approved|certificate|darkhwast)\b/.test(q) || /درخواست/.test(q)) && mine) {
     const apps = await prisma.application.findMany({
       where: { applicantId: user.id },
       orderBy: { createdAt: "desc" },
@@ -198,7 +200,10 @@ export function isPolicyIntent(q: string): boolean {
   return (
     /\bhow\s+(can|do|does|to)\b/.test(q) ||
     /\bwhat\s+(happens|if)\b/.test(q) ||
-    /\bcan\s+i\s+(pay|apply|get|obtain|freeze|withdraw|book|request|submit|appeal)\b/.test(q) ||
+    /\bcan\s+i\s+(pay|apply|get|obtain|freeze|withdraw|book|request|submit|appeal|change|transfer)\b/.test(q) ||
+    /\bwho\s+(will\s+)?(approve|approves|decide|decides|review|reviews)\b/.test(q) ||
+    /\b(kaise|kese|kaisay|tareeqa|tariqa)\b/.test(q) ||
+    /(کیسے|طریقہ)/.test(q) ||
     /\b(am\s+i|are\s+students?|is\s+it)\s+(allowed|eligible|possible|permitted)\b/.test(q) ||
     /\b(procedure|process|steps?|rules?|policy|policies|requirements?|eligibility|condonation|installments?|in\s+parts|apply\s+for|application\s+for)\b/.test(q)
   );
@@ -207,7 +212,7 @@ export function isPolicyIntent(q: string): boolean {
 /** Returns a personal/refusal result, or null for a general policy question. */
 export async function personalAnswer(user: SessionUser, question: string): Promise<PersonalResult | null> {
   const q = question.toLowerCase();
-  const personalTopic = /\b(attendance|fee|fees|dues|balance|request|requests|application|applications|status|timetable|classes|schedule)\b/.test(q);
+  const personalTopic = /\b(attendance|hazri|fee|fees|baqi|dues|balance|request|requests|application|applications|darkhwast|status|timetable|classes|schedule)\b/.test(q) || /(حاضری|فیس|باقی|درخواست)/.test(q);
   if (personalTopic && (await asksAboutAnotherStudent(user, question))) return refusal(user);
   if (user.role === "STUDENT") {
     if (isPolicyIntent(q)) return null; // how-to question -> sample policies
