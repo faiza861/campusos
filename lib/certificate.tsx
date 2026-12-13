@@ -101,10 +101,10 @@ export function CertificateView({
         WebkitPrintColorAdjust: "exact",
       }}
     >
-      <div className="relative overflow-hidden border-2 border-[#06302c] bg-[#ffffff] px-4 py-8 text-[#0f172a] sm:px-10 sm:py-10 print:break-inside-avoid">
+      <div className="relative overflow-hidden border-2 border-[#23235f] bg-[#ffffff] px-4 py-8 text-[#0f172a] sm:px-10 sm:py-10 print:break-inside-avoid print:px-8 print:py-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-1.5 border border-[#b45309]/50"
+          className="pointer-events-none absolute inset-1.5 border border-[#c9a227]/50"
         />
         {/* Large diagonal watermark — prints too (print CSS in
             globals.css keeps it visible with exact colour). */}
@@ -122,7 +122,7 @@ export function CertificateView({
               // desktop (58px cap), mobile (7vw) and print (7vw of page).
               fontSize: "clamp(22px, 7vw, 58px)",
               maxWidth: "100%",
-              color: "rgba(180,83,9,0.16)",
+              color: "rgba(201,162,39,0.18)",
               printColorAdjust: "exact",
               WebkitPrintColorAdjust: "exact",
             }}
@@ -147,22 +147,26 @@ export function CertificateView({
             alt={BRANDING.logoAlt}
             width={512}
             height={512}
-            className="mx-auto h-24 w-24 rounded-3xl object-cover shadow-sm ring-1 ring-[#06302c]/15 sm:h-28 sm:w-28"
+            className="mx-auto h-20 w-20 rounded-3xl object-cover shadow-sm ring-1 ring-[#23235f]/15 sm:h-24 sm:w-24 print:h-16 print:w-16"
           />
-          <p className="mt-4 font-serif text-xl font-bold tracking-[0.14em] text-[#06302c] sm:text-2xl">
+          <p className="mt-4 font-serif text-xl font-bold tracking-[0.14em] text-[#23235f] sm:text-2xl">
             {BRANDING.universityName.toUpperCase()}
           </p>
           <p className="mt-1 text-sm font-semibold tracking-[0.3em] text-[#475569]">
             {BRANDING.campusName.toUpperCase()}
           </p>
-          <div aria-hidden="true" className="mx-auto mt-4 h-0.5 w-28 bg-[#b45309]" />
+          <div aria-hidden="true" className="mx-auto mt-4 h-0.5 w-28 bg-[#c9a227]" />
 
-          <h2 className="mt-7 break-words font-serif text-[26px] font-bold leading-tight text-[#06302c] sm:text-4xl">
+          <h2 className="mt-7 break-words font-serif text-[26px] font-bold leading-tight text-[#23235f] sm:text-4xl">
             {doc.title}
           </h2>
 
-          <p className="mt-7 text-base text-[#334155]">This is to certify that</p>
-          <p className="mt-2 break-words font-serif text-[26px] font-bold leading-tight text-[#06302c] sm:text-3xl">{printedName}</p>
+          {/certificate/i.test(doc.title) ? (
+            <p className="mt-7 text-base text-[#334155] print:mt-4">This is to certify that</p>
+          ) : (
+            <p className="mt-7 text-base text-[#334155] print:mt-4">This letter confirms that the request of the student named below has been approved.</p>
+          )}
+          <p className="mt-2 break-words font-serif text-[26px] font-bold leading-tight text-[#23235f] sm:text-3xl">{printedName}</p>
           <p className="mt-2 text-sm leading-relaxed text-[#334155]">
             Registration No. <span className="font-semibold">{printedRegNo || "—"}</span>
             <span aria-hidden="true"> · </span>
@@ -182,7 +186,7 @@ export function CertificateView({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={qrDataUrl}
-                alt={`QR code linking to the verification page for certificate ${doc.verificationCode}`}
+                alt={`QR code linking to the verification page for document ${doc.verificationCode}`}
                 width={320}
                 height={320}
                 className="h-28 w-28 bg-[#ffffff]"
@@ -206,6 +210,10 @@ export function CertificateView({
               <dt className="inline font-semibold text-[#475569]">Date of issue: </dt>
               <dd className="inline">{issued}</dd>
             </div>
+            <div>
+              <dt className="inline font-semibold text-[#475569]">Issued by: </dt>
+              <dd className="inline">Department Admin / Registrar, {BRANDING.universityName}</dd>
+            </div>
             <div className="break-all">
               <dt className="inline font-semibold text-[#475569]">SHA-256 fingerprint: </dt>
               <dd className="inline font-mono text-[11px] leading-snug text-[#475569]">{doc.hash}</dd>
@@ -220,8 +228,8 @@ export function CertificateView({
 
         </div>
 
-        <p className="relative mt-6 rounded-lg border border-[#ccebe6] bg-[#e6f4f2] p-3 text-left text-[13px] leading-relaxed text-[#334155]">
-          <strong>How to verify this certificate:</strong> scan the QR code, or open{" "}
+        <p className="relative mt-6 rounded-lg border border-[#d9d9f2] bg-[#f0f0fa] p-3 text-left text-[13px] leading-relaxed text-[#334155]">
+          <strong>How to verify this {/certificate/i.test(doc.title) ? "certificate" : "letter"}:</strong> scan the QR code, or open{" "}
           <span className="break-all font-mono font-semibold">{verifyUrl}</span> and enter the
           verification code <span className="font-mono font-semibold">{doc.verificationCode}</span>.
           No sign-in is needed. Verification recomputes the HMAC-SHA256 signature over the

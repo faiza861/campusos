@@ -45,7 +45,7 @@ with "What needs your action" (at most three items, one main button).
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 394 automated tests, how to run
+- **Testing:** [TESTING.md](TESTING.md) — 420 automated tests, how to run
   them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)

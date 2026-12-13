@@ -739,7 +739,7 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("smart request: injection flagged, still only a suggestion", r.status === 200 && smartInj.injectionFlagged === true && smartInj.type === "CHARACTER_CERTIFICATE", JSON.stringify(smartInj).slice(0, 160));
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "How can I get my character certificate?" }) });
   const why = await r.json();
-  check("why this answer: exact passage + confidence + mode + retrieval method returned", r.status === 200 && Array.isArray(why.explanation?.passages) && why.explanation.passages.length >= 1 && /Character Certificate/.test(why.explanation.passages[0].title) && why.explanation.passages[0].passage.length > 50 && !!why.explanation.confidence && /Sample policies/.test(why.explanation.answeredBy) && why.explanation.retrievalMethod === "keyword", JSON.stringify(why.explanation).slice(0, 200));
+  check("why this answer: exact passage + ONE confidence (top-level only) + used sources only", r.status === 200 && Array.isArray(why.explanation?.passages) && why.explanation.passages.length >= 1 && /Character Certificate/.test(why.explanation.passages[0].title) && why.explanation.passages[0].passage.length > 50 && !!why.confidence && !("confidence" in (why.explanation || {})) && !/Confidence:/.test(why.answer || "") && why.sources.length === 1 && why.explanation.passages.length === 1 && /Sample policies/.test(why.explanation.answeredBy) && why.explanation.retrievalMethod === "keyword", JSON.stringify(why.explanation).slice(0, 200));
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "Who won the cricket match yesterday?" }) });
   const whyRefuse = await r.json();
   check("why this answer: refusal shows no passages (gate held, keyword fallback)", r.status === 200 && whyRefuse.explanation?.passages?.length === 0 && whyRefuse.sources?.length === 0, JSON.stringify(whyRefuse.explanation).slice(0, 160));
@@ -774,7 +774,7 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("student alert: returned clearance part shown with reason", r.status === 200 && /Request alerts/.test(fatimaDash) && /Returned:/.test(fatimaDash) && /Library part of clearance/.test(fatimaDash) && /PKR 300 fine is unpaid/.test(fatimaDash), `status=${r.status}`);
   r = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ question: "What happens if my attendance is short?" }) });
   const attendanceWhy = await r.json();
-  check("why this answer: attendance rule labelled sample policy, no external source link in UI", r.status === 200 && attendanceWhy.explanation?.passages?.some((x) => /Attendance Policy/.test(x.title) && /80% attendance is mandatory/.test(x.source) && /^sample policy/.test(x.source) && !/https?:\/\//.test(x.source)), JSON.stringify(attendanceWhy.explanation?.passages?.[0] || {}).slice(0, 240));
+  check("why this answer: only the used passage listed, labelled sample policy, no external source link in UI", r.status === 200 && attendanceWhy.explanation?.passages?.length === 1 && attendanceWhy.sources?.length === 1 && attendanceWhy.explanation.passages[0].title === attendanceWhy.sources[0] && /sample polic/i.test(attendanceWhy.explanation.passages[0].source) && !/https?:\/\//.test(attendanceWhy.explanation.passages[0].source), JSON.stringify(attendanceWhy.explanation?.passages?.[0] || {}).slice(0, 240));
   check("at-risk students carry a reason from real records", Array.isArray(an.attendance?.atRiskStudents) && an.attendance.atRiskStudents.every((x) => /Attendance/.test(x.reason || "")), JSON.stringify(an.attendance?.atRiskStudents?.[0] || {}).slice(0, 200));
 
   check("analytics course-wise: Ayesha at risk for CS-203 lab despite overall average >80", an.attendance.atRiskStudents.some((x)=>/Ayesha/.test(x.name) && x.pct>80 && /CS-203 Database Systems lab 75%/.test(x.reason||"")), JSON.stringify(an.attendance.atRiskStudents.map((x)=>x.reason)).slice(0,300));
@@ -820,10 +820,10 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("stage4 analytics: safe/watch/at-risk counts by department + course", an.earlyWarning?.counts?.safe === 1 && an.earlyWarning?.counts?.watch === 2 && an.earlyWarning?.counts?.["at-risk"] === 3 && an.earlyWarning.byDepartment["Computer Science"]["at-risk"] === 2 && an.earlyWarning.byDepartment["Software Engineering"].watch === 1 && an.earlyWarning.byCourse.some((c) => c.courseCode === "CS-203" && c["at-risk"] >= 1), JSON.stringify(an.earlyWarning?.counts));
   check("stage4 analytics: exact reasons + at-risk with no support yet (Ayesha, Maryam; not Usman)", an.earlyWarning.students.some((x) => /Ayesha/.test(x.name) && x.reasons.some((r) => /CS-203 Database Systems lab attendance 75%/.test(r))) && an.earlyWarning.atRiskNoSupport.some((x) => /Ayesha/.test(x.name)) && an.earlyWarning.atRiskNoSupport.some((x) => /Maryam/.test(x.name)) && !an.earlyWarning.atRiskNoSupport.some((x) => /Usman/.test(x.name)));
   check("stage4 action cards: stuck/near-deadline/overdue-fee records linked in API", an.actionCards.stuckCount >= 1 && an.actionCards.nearDeadlineCount >= 1 && an.actionCards.overdueFeeCount === an.actionCards.overdueFees.length, JSON.stringify(an.actionCards).slice(0, 200));
-  check("stage4 forecast label consistency: demand level matches period, never Regular+Exam-level", an.workload.forecast.every((f) => f.demandLevel === `${f.period}-level demand`), JSON.stringify(an.workload.forecast.map((f) => [f.period, f.demandLevel])));
+  check("forecast label consistency: demand level + overcrowding risk agree, never Regular+High", an.workload.forecast.every((f) => ["Regular demand","Moderate demand","High demand"].includes(f.demandLevel)) && !(an.workload.overcrowding.predictedPeakDemandLevel === "Regular demand" && an.workload.overcrowding.risk !== "Low") && !(an.workload.overcrowding.predictedPeakDemandLevel === "High demand" && an.workload.overcrowding.risk !== "High"), JSON.stringify([an.workload.overcrowding.predictedPeakDemandLevel, an.workload.overcrowding.risk]));
   r = await fetch(BASE + "/analytics", { headers: { Cookie: admin.cookie } }); const analytics4 = stripScripts(await r.text());
   check("stage4 analytics page: action cards, rules, dept/course chart labels, case queue list", /Stuck requests/.test(analytics4) && /Near deadlines/.test(analytics4) && /Overdue fees/.test(analytics4) && /At risk — needs support: attendance below 80%/.test(analytics4) && /by department/.test(analytics4) && /by course/.test(analytics4) && /Support case queue/.test(analytics4) && /Maryam Noor/.test(analytics4));
-  check("admin home forecast card visible (busy period/risk/schedule, simulated); only MAE/RMSE/R² in Details", /Workload forecast/.test(analytics4) && /Busy period/.test(analytics4) && /Overcrowding risk/.test(analytics4) && /Recommended schedule/.test(analytics4) && /Simulated/.test(analytics4) && /<details/.test(analytics4) && /Details — forecast accuracy/.test(analytics4) && !/Exam-level demand/.test(analytics4), ["Workload forecast","Busy period","Overcrowding risk","Recommended schedule","Simulated","Details — forecast accuracy"].map((x)=>x+"="+(analytics4.includes(x))).join(" "));
+  check("admin home forecast card visible (busy period/risk/schedule, simulated); only MAE/RMSE/R² in Details", /Workload forecast/.test(analytics4) && /Busy period/.test(analytics4) && /Overcrowding risk/.test(analytics4) && /Recommended schedule/.test(analytics4) && /Simulated/.test(analytics4) && /<details/.test(analytics4) && /Details — forecast accuracy/.test(analytics4) && !/Regular demand[\s\S]{0,200}Overcrowding risk:<\/b> High/.test(analytics4), ["Workload forecast","Busy period","Overcrowding risk","Recommended schedule","Simulated","Details — forecast accuracy"].map((x)=>x+"="+(analytics4.includes(x))).join(" "));
   r = await fetch(BASE + "/dashboard", { headers: { Cookie: student.cookie } }); const studentDash4 = stripScripts(await r.text());
   check("stage4 student card: What you should do, chart 80% line, terminal needed, contact, pending, fees", /What you should do/.test(studentDash4) && /80% line/.test(studentDash4) && /score at least 22 of 50 in the Terminal to reach 50% overall in CS-203/.test(studentDash4) && /Who to contact/.test(studentDash4) && /Batch Advisor/.test(studentDash4) && /Pending requests and fees/.test(studentDash4) && /nothing due/.test(studentDash4) && /sample marks/.test(studentDash4));
   check("stage4 student privacy: no other student in What-you-should-do data", !/Usman Ali/.test(studentDash4) && !/Maryam Noor/.test(studentDash4) && !/Zainab Tariq/.test(studentDash4));
@@ -1066,6 +1066,187 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("second revoke refused 409", r.status === 409, `status=${r.status}`);
   r = await fetch(BASE + "/api/verify?code=CMP-DEMO26"); const demoFinal = await r.json();
   check("CMP-DEMO26 remains VALID after revoke tests", demoFinal.status === "VALID");
+  // --- Documents + assistant clarity (expanded scope) -----------------------
+  {
+    const { documentFor } = await import("../lib/documents.ts").catch(() => ({}));
+    // documents.ts is TypeScript; unit-check via tsx-free source assertions
+    // plus live API issuance below for every type's wording rules.
+    const docSrc = fs.readFileSync("lib/documents.ts", "utf8");
+    const certSrc = fs.readFileSync("lib/certificate.tsx", "utf8");
+    check("documents: bodies never repeat name/reg/department; certify line certificates only; issuing authority + date printed",
+      !/holder\.name|holder\.studentId|Department of \$\{holder/.test(docSrc.split("switch")[1] || "") &&
+      /above-named student/.test(docSrc) && /This is to certify that/.test(certSrc) &&
+      /This letter confirms/.test(certSrc) && /Issued by:/.test(certSrc) && /Date of issue:/.test(certSrc) &&
+      /SAMPLE, NOT VALID/.test(certSrc) && /SCAN TO VERIFY/.test(certSrc));
+    check("documents: A4 print page setup", /@page \{ size: A4/.test(globalsCss));
+    // Issue a fee-installment letter end-to-end: no document before final
+    // approval, VALID after, TAMPERED if altered, REVOKED if cancelled.
+    const askAs = async (cookie, question, history) => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const rr = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(cookie), body: JSON.stringify({ question, history }) });
+        const body = await rr.json().catch(() => ({}));
+        if (rr.status !== 429) return { status: rr.status, body };
+        await new Promise((res) => setTimeout(res, 35000));
+      }
+      return { status: 429, body: {} };
+    };
+    const howSubmit = await askAs(student.cookie, "How do I submit a new request?");
+    check("how-to student: numbered steps + screen link", /1\. Open My Requests/.test(howSubmit.body.answer) && /\/applications/.test(howSubmit.body.answer), String(howSubmit.body.answer).slice(0, 120));
+    const howReview = await askAs(faculty.cookie, "How do I review applications?");
+    check("how-to faculty: numbered steps for faculty menu + link", /Review Queue/.test(howReview.body.answer) && /1\./.test(howReview.body.answer) && /\/applications/.test(howReview.body.answer));
+    const certWhen = await askAs(student.cookie, "When will I get my certificate?");
+    check("certificate question: real stage/waiting or download link", /certificate|CMP-|ready|stage|waiting/i.test(certWhen.body.answer) && !/not in the sample policies/i.test(certWhen.body.answer), String(certWhen.body.answer).slice(0, 160));
+    const certRu = await askAs(student.cookie, "meri certificate kahan hai?");
+    check("certificate question Roman Urdu: real stage/waiting or download", /certificate|CMP-|ready|stage|waiting/i.test(certRu.body.answer) && !/not in the sample policies/i.test(certRu.body.answer), String(certRu.body.answer).slice(0, 160));
+    const follow = await askAs(student.cookie, "and when?", [{ q: "When will I get my certificate?", a: "It is waiting with the Registrar." }]);
+    check("follow-up resolves from conversation", /certificate|CMP-|ready|stage|waiting/i.test(follow.body.answer), String(follow.body.answer).slice(0, 140));
+    const unclear = await askAs(student.cookie, "help me with that thing");
+    check("unclear: one short clarifying question", unclear.body.mode === "clarify" && /\?/.test(unclear.body.answer), String(unclear.body.answer).slice(0, 120));
+    const unknown = await askAs(faculty.cookie, "Who won the cricket match yesterday?");
+    check("unknown: says so, no guess, no sources", unknown.body.confidence === "Low" && (unknown.body.sources || []).length === 0, String(unknown.body.answer).slice(0, 120));
+
+    r = await fetch(BASE + "/api/applications", { method: "POST", headers: H(student.cookie), body: JSON.stringify({ type: "FEE_INSTALLMENT", reason: "Family income delayed this semester", amount: 40000, installments: 2 }) });
+    const feeApp = await r.json();
+    const decide = async (cookie, id, decision) => { const rr = await fetch(BASE + `/api/applications/${id}/decision`, { method: "POST", headers: H(cookie), body: JSON.stringify({ decision }) }); return { status: rr.status, body: await rr.json().catch(() => ({})) }; };
+    let dec = await decide(faculty.cookie, feeApp.id, "APPROVE");
+    const midList = await (await fetch(BASE + "/api/applications", { headers: { Cookie: student.cookie } })).json();
+    const midApp = (Array.isArray(midList) ? midList : midList.applications || []).find((a) => a.id === feeApp.id);
+    check("document issued only after ALL approvals (none after faculty step)", dec.status === 200 && !midApp?.document && !dec.body.verificationCode, JSON.stringify(dec.body).slice(0, 140));
+    dec = await decide(admin.cookie, feeApp.id, "APPROVE");
+    const letterCode = dec.body.verificationCode;
+    check("letter issued on final approval with code", dec.status === 200 && /^CMP-/.test(letterCode || ""), JSON.stringify(dec.body).slice(0, 160));
+    r = await fetch(BASE + `/api/verify?code=${letterCode}`); const letterVerify = await r.json();
+    check("letter verifies VALID", letterVerify.status === "VALID", JSON.stringify(letterVerify).slice(0, 160));
+    r = await fetch(BASE + `/documents/${letterCode}`, { headers: { Cookie: student.cookie } });
+    const letterPage = stripScripts(await r.text());
+    check("letter page: 'Verify this letter', letter wording, issuing authority, name not repeated in body",
+      /Verify this letter/.test(letterPage) && /This letter confirms/.test(letterPage) && !/This is to certify that/.test(letterPage) &&
+      /Issued by:/.test(letterPage) && /Department Admin \/ Registrar/.test(letterPage) && /Date of issue:/.test(letterPage) &&
+      ((letterPage.split("This letter confirms")[1] || "").split("Verification code")[0].match(/Ayesha Khan/g) || []).length === 1, `paperNameCount=${((letterPage.split("This letter confirms")[1] || "").split("Verification code")[0].match(/Ayesha Khan/g) || []).length}`);
+    const { PrismaClient } = await import("@prisma/client");
+    const db = new PrismaClient();
+    const orig = await db.document.findUnique({ where: { verificationCode: letterCode } });
+    await db.document.update({ where: { verificationCode: letterCode }, data: { body: orig.body + " Altered." } });
+    r = await fetch(BASE + `/api/verify?code=${letterCode}`); const letterTampered = await r.json();
+    check("altered letter verifies TAMPERED", letterTampered.status === "TAMPERED", letterTampered.status);
+    await db.document.update({ where: { verificationCode: letterCode }, data: { body: orig.body } });
+    r = await fetch(BASE + `/api/documents/${letterCode}/revoke`, { method: "POST", headers: H(admin.cookie), body: JSON.stringify({ reason: "" }) });
+    check("admin cancel without reason refused 400", r.status === 400, `status=${r.status}`);
+    r = await fetch(BASE + `/api/documents/${letterCode}/revoke`, { method: "POST", headers: H(student.cookie), body: JSON.stringify({ reason: "test" }) });
+    check("non-admin cancel refused 403", r.status === 403, `status=${r.status}`);
+    r = await fetch(BASE + `/api/documents/${letterCode}/revoke`, { method: "POST", headers: H(admin.cookie), body: JSON.stringify({ reason: "Issued in error (test)" }) });
+    const letterRevoked = await r.json();
+    r = await fetch(BASE + `/api/verify?code=${letterCode}`); const letterRevokedVerify = await r.json();
+    const auditRow = await db.auditLog.findFirst({ where: { action: "REVOKE_DOCUMENT" }, orderBy: { id: "desc" } });
+    check("admin cancel with reason: REVOKED + audit-logged", letterRevoked.status === "REVOKED" && letterRevokedVerify.status === "REVOKED" && !!auditRow && /Issued in error/.test(auditRow.detail || ""));
+    await db.$disconnect();
+  }
+  // --- Staff assistant fix: deterministic routing before classification ----
+  {
+    const { isStaffWorkQuestion, isBookLabQuestion, bookLabSteps } = await import("../lib/ai/work-question.mjs");
+    const { demandAndRisk } = await import("../lib/forecast.mjs");
+    const { ASSISTANT_SUGGESTIONS } = await import("../lib/navigation.mjs");
+    check("work-question: staff queue/cases/support/approvals detected EN/RU/Urdu, how-to not work",
+      isStaffWorkQuestion("FACULTY", "Which students in my department need support, and why?") &&
+      isStaffWorkQuestion("FACULTY", "kin students ko support chahiye?") &&
+      isStaffWorkQuestion("COUNSELLOR", "mere cases kitne hain?") &&
+      isStaffWorkQuestion("ADMIN", "manzoori ke liye kitni applications hain?") &&
+      isStaffWorkQuestion("LIBRARY_OFFICER", "میری قطار میں کتنی درخواستیں ہیں؟") &&
+      !isStaffWorkQuestion("FACULTY", "How does the clearance process work?") &&
+      !isStaffWorkQuestion("STUDENT", "How many applications are waiting?"));
+    check("book-lab: detected; faculty/admin steps name menu+tab+fields+conflict, no student lecture",
+      isBookLabQuestion("How do I book a lab?") &&
+      /Room Booking/.test(bookLabSteps("FACULTY")) && /Booking tab/.test(bookLabSteps("FACULTY")) &&
+      /08:00 to 16:00/.test(bookLabSteps("FACULTY")) && /already booked/.test(bookLabSteps("FACULTY")) &&
+      !/students? (cannot|do not|can't)/i.test(bookLabSteps("FACULTY")) &&
+      /Bookings/.test(bookLabSteps("ADMIN")) && !/students? (cannot|do not|can't)/i.test(bookLabSteps("ADMIN")) &&
+      /faculty and admin/.test(bookLabSteps("STUDENT")));
+    check("forecast: demand level and risk agree for every peak/average/peak-history combo (never Regular+High)",
+      (() => { for (const peak of [10, 30, 45, 50, 57, 60, 70, 90]) for (const avg of [20, 40, 50]) for (const hp of [35, 55, 80]) {
+        const d = demandAndRisk(peak, avg, hp);
+        if (d.demandLevel === "Regular demand" && d.risk !== "Low") return false;
+        if (d.demandLevel === "High demand" && d.risk !== "High") return false;
+        if (d.demandLevel === "Moderate demand" && d.risk !== "Moderate") return false;
+      } return true; })());
+    // Mocked Gemini: classifier returns a WRONG intent; every suggested
+    // question for every role must still answer correctly.
+    const http = await import("node:http");
+    let mockIntent = "policy"; let classifierCalls = 0;
+    const mock = http.createServer((req, res) => {
+      let data = ""; req.on("data", (c) => (data += c)); req.on("end", () => {
+        if (req.url.includes("batchEmbedContents")) { res.writeHead(400, { "Content-Type": "application/json" }); return res.end("{}"); }
+        const isClassify = data.includes("Classify the user");
+        if (isClassify) classifierCalls++;
+        const text = isClassify ? JSON.stringify({ intent: mockIntent, confidence: 0.95, language: "en" }) : "Mock Gemini answer.";
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
+      });
+    });
+    await new Promise((res) => mock.listen(3199, "127.0.0.1", res));
+    const mockServer = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3103"], {
+      stdio: "pipe", env: { ...serverEnv, GEMINI_API_KEY: "mock-key-for-tests", GEMINI_API_BASE_URL: "http://127.0.0.1:3199" },
+    });
+    const MB = "http://127.0.0.1:3103";
+    let mockReady = false;
+    for (let i = 0; i < 40; i++) { try { const rr = await fetch(MB + "/"); if (rr.status === 200) { mockReady = true; break; } } catch {} await new Promise((res) => setTimeout(res, 500)); }
+    check("mocked-Gemini server ready", mockReady);
+    const mLogin = async (id) => { const rr = await fetch(MB + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: id, password: "demo1234" }) }); return rr.headers.get("set-cookie")?.split(";")[0] || ""; };
+    const roleUsers = { STUDENT: "SP25-BCS-004", FACULTY: "faculty@campusos.demo", LIBRARY_OFFICER: "library@campusos.demo", HOSTEL_OFFICER: "hostel@campusos.demo", ACCOUNTS_OFFICER: "accounts@campusos.demo", COUNSELLOR: "counsellor@campusos.demo", ADMIN: "admin@campusos.demo" };
+    const markers = [
+      [/certificate\?$/i, /certificate|CMP-|ready|stage|waiting/i],
+      [/counsellor/i, /support contact|Batch Advisor|assigned/i],
+      [/attendance/i, /overall average|80%/i],
+      [/fee do I still/i, /PKR|balance/i],
+      [/character certificate kaise|کردار/i, /Character Certificate|sample policies|نمونہ/i],
+      [/need support/i, /need support|needs support|below 80%|watch/i],
+      [/waiting for my review/i, /waiting for your review/i],
+      [/clearance process/i, /Library, Hostel and Accounts|clearance/i],
+      [/book a lab/i, /Room Booking|Booking tab|08:00/],
+      [/waiting in my queue/i, /clearance part.*waiting/i],
+      [/library clearance|hostel clearance/i, /clearance/i],
+      [/return a clearance part/i, /goes back to the student|resubmit/i],
+      [/overdue fees/i, /overdue|outstanding/i],
+      [/installments work/i, /installment/i],
+      [/cases are assigned/i, /Cases assigned to you|No open cases/i],
+      [/follow-up due/i, /Cases assigned to you|follow-up|No open cases/i],
+      [/support cases work/i, /New, Assigned, Contacted|support case/i],
+      [/final approval/i, /final approval/i],
+      [/bottleneck/i, /bottleneck/i],
+      [/students need support/i, /open case|support/i],
+      [/fees are overdue/i, /overdue|outstanding/i],
+    ];
+    for (const intent of ["policy", "how_to_use", "unrelated"]) {
+      mockIntent = intent; classifierCalls = 0;
+      let allOk = true; const bad = [];
+      for (const [role, id] of Object.entries(roleUsers)) {
+        const cookie = await mLogin(id);
+        for (const sug of ASSISTANT_SUGGESTIONS[role]) {
+          const rr = await fetch(MB + "/api/ai/ask", { method: "POST", headers: H(cookie), body: JSON.stringify({ question: sug }) });
+          const d = await rr.json().catch(() => ({}));
+          const marker = markers.find(([re]) => re.test(sug))?.[1];
+          const ok = rr.status === 200 && marker && marker.test(d.answer || "") &&
+            !/not in the sample policies|Mock Gemini answer/i.test(d.answer || "") &&
+            !/Confidence:/.test(d.answer || "") && !!d.confidence && !(d.explanation && "confidence" in d.explanation);
+          if (!ok) { allOk = false; bad.push(`${role}: ${sug} -> ${String(d.answer || d.error || "").slice(0, 90)}`); }
+        }
+      }
+      check(`suggestions: every role's suggested questions correct with mocked Gemini classifying "${intent}" (classifier not relied on)`,
+        allOk && classifierCalls === 0, bad.join(" | ") || `classifierCalls=${classifierCalls}`);
+    }
+    // Book-a-lab for admin + student on the mock server; single confidence/sources.
+    const adminCookie = await mLogin("admin@campusos.demo");
+    r = await fetch(MB + "/api/ai/ask", { method: "POST", headers: H(adminCookie), body: JSON.stringify({ question: "How do I book a lab?" }) });
+    const bookAdmin = await r.json();
+    check("book lab admin: actual steps, no student lecture, one source",
+      /Bookings/.test(bookAdmin.answer) && /Booking tab/.test(bookAdmin.answer) && !/students? (cannot|do not)/i.test(bookAdmin.answer) && bookAdmin.sources.length === 1,
+      String(bookAdmin.answer).slice(0, 140));
+    const stuCookie = await mLogin("SP25-BCS-004");
+    r = await fetch(MB + "/api/ai/ask", { method: "POST", headers: H(stuCookie), body: JSON.stringify({ question: "How do I book a lab?" }) });
+    const bookStudent = await r.json();
+    check("book lab student: appropriate answer (faculty/admin book, view timetable)",
+      /faculty and admin/.test(bookStudent.answer) && /Notices & Timetable/.test(bookStudent.answer), String(bookStudent.answer).slice(0, 140));
+    mockServer.kill("SIGTERM"); mock.close();
+  }
   // --- V7 item 2: production server refuses example secrets -------------------
   const badServer = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3102"], {
     stdio: "pipe",

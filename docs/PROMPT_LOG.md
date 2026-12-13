@@ -395,3 +395,35 @@ charts students needing support by course. Indigo Logo A design applied
 to all pages (no teal left in UI). 394 tests passed (371 + 23), build
 and seed OK, 28 role screenshots at 1440/360 with no horizontal
 overflow. Not live yet: Vercel deployment rate limit.
+
+## Staff assistant live fix (2026-12-13)
+
+Prompt intent (paraphrased): the live assistant failed for staff although
+tests passed; fix it, no new features. Staff work questions (queue,
+cases, students needing support, approvals) are now checked
+deterministically in English/Roman Urdu/Urdu before Gemini
+classification, which has no staff-work intent; every suggested
+question for every role answers correctly with a mocked Gemini
+classifying it policy/how_to_use/unrelated and on real live Gemini
+(26/26, local build via secure connector; deployed site still older
+code, Vercel rate limit). "How do I book a lab?" gives faculty/admin
+the actual steps. One confidence value only; only sources actually
+used are listed. Admin forecast demand level and overcrowding risk
+derive from the same ratio and always agree. Phone login: sign-in
+form on the first screen at 360px. 403 tests passed, 0 failed.
+
+### 2026-12-13 — Expanded fix: assistant any-role + certificates/letters
+
+User: finish by 16 Dec, no new features. Part 1: suggested questions all
+7 roles correct with Gemini on or off (mocked wrong intents), "How do I…?"
+numbered steps + screen link per role, certificate questions with real
+stage/waiting/download, follow-ups, one clarifying question when unclear,
+unknown admitted, one confidence, sources actually used only. Part 2:
+certificates/letters — name/registration/department once, "This is to
+certify that" for certificates and approval-letter wording for letters,
+formal English per type, issue date + issuing authority, one A4 page
+print/PDF, SAMPLE watermark + QR kept, "Verify this letter" button names,
+issued only after all approvals, VALID/TAMPERED/REVOKED, admin cancel with
+reason + confirmation (audit). Forecast demand/risk agreement and phone
+login first screen kept. 40-question all-roles live-Gemini run recorded in
+docs/ai-evaluation.md (38/40, then 39/40, then 40/40 after routing fixes).

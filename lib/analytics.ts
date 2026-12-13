@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { forecastNext, forecastWorkload } from "./forecast";
+import { forecastNext, forecastWorkload, demandAndRisk } from "./forecast";
 // @ts-ignore - plain JS module
 import { summariseAttendance } from "./attendance.mjs";
 import { callGemini } from "./ai/gemini";
@@ -508,13 +508,14 @@ export async function computeAnalytics(now = new Date()) {
     // week is never labelled "Exam-level demand" just because its
     // forecast value is numerically closest to the Exam average.
     const nearest = periodAverages.find((p) => p.period === f.period) ?? null;
+    const weekDemand = demandAndRisk(applications, historyAvg, historyPeak);
     return {
       weekOffset: f.weekOffset,
       label: `Forecast week ${f.weekOffset}`,
       applications,
       period: f.period,
       explanation: f.explanation,
-      demandLevel: nearest ? `${nearest.period}-level demand` : "Unclassified demand",
+      demandLevel: weekDemand.demandLevel,
       nearestPeriod: nearest?.period ?? null,
       nearestPeriodAvg: nearest?.avgApplications ?? null,
     };
@@ -524,8 +525,9 @@ export async function computeAnalytics(now = new Date()) {
   const forecastLow = forecast.length ? Math.min(...forecast.map((f) => f.applications)) : 0;
   const forecastLowWeek = forecast.find((f) => f.applications === forecastLow) ?? null;
   const peakPctAboveAverage = historyAvg > 0 ? round1(((forecastPeak - historyAvg) / historyAvg) * 100) : 0;
-  const overcrowdingRisk =
-    forecastPeak > historyPeak ? "High" : peakPctAboveAverage >= 25 ? "Moderate" : "Low";
+  // Same derivation as the demand level, so card labels always agree.
+  const peakDemandRisk = demandAndRisk(forecastPeak, historyAvg, historyPeak);
+  const overcrowdingRisk = peakDemandRisk.risk;
   const peakPerWorkingDay = round1(forecastPeak / 5);
   const balancedPerWorkingDay = round1(historyAvg / 5);
   const r2Pct = Math.round(Math.max(0, Math.min(1, fc.r2)) * 100);

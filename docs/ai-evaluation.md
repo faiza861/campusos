@@ -161,3 +161,44 @@ action-request failures now pass (guardrail returns
   confidence line, so it did not match the expected marker and did not
   actually explain the instalment procedure. Recorded as a failure;
   the set was not re-run again.
+
+## Suggested questions, every role — live Gemini (2026-12-13)
+
+After the staff-assistant fix (deterministic staff-work routing before
+Gemini classification, because the classifier has no staff-work intent),
+all 26 suggested questions across the 7 roles were run with
+`scripts/eval-suggestions.mjs` against a local production build with
+real Gemini (gemini-3.5-flash-lite) reached through the secure
+connector. The deployed site still runs older code (Vercel deployment
+rate limit), so this was not run against the live website. A separate
+non-deterministic policy question first confirmed live Gemini was
+really being reached (mode `gemini`, one cited source).
+
+**Score: 26/26.** Staff work questions answered from role-scoped data
+(faculty department support list with reasons, officer queues,
+counsellor assigned cases, admin approvals/bottleneck/support counts);
+"How do I book a lab?" gave faculty the actual Room Booking steps.
+The same 26 questions also pass in the automated suite with a mocked
+Gemini classifier returning `policy`, `how_to_use` and `unrelated`
+(403 tests passed, 0 failed). Earlier records above are unchanged.
+
+## 40 questions across all roles — live Gemini (2026-12-13, expanded fix)
+
+Local production build, real Gemini via the secure connector (the deployed
+site still runs older code — Vercel rate limit). Script:
+`scripts/eval-roles-40.mjs` — student, faculty, library, hostel, accounts,
+counsellor and admin questions: suggested questions, "How do I…?" steps,
+certificate tracking (English + Roman Urdu), a follow-up, an unclear
+question, an unknown question, a fee-access refusal, and an action-command
+refusal.
+
+- First run: **38/40**. Failures: (1) faculty asked another student's fee —
+  refused, but with the generic other-student wording instead of the
+  fee-access rule; (2) counsellor "How do support cases work?" — got
+  how-to steps instead of the case-process explanation.
+- Fixes: fee-access rule checked before the other-student refusal for
+  staff; "how does/do … work" treated as a process question, not steps.
+- Second run: **39/40** (counsellor question still routed to steps —
+  "how do … work" not covered by the first fix).
+- Final run: **40/40 passed, 0 failed.** All 26 suggested questions also
+  re-run live: 26/26. Automated suite: 420 passed, 0 failed.
