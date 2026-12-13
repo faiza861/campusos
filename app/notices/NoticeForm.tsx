@@ -70,7 +70,7 @@ export default function NoticeForm() {
       setPreview({
         summary: d.summary,
         summaryMode: d.summaryMode,
-        label: d.label || (d.summaryMode === "gemini" ? "AI summary (Gemini)" : "Auto-summary — offline"),
+        label: d.label || (d.summaryMode === "gemini" ? "AI summary (Gemini)" : "Auto-summary"),
       });
     } catch {
       setPreview(null);
@@ -106,7 +106,7 @@ export default function NoticeForm() {
       setPublished({
         title: d.title,
         aiSummary: d.aiSummary || "",
-        summaryLabel: d.summaryLabel || "Auto-summary — offline",
+        summaryLabel: d.summaryLabel || "Auto-summary",
       });
       toast(`Notice published: ${d.title}`);
       setTitle("");
@@ -176,13 +176,13 @@ export default function NoticeForm() {
       {preview && (
         <div
           role="status"
-          className="rounded-lg border border-teal-200 bg-brand-50 p-3 dark:border-teal-800 dark:bg-teal-950/60"
+          className="rounded-lg border border-violet-200 bg-brand-50 p-3 dark:border-violet-800 dark:bg-violet-950/60"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-navy-900 dark:text-teal-200">
+            <span className="text-xs font-semibold uppercase tracking-wide text-navy-900 dark:text-violet-200">
               Summary preview
             </span>
-            <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100">
+            <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100">
               {preview.label}
             </span>
           </div>

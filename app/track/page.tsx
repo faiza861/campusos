@@ -18,8 +18,8 @@ export default async function TrackPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Track My Requests"
-        intro="Every request and certificate you have submitted: its current stage, who it is waiting with, completed steps with dates, any rejection or return reason, your next step, and the download link once a document is issued. You only ever see your own requests."
+        title="My progress"
+        intro="Track My Requests: the stage, who it is waiting with, and your next step for every request."
       />
       <AutoRefresh />
       {tracks.length === 0 ? (
@@ -27,7 +27,7 @@ export default async function TrackPage() {
           <p className="empty-title">You have not submitted any requests yet.</p>
           <p className="muted mt-1 text-sm">
             When you submit one, it will appear here with its stage and who it is waiting with.{" "}
-            <Link href="/applications">Start a new request under My Requests</Link>.
+            <Link href="/applications?tab=new">Start a new request under My Requests</Link>.
           </p>
         </div>
       ) : (
@@ -58,7 +58,7 @@ export default async function TrackPage() {
                     <b>{s.label}</b> <span className="faint">— {s.who}</span>
                     <span className="muted block text-xs">{s.when}</span>
                     {s.state === "current" && (
-                      <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">Current step</span>
+                      <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">Current step</span>
                     )}
                   </span>
                 </li>

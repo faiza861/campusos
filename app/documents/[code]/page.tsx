@@ -48,7 +48,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Link
             href={`/verify?code=${doc.verificationCode}`}
-            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-teal-300 hover:bg-teal-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-teal-500 dark:hover:bg-slate-700"
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-slate-700"
           >
             Verify this certificate
           </Link>
@@ -94,7 +94,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
             <span className="block text-[15px] font-bold tracking-wide">
               {BRANDING.universityName}
             </span>
-            <span className="block text-xs text-teal-300">
+            <span className="block text-xs text-violet-300">
               {BRANDING.campusName} · CAMPUSOS Smart Campus Portal
             </span>
           </span>

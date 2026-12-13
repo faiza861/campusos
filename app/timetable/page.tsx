@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export async function generateMetadata(): Promise<Metadata> {
   const user = await getSessionUser();
-  return { title: user && user.role !== "STUDENT" ? "Timetable & Booking" : "Timetable" };
+  return { title: user?.role === "ADMIN" ? "Bookings" : "Room Booking" };
 }
 
 import { redirect } from "next/navigation";
@@ -10,11 +10,14 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { bookingUtilisation } from "@/lib/analytics";
 import BookingForm from "./BookingForm";
-import { PageHeader, EmptyState } from "../ui";
+import { PageHeader, EmptyState, Tabs } from "../ui";
 
-export default async function Timetable() {
+export default async function Timetable({ searchParams }: { searchParams?: { tab?: string } }) {
   const user = await getSessionUser();
   if (!user) redirect("/");
+  if (user.role === "STUDENT") redirect("/notices?tab=timetable");
+  if (!["FACULTY", "ADMIN"].includes(user.role)) redirect("/assistant");
+  const tab = ["timetable", "booking", "usage"].includes(searchParams?.tab || "") ? searchParams!.tab! : "booking";
   const entries = await prisma.timetableEntry.findMany({ orderBy: [{ day: "asc" }, { startTime: "asc" }] });
   const canBook = user.role === "FACULTY" || user.role === "ADMIN";
   const bookings = await prisma.booking.findMany({
@@ -33,16 +36,15 @@ export default async function Timetable() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={canBook ? "Timetable & Booking" : "Timetable"}
-        intro={
-          user.role === "STUDENT"
-            ? "Your weekly class timetable. Rooms, labs and equipment are booked by faculty and admin staff — upcoming bookings are listed so you can see when a lab is in use."
-            : user.role === "FACULTY"
-              ? "Weekly timetable and your room, lab and equipment bookings. Bookings run 08:00–16:00 Pakistan time; overlapping bookings are rejected and the next free slot — or the least-used suitable resource — is suggested."
-              : "Weekly timetable and every confirmed room, lab and equipment booking. Bookings run 08:00–16:00 Pakistan time; overlapping bookings are rejected and the next free slot — or the least-used suitable resource — is suggested."
-        }
+        title={user.role === "ADMIN" ? "Bookings" : "Room Booking"}
+        intro="Book a room, lab or equipment between 08:00 and 16:00 Pakistan time; clashes are checked for you."
+      />
+      <Tabs
+        active={`/timetable?tab=${tab}`}
+        tabs={[["/timetable?tab=timetable", "Timetable"], ["/timetable?tab=booking", "Booking"], ["/timetable?tab=usage", "Usage"]]}
       />
 
+      {tab === "timetable" && (
       <div className="card">
         <h2 className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
         <div className="overflow-x-auto">
@@ -60,6 +62,8 @@ export default async function Timetable() {
         </div>
       </div>
 
+      )}
+      {tab === "booking" && (
       <div className={`grid gap-5 ${canBook ? "md:grid-cols-2" : ""}`}>
         {canBook && (
           <div className="card">
@@ -92,7 +96,8 @@ export default async function Timetable() {
         </div>
       </div>
 
-      {utilisation && (
+      )}
+      {tab === "usage" && utilisation && (
         <section className="card" aria-label="Booking utilisation">
           <h2 className="h-card mb-2">Utilisation summary</h2>
           <p className="muted text-sm">
@@ -118,7 +123,7 @@ export default async function Timetable() {
                     <td className="min-w-[110px]">
                       <span className="block h-2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
                         <span
-                          className="block h-2 rounded-full bg-teal-600 dark:bg-teal-400"
+                          className="block h-2 rounded-full bg-violet-600 dark:bg-violet-400"
                           style={{ width: `${Math.min(100, r.utilisationPct)}%` }}
                         />
                       </span>

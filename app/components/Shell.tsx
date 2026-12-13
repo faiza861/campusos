@@ -6,6 +6,8 @@ import { Logo, Wordmark, ROLE_LABEL } from "../ui";
 import ThemeToggle from "./ThemeToggle";
 import Toaster from "./Toast";
 import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
+// @ts-ignore plain JS module
+import { HOME_FOR_ROLE } from "@/lib/navigation.mjs";
 
 export type ShellUser = {
   name: string;
@@ -25,6 +27,7 @@ const ICON_PATHS: Record<string, React.ReactNode> = {
   "/analytics": (<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
   "/audit": (<><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></>),
   "/clearance": (<><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></>),
+  "/support": (<><path d="M12 21s-7-4.6-9.5-9C.9 8.9 2.6 5 6.2 5c2 0 3.4 1.1 4.3 2.4h3c.9-1.3 2.3-2.4 4.3-2.4 3.6 0 5.3 3.9 3.7 7C19 16.4 12 21 12 21z" transform="scale(0.92) translate(1 0)"/></>),
   "/verify": (<><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></>),
 };
 
@@ -70,7 +73,8 @@ export default function Shell({
     };
   }, [open]);
 
-  const current = nav.find(([href]) => pathname === href || pathname.startsWith(href + "/"));
+  const pathOf = (href: string) => href.split("?")[0];
+  const current = nav.find(([href]) => pathname === pathOf(href) || pathname.startsWith(pathOf(href) + "/"));
   const initials = user.name
     .replace(/^Dr\.\s*/i, "")
     .split(/\s+/)
@@ -81,7 +85,7 @@ export default function Shell({
 
   const sidebar = (
     <div className="flex h-full flex-col bg-gradient-to-b from-navy-800 via-navy-900 to-navy-950 text-white">
-      <Link href="/dashboard" className="flex min-h-[44px] items-center gap-3 px-5 pb-5 pt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri-300" onClick={() => setOpen(false)}>
+      <Link href={(HOME_FOR_ROLE as Record<string,string>)[user.role] || "/dashboard"} className="flex min-h-[44px] items-center gap-3 px-5 pb-5 pt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri-300" onClick={() => setOpen(false)}>
         <Logo size={52} variant="dark" />
         <span className="leading-tight">
           <Wordmark onDark compact />
@@ -106,7 +110,7 @@ export default function Shell({
 
       <nav aria-label="Portal" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {nav.map(([href, label]) => {
-          const active = pathname === href || pathname.startsWith(href + "/");
+          const active = pathname === pathOf(href) || pathname.startsWith(pathOf(href) + "/");
           return (
             <Link
               key={href}
@@ -120,7 +124,7 @@ export default function Shell({
                   : "border-transparent font-medium text-indigo-100/85 hover:bg-white/10 hover:text-white active:bg-white/20")
               }
             >
-              <NavIcon href={href} active={active} />
+              <NavIcon href={pathOf(href)} active={active} />
               {label}
             </Link>
           );

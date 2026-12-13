@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { visibleCases, assignableOwners } from "@/lib/support-cases-server";
 // @ts-ignore plain JS
 import { SUPPORT_WORDING } from "@/lib/support-cases.mjs";
-import { PageHeader } from "../ui";
+import { PageHeader, ActionCard } from "../ui";
 import SupportClient from "./SupportClient";
 
 export default async function SupportPage() {
@@ -19,17 +19,29 @@ export default async function SupportPage() {
         .filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i)
     : [];
   const open = cases.filter((c: any) => c.status !== "CLOSED");
-  const title = user.role === "STUDENT" ? "Your Support" : "Student Support Cases";
+  const title = user.role === "STUDENT" ? "My support" : user.role === "COUNSELLOR" ? "My Cases" : "Student Support";
   const intro = user.role === "STUDENT"
     ? "A friendly invitation to get help early, your agreed plan, dates and contact person. You can confirm the meeting or reply here."
     : user.role === "ADMIN"
-      ? "Department queues of students who need support. Assign each case to a teacher from that department or the counsellor. You see status and dates — private counselling notes belong to the case owner only."
+      ? "Assign each case to a teacher from that department or the counsellor; you see status and dates only."
       : user.role === "COUNSELLOR"
-        ? "Cases assigned to you. Record each contact, the agreed plan and the next follow-up date. Private notes are visible only to you."
-        : `Support cases in ${user.department}. Record contacts for cases you own; private notes are visible only to the case owner.`;
+        ? "Cases assigned to you — record each contact, the agreed plan and the next follow-up date."
+        : `Students in ${user.department} who need support, with the exact reasons.`;
   return (
     <div className="space-y-5">
-      <PageHeader title={title} crumb={["Student Support"]} intro={intro} />
+      <PageHeader title={title} crumb={[title]} intro={intro} />
+      {user.role !== "STUDENT" && (
+        <ActionCard
+          items={[
+            ...(open.filter((c: any) => c.flags.noOwner).length ? [`${open.filter((c: any) => c.flags.noOwner).length} case(s) have no owner yet.`] : []),
+            ...(open.filter((c: any) => c.flags.overdueFollowUp).length ? [`${open.filter((c: any) => c.flags.overdueFollowUp).length} follow-up(s) are overdue.`] : []),
+            ...(open.filter((c: any) => c.flags.noContact3Days).length ? [`${open.filter((c: any) => c.flags.noContact3Days).length} case(s) have had no contact in over 3 days.`] : []),
+          ]}
+          buttonHref="/support"
+          buttonLabel={user.role === "COUNSELLOR" ? "See my cases" : "See support cases"}
+          emptyText="Nothing needs your action right now."
+        />
+      )}
       <p className="alert-info" role="note">{SUPPORT_WORDING} Sample data.</p>
       {user.role !== "STUDENT" && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

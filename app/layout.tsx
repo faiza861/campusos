@@ -11,6 +11,8 @@ const FONT_VARS = `${inter.variable} ${serif.variable} ${urdu.variable}`;
 import { getSessionUser } from "@/lib/auth";
 import Shell from "./components/Shell";
 import { BRANDING, UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
+// @ts-ignore plain JS module
+import { NAV } from "@/lib/navigation.mjs";
 
 import type { Metadata, Viewport } from "next";
 
@@ -62,63 +64,9 @@ export const viewport: Viewport = {
   ],
 };
 
-// Role navigation — exactly the v2 RBAC matrix. The server enforces the
-// same rules on every page and API route; hiding a link is never the
-// only protection.
-const NAV: Record<string, [string, string][]> = {
-  STUDENT: [
-    ["/dashboard", "Dashboard"],
-    ["/applications", "My Requests"],
-    ["/track", "Track My Requests"],
-    ["/support", "Your Support"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-    ["/timetable", "Timetable"],
-  ],
-  FACULTY: [
-    ["/dashboard", "Dashboard"],
-    ["/applications", "Review Queue"],
-    ["/support", "Student Support"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-    ["/timetable", "Timetable & Booking"],
-  ],
-  LIBRARY_OFFICER: [
-    ["/dashboard", "Dashboard"],
-    ["/clearance", "Library Clearance Queue"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-  ],
-  HOSTEL_OFFICER: [
-    ["/dashboard", "Dashboard"],
-    ["/clearance", "Hostel Clearance Queue"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-  ],
-  ACCOUNTS_OFFICER: [
-    ["/dashboard", "Dashboard"],
-    ["/clearance", "Accounts Clearance & Fees"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-  ],
-  COUNSELLOR: [
-    ["/dashboard", "Dashboard"],
-    ["/support", "Student Support"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-  ],
-  ADMIN: [
-    ["/dashboard", "Dashboard"],
-    ["/applications", "Applications"],
-    ["/assistant", "AI Assistant"],
-    ["/notices", "Notices"],
-    ["/timetable", "Timetable & Booking"],
-    ["/support", "Student Support"],
-    ["/analytics", "Analytics"],
-    ["/audit", "Audit Log"],
-    ["/verify", "Verify Certificate"],
-  ],
-};
+// Role navigation comes from lib/navigation.mjs (exact menus per role).
+// The server enforces the same rules on every page and API route;
+// hiding a link is never the only protection.
 
 // Runs before first paint: saved theme (localStorage, then cookie) wins,
 // otherwise the operating system's prefers-color-scheme. No flash.
@@ -138,7 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </html>
     );
   }
-  const nav = NAV[user.role] || NAV.STUDENT;
+  const nav = (NAV as unknown as Record<string, [string, string][]>)[user.role] || NAV.STUDENT;
   return (
     <html lang="en" suppressHydrationWarning className={FONT_VARS}>
       <head>

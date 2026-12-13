@@ -238,7 +238,7 @@ export function FacultyEarlyWarning({
         </ul>
       )}
 
-      <h3 className="mt-4 text-sm h-card">By course (your department)</h3>
+      <h3 className="mt-4 text-sm h-card">Students needing support by course</h3>
       <ul className="mt-2 space-y-2 text-sm">
         {byCourse.map((c) => (
           <li key={c.courseCode}>

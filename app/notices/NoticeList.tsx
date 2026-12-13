@@ -135,7 +135,7 @@ export default function NoticeList({
               {" · "}
               <button
                 type="button"
-                className="inline-flex min-h-[40px] items-center font-medium text-teal-800 underline underline-offset-2 transition-colors hover:text-teal-950 active:text-teal-600 dark:text-teal-300 dark:hover:text-teal-100"
+                className="inline-flex min-h-[40px] items-center font-medium text-violet-800 underline underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100"
                 onClick={() => {
                   setQuery("");
                   setCategory("All");
@@ -189,14 +189,14 @@ export default function NoticeList({
 
             {n.aiSummary ? (
               <>
-                <div className="mt-3 rounded-lg border border-teal-100 bg-brand-50 p-3 dark:border-teal-800 dark:bg-teal-950/60">
-                  <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100">
+                <div className="mt-3 rounded-lg border border-violet-100 bg-brand-50 p-3 dark:border-violet-800 dark:bg-violet-950/60">
+                  <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100">
                     {n.summaryLabel}
                   </span>
                   <p className="mt-1.5 text-sm text-slate-800 dark:text-slate-100">{n.aiSummary}</p>
                 </div>
                 <details className="mt-3">
-                  <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-teal-800 underline decoration-teal-300 underline-offset-2 transition-colors hover:text-teal-950 active:text-teal-600 dark:text-teal-300 dark:hover:text-teal-100">
+                  <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-violet-800 underline decoration-violet-300 underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100">
                     Read full notice
                   </summary>
                   <p className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>

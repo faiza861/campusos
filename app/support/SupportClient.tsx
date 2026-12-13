@@ -41,12 +41,12 @@ export default function SupportClient({ cases, owners, me }: { cases: any[]; own
           <section key={c.id} className="card" aria-label={`Support case for ${c.student.name}`}>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="h-card">{isStudent ? "Your support case" : `${c.student.name} (${c.student.studentId || "—"})`}</h2>
-              <span className="badge bg-teal-100 text-teal-900 dark:bg-teal-500/25 dark:text-teal-100">{c.statusLabel}</span>
+              <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">{c.statusLabel}</span>
               <span className="faint text-xs">{c.department} · opened {fmt(c.createdAt)}</span>
             </div>
             <ol className="mt-2 flex flex-wrap gap-1 text-xs" aria-label="Case steps">
               {CASE_STEPS.map((s: string) => (
-                <li key={s} className={"rounded-full border px-2 py-1 " + (s === c.status ? "border-teal-600 font-bold" : "opacity-60")}>
+                <li key={s} className={"rounded-full border px-2 py-1 " + (s === c.status ? "border-violet-600 font-bold" : "opacity-60")}>
                   {(CASE_STEP_LABEL as Record<string,string>)[s]}{s === c.status ? " (current)" : ""}
                 </li>
               ))}
@@ -58,17 +58,19 @@ export default function SupportClient({ cases, owners, me }: { cases: any[]; own
                 getting back on track. This is support, not punishment.
               </p>
             )}
-            <p className="mt-2 text-sm"><b>Why this case was opened (exact rules):</b></p>
+            <p className="mt-2 text-sm"><b>{isStudent ? "Why you are being offered support:" : "Why this case was opened:"}</b></p>
             <ul className="list-disc pl-5 text-sm">{c.reasons.map((r: string) => <li key={r}>{r}</li>)}</ul>
             <p className="mt-2 text-sm">
-              Case owner: <b>{c.owner ? `${c.owner.name} (${c.owner.role === "COUNSELLOR" ? "Counsellor" : "Teacher"})` : "not assigned yet"}</b>
+              {isStudent ? "Your support contact" : "Case owner"}: <b>{c.owner ? `${c.owner.name} (${c.owner.role === "COUNSELLOR" ? "Counsellor" : "Teacher"})` : isStudent ? "being arranged — we will let you know" : "not assigned yet"}</b>
               {" · "}Next follow-up: <b>{fmt(c.nextFollowUp)}</b>
             </p>
+            {!isStudent && (
             <div className="mt-1 flex flex-wrap gap-2 text-xs">
               {c.flags.noOwner && <span className="badge bg-red-100 text-red-800">No owner yet</span>}
               {c.flags.overdueFollowUp && <span className="badge bg-red-100 text-red-800">Follow-up overdue</span>}
               {c.flags.noContact3Days && <span className="badge bg-amber-100 text-amber-900">No contact in over 3 days</span>}
             </div>
+            )}
             {c.plan && <p className="mt-2 text-sm"><b>Agreed plan:</b> {c.plan}</p>}
             {c.legacyActions.length > 0 && (
               <div className="mt-2 text-sm"><b>Earlier support:</b>

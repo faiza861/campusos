@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Notices" };
+export const metadata: Metadata = { title: "Notices & Timetable" };
 
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
@@ -8,28 +8,57 @@ import { prisma } from "@/lib/prisma";
 import { summaryLabel } from "@/lib/ai/summarise";
 import NoticeForm from "./NoticeForm";
 import NoticeList from "./NoticeList";
+import { PageHeader, Tabs, EmptyState } from "../ui";
 
-export default async function Notices() {
+export default async function Notices({ searchParams }: { searchParams?: { tab?: string } }) {
   const user = await getSessionUser();
   if (!user) redirect("/");
+  // Notices are for students (and Admin publishing); other roles use
+  // only the pages in their menu.
+  if (!["STUDENT", "ADMIN"].includes(user.role)) redirect("/assistant");
+  const tab = searchParams?.tab === "timetable" ? "timetable" : "notices";
   const notices = await prisma.notice.findMany({ orderBy: { createdAt: "desc" } });
+  const entries = tab === "timetable"
+    ? await prisma.timetableEntry.findMany({ orderBy: [{ day: "asc" }, { startTime: "asc" }] })
+    : [];
+  const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const sorted = [...entries].sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) || a.startTime.localeCompare(b.startTime));
   return (
     <div className="space-y-4">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          Campus notices
-        </p>
-        <h1 className="mt-0.5 text-2xl font-bold text-navy-900 dark:text-slate-50">Notices &amp; reminders</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Official campus notices with a short summary for quick reading — expand any notice to read the full text.
-          {user.role === "ADMIN"
-            ? " As Admin Office, you can publish new notices below and delete any notice from the list."
-            : " Notices are published by the Admin Office."}
-        </p>
-      </div>
+      <PageHeader
+        title="Notices & Timetable"
+        intro={user.role === "ADMIN" ? "Publish notices for students, and check the weekly timetable." : "Campus notices and your weekly class timetable, in one place."}
+      />
+      <Tabs
+        active={`/notices?tab=${tab}`}
+        tabs={[["/notices?tab=notices", "Notices"], ["/notices?tab=timetable", "Timetable"]]}
+      />
+      {tab === "timetable" ? (
+        <div className="card">
+          <h2 className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
+          {sorted.length === 0 ? (
+            <EmptyState title="No classes scheduled">The weekly timetable will appear here once classes are scheduled.</EmptyState>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="tbl min-w-[560px]">
+                <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th><th>Teacher</th></tr></thead>
+                <tbody>
+                  {sorted.map((e) => (
+                    <tr key={e.id}>
+                      <td className="whitespace-nowrap font-medium">{e.day}</td><td className="whitespace-nowrap">{e.startTime}–{e.endTime}</td>
+                      <td>{e.course}</td><td className="whitespace-nowrap">{e.room}</td><td>{e.teacher}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
       {user.role === "ADMIN" && (
-        <div className="card dark:border-slate-700 dark:bg-slate-900">
-          <h2 className="mb-3 font-semibold text-navy-900 dark:text-slate-50">Publish a notice</h2>
+        <div className="card">
+          <h2 className="mb-3 h-card">Publish a notice</h2>
           <NoticeForm />
         </div>
       )}
@@ -46,6 +75,8 @@ export default async function Notices() {
           createdAt: n.createdAt.toISOString(),
         }))}
       />
+        </>
+      )}
     </div>
   );
 }

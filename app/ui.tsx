@@ -151,3 +151,64 @@ export function EmptyState({
     </div>
   );
 }
+
+/** Simple tab bar (links, so tabs work without JavaScript and are shareable). */
+export function Tabs({ tabs, active }: { tabs: [string, string][]; active: string }) {
+  return (
+    <nav aria-label="Sections" className="flex flex-wrap gap-2">
+      {tabs.map(([href, label]) => {
+        const isActive = href === active;
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={isActive ? "page" : undefined}
+            className={
+              "inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 " +
+              (isActive
+                ? "border-transparent bg-navy-800 font-bold text-white dark:bg-violet-700"
+                : "border-[var(--border-strong)] font-medium hover:bg-[var(--info-bg)] active:bg-[var(--border)]")
+            }
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * "What needs your action" — at most three items, one main button.
+ * Shown first on every home page so a first-time user knows the next step.
+ */
+export function ActionCard({
+  items,
+  buttonHref,
+  buttonLabel,
+  emptyText,
+}: {
+  items: string[];
+  buttonHref: string;
+  buttonLabel: string;
+  emptyText: string;
+}) {
+  const shown = items.slice(0, 3);
+  return (
+    <section className="card border-l-4 border-l-violet-600" aria-label="What needs your action">
+      <h2 className="h-card">What needs your action</h2>
+      {shown.length === 0 ? (
+        <p className="muted mt-2 text-sm">{emptyText}</p>
+      ) : (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+          {shown.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3">
+        <Link className="btn" href={buttonHref}>{buttonLabel}</Link>
+      </p>
+    </section>
+  );
+}

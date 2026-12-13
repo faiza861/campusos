@@ -7,7 +7,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { forecastNext } from "@/lib/forecast";
-import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader, EmptyState } from "../ui";
+import { StatusBadge, TYPE_LABEL, ROLE_LABEL, PageHeader, EmptyState, ActionCard } from "../ui";
 import { CLEARANCE_PENDING, OFFICE_LABEL, officeForRole } from "@/lib/clearance";
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
@@ -59,7 +59,7 @@ function NoticesCard({ notices }: { notices: any[] }) {
           ))}
         </ul>
       )}
-      <Link className="link link-action mt-3 text-sm" href="/notices">All notices →</Link>
+      <Link className="link link-action mt-3 text-sm" href="/notices">Notices &amp; Timetable →</Link>
     </div>
   );
 }
@@ -67,6 +67,10 @@ function NoticesCard({ notices }: { notices: any[] }) {
 export default async function Dashboard() {
   const user = await getSessionUser();
   if (!user) redirect("/");
+  // Each role's home is the first item in its menu.
+  if (officeForRole(user.role)) redirect("/clearance");
+  if (user.role === "COUNSELLOR") redirect("/support");
+  if (user.role === "ADMIN") redirect("/analytics");
   const notices = await prisma.notice.findMany({ orderBy: { createdAt: "desc" }, take: 3 });
   const heading = (
     <PageHeader
@@ -104,12 +108,22 @@ export default async function Dashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2" aria-label="Quick actions">
-            <Link className="btn" href="/applications">New request</Link>
-            <Link className="btn-secondary" href="/track">Track my requests</Link>
-            <Link className="btn-secondary" href="/assistant">Ask the AI assistant</Link>
-            <Link className="btn-secondary" href="/timetable">View timetable</Link>
+            <Link className="btn" href="/applications?tab=new">New request</Link>
+            <Link className="btn-secondary" href="/applications?tab=progress">My progress</Link>
+            <Link className="btn-secondary" href="/assistant">Assistant</Link>
+            <Link className="btn-secondary" href="/notices?tab=timetable">Timetable</Link>
           </div>
         </div>
+        <ActionCard
+          items={[
+            ...att.warnings.map((w) => `${w.course} ${w.kind} attendance is ${w.pctExact}% — attend the next ${w.classesNeeded} in a row to reach 80%.`),
+            ...(pending > 0 ? [`${pending} request${pending === 1 ? " is" : "s are"} waiting for a decision — check My progress.`] : []),
+            ...(fee && fee.amountDue > fee.amountPaid ? [`PKR ${(fee.amountDue - fee.amountPaid).toLocaleString()} fee is still to pay by ${fee.dueDate}.`] : []),
+          ]}
+          buttonHref="/applications?tab=progress"
+          buttonLabel="See my requests"
+          emptyText="Nothing needs your action right now. Your attendance, requests and fees are in good order."
+        />
         {me && (
           <StudentWhatToDo
             me={me}
@@ -152,9 +166,9 @@ export default async function Dashboard() {
             <h2 className="mb-2 h-card">My requests</h2>
             {mine.length === 0 ? <EmptyState title="No requests yet">You have not submitted any requests. Use New request above to apply for a certificate, clearance, fee installments and more.</EmptyState> : <ul>{mine.map((a) => <AppRow key={a.id} a={a} />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link className="btn" href="/applications">New request</Link>
-              <Link className="btn-secondary" href="/assistant">Ask the AI assistant</Link>
-              <Link className="btn-secondary" href="/timetable">View timetable</Link>
+              <Link className="btn" href="/applications?tab=new">New request</Link>
+              <Link className="btn-secondary" href="/assistant">Assistant</Link>
+              <Link className="btn-secondary" href="/notices?tab=timetable">Timetable</Link>
             </div>
             {nextDeadline?.deadline && <p className="mt-3 text-xs faint">Next decision deadline: {new Date(nextDeadline.deadline).toLocaleDateString()} ({TYPE_LABEL[nextDeadline.type] || nextDeadline.type} application #{nextDeadline.id}).</p>}
           </div>
@@ -198,6 +212,15 @@ export default async function Dashboard() {
     return (
       <div className="space-y-5">
         {heading}
+        <ActionCard
+          items={[
+            ...(queue.length ? [`${queue.length} application${queue.length === 1 ? " is" : "s are"} waiting for your review, oldest first.`] : []),
+            ...(atRisk.length ? [`${atRisk.length} student${atRisk.length === 1 ? "" : "s"} in ${user.department} need${atRisk.length === 1 ? "s" : ""} support — see the chart below.`] : []),
+          ]}
+          buttonHref="/applications"
+          buttonLabel="Open Review Queue"
+          emptyText="Nothing needs your action right now. Your review queue is clear."
+        />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="stat"><p className="h-page">{queue.length}</p><p className="text-xs faint">Awaiting your review</p></div>
           <div className="stat"><p className="h-page">{atRisk.length}</p><p className="text-xs faint">Students at risk — needs support (attendance/marks rules)</p></div>
@@ -211,7 +234,7 @@ export default async function Dashboard() {
             {queue.length === 0 ? <EmptyState title="Review queue is clear">Nothing is waiting for your review. New student applications will appear here.</EmptyState> : <ul>{queue.map((a) => <AppRow key={a.id} a={a} showApplicant />)}</ul>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className="btn" href="/applications">Open review queue</Link>
-              <Link className="btn-secondary" href="/timetable">Book a room / lab</Link>
+              <Link className="btn-secondary" href="/timetable?tab=booking">Room Booking</Link>
             </div>
             {decided.length > 0 && (
               <>
@@ -224,11 +247,10 @@ export default async function Dashboard() {
             <FacultyEarlyWarning students={deptStudents} byCourse={deptSummary.byCourse} department={user.department} />
             <div className="card">
               <h2 className="mb-2 h-card">My bookings</h2>
-              {myBookings.length === 0 ? <EmptyState title="No upcoming bookings" action={<Link href="/timetable">Book a room, lab or equipment</Link>}>You have no upcoming bookings.</EmptyState> : (
+              {myBookings.length === 0 ? <EmptyState title="No upcoming bookings" action={<Link href="/timetable?tab=booking">Book a room, lab or equipment</Link>}>You have no upcoming bookings.</EmptyState> : (
                 <ul className="space-y-1 text-sm">{myBookings.map((b) => <li key={b.id}><b>{b.resource}</b> · {b.date} {b.startTime}–{b.endTime}{b.purpose ? ` · ${b.purpose}` : ""}</li>)}</ul>
               )}
             </div>
-            <NoticesCard notices={notices} />
           </div>
         </div>
       </div>
