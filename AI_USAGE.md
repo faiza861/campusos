@@ -44,7 +44,7 @@ Claude (Anthropic): project planning, code review, and writing the improvement p
   (`lib/ai/smart-request.mjs`).
 - **Embeddings retrieval (added 2026-12-13):** `gemini-embedding-001` (fallback
   `text-embedding-004`, env `GEMINI_EMBEDDING_MODEL`) embeds the 14 sample-policy articles
-  (in-memory cache) and the question; passages qualify by cosine similarity ≥ 0.62 or by the
+  (in-memory cache) and the question; passages qualify by cosine similarity ≥ 0.68 or by the
   keyword gate. Any embedding failure falls back to keyword retrieval, and the method used
   (embedding / keyword / embedding+keyword) is reported in every answer's "Why this answer".
 - **AI evaluation (2026-12-13):** `npm run eval:ai` runs 30 questions (English, Roman Urdu,

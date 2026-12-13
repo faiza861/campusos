@@ -80,7 +80,7 @@ The runtime system prompt is reproduced in full in `AI_USAGE.md` and in
 
 ## Runtime prompt engineering (in the product)
 - Retrieval first: Gemini embeddings (`gemini-embedding-001`, cosine
-  similarity ≥ 0.62) over 14 sample-policy articles with TF-IDF-style
+  similarity ≥ 0.68) over 14 sample-policy articles with TF-IDF-style
   keyword scoring as fallback/second signal, top-3 passages, relevance
   threshold on both — below threshold Gemini is not called and the
   assistant refuses with low confidence and no sources. Every answer

@@ -62,5 +62,5 @@ export async function POST(req: Request) {
   }
   attempts.delete(key);
   setSessionCookie(user.id);
-  return NextResponse.json({ ok: true, role: user.role, name: user.name });
+  return NextResponse.json({ ok: true, role: user.role, name: user.name }, { headers: rateLimitHeaders(rl) });
 }
