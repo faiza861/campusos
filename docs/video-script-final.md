@@ -1,6 +1,6 @@
 # CAMPUSOS — Final demo video script (maximum 2:55)
 
-Total planned length: **2:55** (under 3:00). Spoken words: **292**
+Total planned length: **2:55** (under 3:00). Spoken words: **296**
 (maximum 380), short plain sentences at a calm pace, with pauses for
 clicks. Record the **live site** (https://campusos-xoxh.vercel.app),
 full-screen, 1080p, text readable. Captions ON and checked against
@@ -64,18 +64,20 @@ once so the menu and form switch to Urdu right-to-left, tap English
 back. Smart Request: type exactly
 `mujhe job ke liye character certificate chahiye`, Fill form with AI
 (Clip A), show the filled form and the required-information checklist
-checked from her record, submit. Faculty window approves step 1.
+checked from her record. If the purpose box is empty after Smart
+Request, type "Job application" before submitting. Submit. Faculty
+window approves step 1.
 Admin window gives final approval. Certificate opens; show the QR
 code, then the public verify page: VALID.
 **Caption:** **Certificate approved and verifiable**
 > "Ayesha needs a character certificate for a job. She writes one
 > sentence in Roman Urdu. AI fills the form, but I review and submit it, and people make every approval. Before submitting, she switches
 > the interface to Urdu, then back to English. Now the system
-> verifies the required information from her record: attendance,
-> fees, and clearance. It forwards the request to relevant staff for
-> approval. Her batch advisor approves first. Then the registrar
-> gives final approval. Only then, it generates a digitally
-> verifiable certificate once approved. The QR code opens the public
+> verifies the required information from her record: enrolment, fees,
+> discipline record and attendance. It forwards the request to
+> relevant staff for approval. Her batch advisor approves first. Then
+> the registrar gives final approval. Once approved, it generates a
+> digitally verifiable certificate. The QR code opens the public
 > check: VALID. Changes to the signed record are detected."
 
 ### Scene 4 — 1:28–1:58 — The AI assistant (30s)
@@ -86,9 +88,9 @@ University?" (Clip C); show the refusal with no sources.
 **Caption:** **Grounded answers, honest refusals**
 > "The assistant searches sample policies before answering. It shows
 > its sources and one confidence value. Asked something outside those
-> policies, it refuses instead of guessing. Prompt injections cannot
-> make it approve or delete anything, and each role only sees its own
-> data."
+> policies, it refuses instead of guessing. The assistant can only
+> answer questions. It cannot approve, change or delete anything, and
+> each role only sees its own data."
 
 ### Scene 5 — 1:58–2:08 — Clearance blocked (10s)
 **On screen:** Usman `SP25-BCS-011` clearance detail: Accounts
