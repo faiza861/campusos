@@ -1,13 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="420" viewBox="0 0 860 420" font-family="sans-serif" font-size="13">
-<rect width="860" height="420" fill="#f8fafc"/>
-<text x="20" y="28" font-size="18" font-weight="bold" fill="#0f766e">CAMPUSOS — System Architecture</text>
-<rect x="20" y="50" width="150" height="70" rx="8" fill="#fff" stroke="#0f766e"/><text x="95" y="78" text-anchor="middle" font-weight="bold">Browser</text><text x="95" y="98" text-anchor="middle">Student / Faculty / Officers / Admin</text><text x="95" y="112" text-anchor="middle" fill="#64748b">mobile-first, low-bandwidth</text>
-<rect x="230" y="50" width="180" height="70" rx="8" fill="#fff" stroke="#0f766e"/><text x="320" y="78" text-anchor="middle" font-weight="bold">Next.js App Router</text><text x="320" y="98" text-anchor="middle">Pages + API routes</text><text x="320" y="112" text-anchor="middle" fill="#64748b">TypeScript, Tailwind</text>
-<rect x="470" y="50" width="170" height="70" rx="8" fill="#fff" stroke="#0f766e"/><text x="555" y="78" text-anchor="middle" font-weight="bold">Prisma Client</text><text x="555" y="98" text-anchor="middle">Schema: User, Application,</text><text x="555" y="112" text-anchor="middle" fill="#64748b">Document, Booking, AuditLog…</text>
-<rect x="700" y="50" width="140" height="70" rx="8" fill="#fff" stroke="#0f766e"/><text x="770" y="78" text-anchor="middle" font-weight="bold">SQLite (local)</text><text x="770" y="98" text-anchor="middle">Postgres (Vercel)</text><text x="770" y="112" text-anchor="middle" fill="#64748b">DATABASE_URL</text>
-<rect x="230" y="180" width="180" height="90" rx="8" fill="#ecfdf5" stroke="#0f766e"/><text x="320" y="208" text-anchor="middle" font-weight="bold">AI: /api/ai/ask</text><text x="320" y="228" text-anchor="middle">RAG over sample policies</text><text x="320" y="242" text-anchor="middle">top-3 passages → prompt</text><text x="320" y="256" text-anchor="middle" fill="#64748b">prompt v3, injection guard</text>
-<rect x="470" y="180" width="170" height="90" rx="8" fill="#ecfdf5" stroke="#0f766e"/><text x="555" y="208" text-anchor="middle" font-weight="bold">Gemini (server-side only)</text><text x="555" y="228" text-anchor="middle">gemini-3.5-flash-lite</text><text x="555" y="242" text-anchor="middle">fallback gemini-flash-latest</text><text x="555" y="256" text-anchor="middle" fill="#64748b">GEMINI_API_KEY in env only</text>
-<rect x="700" y="180" width="140" height="90" rx="8" fill="#fef3c7" stroke="#b45309"/><text x="770" y="208" text-anchor="middle" font-weight="bold">Offline KB mode</text><text x="770" y="228" text-anchor="middle">No key → rule-based</text><text x="770" y="242" text-anchor="middle">KB search, clearly</text><text x="770" y="256" text-anchor="middle" fill="#64748b">labelled, never “Gemini”</text>
-<rect x="20" y="300" width="820" height="90" rx="8" fill="#fff" stroke="#94a3b8"/><text x="40" y="328" font-weight="bold">Guarantees</text><text x="40" y="350">• Signed httpOnly session cookie, scrypt password hashes • Every action writes an AuditLog row • Numbers (forecast, bottlenecks) computed from DB — LLM only explains them</text><text x="40" y="372">• Certificates: CMP-XXXXXX code + SHA-256 fingerprint + HMAC-SHA256 signature, SAMPLE watermark, checked at /verify • All demo data labelled SAMPLE / SIMULATED • No secret in code, client bundle, or repo</text>
-<line x1="170" y1="85" x2="230" y2="85" stroke="#0f766e" stroke-width="2"/><line x1="410" y1="85" x2="470" y2="85" stroke="#0f766e" stroke-width="2"/><line x1="640" y1="85" x2="700" y2="85" stroke="#0f766e" stroke-width="2"/><line x1="320" y1="120" x2="320" y2="180" stroke="#0f766e" stroke-width="2"/><line x1="410" y1="225" x2="470" y2="225" stroke="#0f766e" stroke-width="2"/><line x1="640" y1="225" x2="700" y2="225" stroke="#b45309" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#f8fafc"/>
+  <text x="40" y="52" font-size="38" font-weight="bold" fill="#0f766e">CAMPUSOS — System Architecture</text>
+
+  <!-- Main flow, left to right -->
+  <rect x="40" y="85" width="230" height="115" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="155" y="125" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Browser</text>
+  <text x="155" y="157" text-anchor="middle" font-size="21" fill="#334155">Students, faculty,</text>
+  <text x="155" y="185" text-anchor="middle" font-size="21" fill="#334155">officers, admin</text>
+
+  <rect x="330" y="85" width="310" height="115" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="485" y="125" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Next.js app on Vercel</text>
+  <text x="485" y="157" text-anchor="middle" font-size="21" fill="#334155">Pages + API routes</text>
+  <text x="485" y="185" text-anchor="middle" font-size="21" fill="#334155">Server-side role checks</text>
+
+  <rect x="700" y="85" width="180" height="115" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="790" y="125" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Prisma</text>
+  <text x="790" y="157" text-anchor="middle" font-size="21" fill="#334155">Data access</text>
+  <text x="790" y="185" text-anchor="middle" font-size="21" fill="#334155">and schema</text>
+
+  <rect x="940" y="85" width="300" height="115" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="1090" y="125" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Postgres</text>
+  <text x="1090" y="157" text-anchor="middle" font-size="21" fill="#334155">Neon in production</text>
+  <text x="1090" y="185" text-anchor="middle" font-size="21" fill="#334155">SQLite locally</text>
+
+  <line x1="274" y1="142" x2="322" y2="142" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="644" y1="142" x2="692" y2="142" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="884" y1="142" x2="932" y2="142" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <!-- AI flow, below the app -->
+  <rect x="330" y="245" width="310" height="115" rx="12" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="485" y="285" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">AI assistant</text>
+  <text x="485" y="317" text-anchor="middle" font-size="21" fill="#334155">Searches sample policies first</text>
+  <text x="485" y="345" text-anchor="middle" font-size="21" fill="#334155">Injection guard</text>
+
+  <rect x="700" y="245" width="240" height="115" rx="12" fill="#ecfdf5" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="820" y="285" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Gemini</text>
+  <text x="820" y="317" text-anchor="middle" font-size="21" fill="#334155">Server-side only</text>
+  <text x="820" y="345" text-anchor="middle" font-size="21" fill="#334155">Key never in browser</text>
+
+  <rect x="1000" y="245" width="240" height="115" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+  <text x="1120" y="285" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Offline fallback</text>
+  <text x="1120" y="317" text-anchor="middle" font-size="21" fill="#334155">Rule-based answers,</text>
+  <text x="1120" y="345" text-anchor="middle" font-size="21" fill="#334155">clearly labelled</text>
+
+  <line x1="485" y1="204" x2="485" y2="237" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="644" y1="302" x2="692" y2="302" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="944" y1="302" x2="992" y2="302" stroke="#b45309" stroke-width="3" marker-end="url(#arrow-amber)"/>
+
+  <!-- Certificates and audit log -->
+  <rect x="40" y="395" width="590" height="105" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="335" y="435" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Signed certificates</text>
+  <text x="335" y="467" text-anchor="middle" font-size="21" fill="#334155">HMAC-SHA256 signature + QR code</text>
+  <text x="335" y="492" text-anchor="middle" font-size="21" fill="#334155">Public /verify page</text>
+
+  <rect x="670" y="395" width="570" height="105" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="955" y="435" text-anchor="middle" font-size="27" font-weight="bold" fill="#0f172a">Audit log</text>
+  <text x="955" y="467" text-anchor="middle" font-size="21" fill="#334155">Searchable history of actions</text>
+  <text x="955" y="492" text-anchor="middle" font-size="21" fill="#334155">Who did what, and when</text>
+
+  <!-- Guarantees -->
+  <rect x="40" y="530" width="1200" height="165" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text x="70" y="564" font-size="25" font-weight="bold" fill="#0f172a">Guarantees</text>
+  <text x="70" y="596" font-size="21" fill="#334155">• Signed session cookie and server-side roles</text>
+  <text x="70" y="626" font-size="21" fill="#334155">• Every action audit-logged</text>
+  <text x="70" y="656" font-size="21" fill="#334155">• Signed, verifiable certificates</text>
+  <text x="70" y="686" font-size="21" fill="#334155">• All demo data labelled sample or simulated</text>
 </svg>
