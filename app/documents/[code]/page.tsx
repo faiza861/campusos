@@ -32,8 +32,30 @@ export default async function DocPage({ params }: { params: { code: string } }) 
     getSessionUser(),
   ]);
 
+  // Role-appropriate deterministic Back destination (not browser history).
+  const backForRole: Record<string, { href: string; label: string }> = {
+    STUDENT: { href: "/applications", label: "Back to My Requests" },
+    FACULTY: { href: "/applications", label: "Back to Review Queue" },
+    LIBRARY_OFFICER: { href: "/clearance", label: "Back to Clearance Queue" },
+    HOSTEL_OFFICER: { href: "/clearance", label: "Back to Clearance Queue" },
+    ACCOUNTS_OFFICER: { href: "/clearance", label: "Back to Clearance Queue" },
+    COUNSELLOR: { href: "/support", label: "Back to My Cases" },
+    ADMIN: { href: "/applications", label: "Back to Applications" },
+  };
+  const back = user ? backForRole[user.role] : undefined;
+
   const body = (
     <div className="space-y-4 py-2 text-slate-900 dark:text-slate-100">
+      {back && (
+        <div className="mx-auto w-full max-w-3xl print:hidden">
+          <Link
+            href={back.href}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-slate-700"
+          >
+            <span aria-hidden="true">←</span> {back.label}
+          </Link>
+        </div>
+      )}
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 print:hidden">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold text-[#23235f] dark:text-white">

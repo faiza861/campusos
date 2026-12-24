@@ -270,16 +270,37 @@ button:not(:disabled), a[href] { cursor: pointer; }
 
 /* Print: certificate stays clean white paper */
 @media print {
-  @page { size: A4; margin: 12mm; }
+  /* Full A4 sheet: the paper itself carries the professional inset,
+     so Chrome "Margins: None" no longer leaves a blank bottom half. */
+  @page { size: A4 portrait; margin: 0; }
   aside, header, footer, nav, .btn, .btn-secondary { display: none !important; }
-  html, body { background: #fff !important; }
-  main { padding: 0 !important; max-width: 100% !important; }
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  main { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
   .card { box-shadow: none !important; }
   [data-certificate-paper="white"] {
     background: #ffffff !important; color: #0f172a !important;
-    box-shadow: none !important; max-width: 100% !important;
+    box-shadow: none !important; max-width: none !important;
+    width: 210mm !important; height: 296.5mm !important;
+    margin: 0 !important; padding: 10mm !important;
+    box-sizing: border-box !important;
     break-inside: avoid; page-break-inside: avoid;
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  [data-certificate-paper="white"] .certificate-frame {
+    height: 100% !important; box-sizing: border-box !important;
+    display: flex !important; flex-direction: column !important;
+  }
+  [data-certificate-paper="white"] .certificate-verify-note {
+    margin-top: auto !important;
+  }
+  /* Only the certificate sheet prints: hide its on-screen siblings
+     (title row, helper text, revoke controls) and wrapper spacing,
+     which otherwise push the sheet onto a second blank page. */
+  div:has(> [data-certificate-paper="white"]) {
+    margin: 0 !important; padding: 0 !important; background: #fff !important;
+  }
+  div:has(> [data-certificate-paper="white"]) > *:not([data-certificate-paper="white"]) {
+    display: none !important;
   }
   /* The SAMPLE, NOT VALID watermark must print, not be dropped. */
   .certificate-watermark, .certificate-watermark span {

@@ -101,7 +101,7 @@ export function CertificateView({
         WebkitPrintColorAdjust: "exact",
       }}
     >
-      <div className="relative overflow-hidden border-2 border-[#23235f] bg-[#ffffff] px-4 py-8 text-[#0f172a] sm:px-10 sm:py-10 print:break-inside-avoid print:px-8 print:py-6">
+      <div className="certificate-frame relative overflow-hidden border-2 border-[#23235f] bg-[#ffffff] px-4 py-8 text-[#0f172a] sm:px-10 sm:py-10 print:break-inside-avoid print:px-10 print:py-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-1.5 border border-[#c9a227]/50"
@@ -228,7 +228,7 @@ export function CertificateView({
 
         </div>
 
-        <p className="relative mt-6 rounded-lg border border-[#d9d9f2] bg-[#f0f0fa] p-3 text-left text-[13px] leading-relaxed text-[#334155]">
+        <p className="certificate-verify-note relative mt-6 rounded-lg border border-[#d9d9f2] bg-[#f0f0fa] p-3 text-left text-[13px] leading-relaxed text-[#334155]">
           <strong>How to verify this {/certificate/i.test(doc.title) ? "certificate" : "letter"}:</strong> scan the QR code, or open{" "}
           <span className="break-all font-mono font-semibold">{verifyUrl}</span> and enter the
           verification code <span className="font-mono font-semibold">{doc.verificationCode}</span>.
