@@ -10,6 +10,9 @@ export async function callGemini(prompt: string): Promise<{ text: string; model:
   for (const model of models) {
     try {
       const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
+        // Bounded wait: a hung Gemini call must reach the labelled offline
+        // fallback instead of hanging the assistant request.
+        signal: AbortSignal.timeout(15_000),
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 600 } }),
       });
@@ -42,6 +45,7 @@ async function embedBatch(texts: string[], taskType: string): Promise<{ vectors:
       const res = await fetch(
         `${base}/v1beta/models/${model}:batchEmbedContents`,
         {
+          signal: AbortSignal.timeout(10_000),
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({

@@ -25,7 +25,7 @@ const STOP = new Set(
     // the originals must not count against query coverage ("hazri kam ho to
     // kya hoga?" -> attendance short below, nothing else left to match).
     "mujhe mujhay kaise kesay kaisay kaisa chahiye chahye milega milegi milay hai hain kya kab kahan kyun mera meri mere aap batao batayen bataye karna karoon karun ka ki ke ko se mein me par aur bhi nahi ho hoga hogi wala wali liye lye " +
-    "hazri haazri kam zyada kitni kitna sakta sakti sakte parega chutti bimari bimar qist qisten kirdar kitab kitabein imtihan darkhwast tareeqa tariqa dastaveez rukna wapis jama kliyarans sarteeficate sartificate cirtificate"
+    "hazri haazri kam zyada mahina mahine kitni kitna sakta sakti sakte parega chutti bimari bimar qist qisten kirdar kitab kitabein imtihan darkhwast tareeqa tariqa dastaveez rukna wapis jama kliyarans sarteeficate sartificate cirtificate"
   ).split(" "),
 );
 
@@ -96,6 +96,8 @@ const ROMAN_URDU_TERMS: Record<string, string> = {
   dastaveez: "document certificate",
   rukna: "semester freeze",
   wapis: "withdrawal",
+  mahina: "monthly month",
+  mahine: "monthly month",
 };
 
 /** Urdu-script phrase/word -> English sample-policy terms it refers to. */

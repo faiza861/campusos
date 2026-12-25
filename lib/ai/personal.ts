@@ -254,7 +254,11 @@ export function isPolicyIntent(q: string): boolean {
     /\b(kaise|kese|kaisay|tareeqa|tariqa)\b/.test(q) ||
     /(کیسے|طریقہ)/.test(q) ||
     /\b(am\s+i|are\s+students?|is\s+it)\s+(allowed|eligible|possible|permitted)\b/.test(q) ||
-    /\b(procedure|process|steps?|rules?|policy|policies|requirements?|eligibility|condonation|installments?|in\s+parts|apply\s+for|application\s+for)\b/.test(q)
+    /\b(procedure|process|steps?|rules?|policy|policies|requirements?|eligibility|condonation|installments?|in\s+parts|apply\s+for|application\s+for)\b/.test(q) ||
+    /\bdo i need\b/.test(q) ||
+    // Fee-policy topics are not the student's own balance.
+    (/\b(transport|hostel|refund|refunded|waiver|concession|late fee)\b/.test(q) && /\b(fee|fees|dues)\b/.test(q)) ||
+    /(قسط|ہاسٹل|ٹرانسپورٹ)/.test(q)
   );
 }
 

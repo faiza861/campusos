@@ -1,11 +1,45 @@
 # CAMPUSOS — Testing
 
-**434 automated tests, all passing** (last verified 2026-12-13 against a
-fresh seed and production build). The suite is one file,
+**434 automated tests, all passing** in the main suite (re-verified
+2026-12-25 against a fresh seed and production build), plus the
+post-competition quality round below. The main suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
 no mocks of the application itself. It prints one `PASS`/`FAIL` line per
 check and exits non-zero on any failure.
+
+## Post-competition quality round (2026-12-25)
+
+Answering the judges' feedback — *"Broader testing and further validation
+of AI responses and user permissions would improve confidence in wider
+use"* — on branch `post-competition` (main/live site unchanged until the
+owner approves a merge). No features were added; only tests, fixes for
+real bugs those tests found, and documentation. All runs used a local
+SQLite test database only; production was never seeded or tested against.
+
+| Suite | Command | Result (2026-12-25) |
+|---|---|---|
+| Main suite | `npm test` | 434 passed, 0 failed |
+| Permissions matrix | `npm run test:permissions` | **890 passed, 0 failed** — every role incl. logged-out × every page/API route, cross-student/department data never returned. Table: [`docs/PERMISSIONS_MATRIX.md`](docs/PERMISSIONS_MATRIX.md) |
+| Varied conditions | `npm run test:varied` | **17 passed, 0 failed** — Gemini unreachable → labelled fallback, simultaneous booking (one 201, one 409), double-approval races, repeated clearance Submit ×5 (one created, four 409), large/Unicode/malformed/null inputs |
+| AI validation | `npm run validate:ai` | **112 questions: offline 109/112, Gemini-on 109/112** — full rubric, failures and appendix in [`docs/ai-validation.md`](docs/ai-validation.md) |
+
+Re-seed (`npm run seed`) before each suite; they mutate local demo data.
+
+Bugs found and fixed in this round (each covered by the new tests):
+notice-summary role bypass, legacy support-note privacy, support-cases
+officer 403 consistency, fee-policy questions misrouted to personal fees,
+Roman Urdu attendance action request, notices how-to plural, one-day
+absence policy routing, Roman Urdu "mahina" retrieval, Gemini fetch
+timeout, null-JSON 500, and concurrent duplicate clearance submissions
+(check-and-create now transactional).
+
+Still **not** done / not claimed: independent validation by external
+testers (kit ready in [`docs/USER_TESTING.md`](docs/USER_TESTING.md),
+results blank until real students run it), physical-phone testing,
+slow-network throttling on a real connection, screen-reader testing, and
+the Next.js supported-version upgrade. Small-phone layout was previously
+checked in headless Chromium at 360–390 px (not a physical device).
 
 ## How to run
 

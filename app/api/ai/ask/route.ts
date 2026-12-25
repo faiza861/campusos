@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       { error: `Too many assistant questions. Please wait ${rl.retryAfterSec} seconds and try again.` },
       { status: 429, headers: rateLimitHeaders(rl) },
     );
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) || {};
   const { question } = body;
   // Conversation memory: last few turns from the client, capped and
   // sanitised. History only resolves follow-ups; data is still fetched

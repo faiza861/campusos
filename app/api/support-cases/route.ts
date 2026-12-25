@@ -11,6 +11,8 @@ const err = (m: string, s = 400) => NextResponse.json({ error: m }, { status: s 
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return err("Unauthorized", 401);
+  if (user.role.endsWith("_OFFICER"))
+    return err("Support cases are not part of the clearance officer role.", 403);
   const cases = await visibleCases(user);
   const owners = user.role === "ADMIN"
     ? [...await assignableOwners("Computer Science"), ...await assignableOwners("Software Engineering")]

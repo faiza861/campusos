@@ -867,7 +867,7 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   const studentCases = await casesOf(student.cookie);
   check("stage5 privacy: student sees only own case, no private notes, no others", studentCases.body.cases.length === 1 && studentCases.body.cases[0].student.name === "Ayesha Khan" && !JSON.stringify(studentCases.body).includes("family responsibilities at home") && !JSON.stringify(studentCases.body).includes("Usman Ali"));
   const officerCases = await casesOf(libraryOfficer.cookie);
-  check("stage5 privacy: officer sees no cases", officerCases.body.cases.length === 0);
+  check("stage5 privacy: officer refused support cases 403", officerCases.status === 403, `status=${officerCases.status}`);
   const postCase = async (cookie, payload) => { const rr = await fetch(BASE + "/api/support-cases", { method: "POST", headers: H(cookie), body: JSON.stringify(payload) }); return { status: rr.status, body: await rr.json().catch(() => ({})) }; };
   r = await postCase(faculty.cookie, { caseId: ayeshaCase.id, action: "assign", ownerId: counsellor.body ? undefined : undefined });
   check("stage5 assign: faculty cannot assign (admin only) 403", r.status === 403, `status=${r.status}`);

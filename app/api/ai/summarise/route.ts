@@ -8,7 +8,8 @@ import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-l
 
 /**
  * Summarise a notice.
- * - { noticeId }        — any logged-in user; summarises a published notice.
+ * - { noticeId }        — students and Admin (the roles that can read
+ *   notices); summarises a published notice.
  * - { title, body } or { text } — Admin Office only; this is the publish
  *   preview, so students/faculty cannot use it as a general summariser.
  * Response keeps the old fields (summary / mode / offlineLabel) and adds
@@ -26,6 +27,14 @@ export async function POST(req: Request) {
   let title = "";
   let body = "";
   if (b.noticeId !== undefined && b.noticeId !== null && b.noticeId !== "") {
+    // Same audience as GET /api/notices: faculty/officers/counsellor are
+    // refused notices there, so they must not read them via summarise.
+    if (user.role !== "STUDENT" && user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Notices are available to students and the Admin Office." },
+        { status: 403 },
+      );
+    }
     const notice = await prisma.notice.findUnique({ where: { id: Number(b.noticeId) } });
     if (!notice) return NextResponse.json({ error: "Notice not found." }, { status: 404 });
     title = notice.title;
