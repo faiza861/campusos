@@ -14,6 +14,8 @@ import { prisma } from "../prisma";
 import { embedDocuments, embedQuery } from "./gemini";
 // @ts-ignore - plain .mjs helpers, unit-tested directly
 import { cosineSimilarity, EMBEDDING_MIN_SIMILARITY } from "./embeddings.mjs";
+// @ts-ignore - plain .mjs role-scoped articles, unit-tested directly
+import { roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS, ROLE_CONTACT } from "./role-articles.mjs";
 
 const STOP = new Set(
   (
@@ -98,6 +100,9 @@ const ROMAN_URDU_TERMS: Record<string, string> = {
   wapis: "withdrawal",
   mahina: "monthly month",
   mahine: "monthly month",
+  ustad: "faculty teacher",
+  ustaad: "faculty teacher",
+  manzoori: "approval approve",
 };
 
 /** Urdu-script phrase/word -> English sample-policy terms it refers to. */
@@ -126,6 +131,10 @@ const URDU_TERMS: [string, string][] = [
   ["درخواست", "application apply"],
   ["طریقہ", "procedure"],
   ["سیمسٹر", "semester"],
+  ["فیکلٹی", "faculty policies responsibilities"],
+  ["استاد", "faculty teacher"],
+  ["منظوری", "approval approve"],
+  ["پالیسی", "policy policies"],
 ];
 
 /** Original question plus the English terms its Roman Urdu / Urdu words map to. */
@@ -159,6 +168,9 @@ const SYNONYM_GROUPS: string[][] = [
   ["deadline", "last", "date"],
   ["apply", "application", "request", "procedur", "process"],
   ["approv", "approval", "hod", "advisor", "registrar"],
+  ["faculty", "teacher", "advisor"],
+  ["counsellor", "counselor", "counselling", "counseling"],
+  ["officer", "clearanc"],
 ];
 const SYNONYMS = new Map<string, string[]>();
 for (const group of SYNONYM_GROUPS)
@@ -187,6 +199,8 @@ export interface Retrieval {
   /** How passages were found: keyword, embedding, or embedding+keyword. */
   method: "keyword" | "embedding" | "embedding+keyword";
   embeddingModel?: string | null;
+  /** Signed-in role the corpus was scoped to. */
+  role: string;
 }
 
 const MIN_SCORE = 1.6;
@@ -198,12 +212,22 @@ function termCounts(text: string): Map<string, number> {
   return m;
 }
 
-export async function retrieveKb(question: string, topN = 3): Promise<Retrieval> {
+/** Role-scoped corpus: seeded KB articles visible to the role, plus the
+ *  code-based sample staff-policy articles for that role (no reseed). */
+export async function loadRoleCorpus(role: string) {
+  const seeded = await prisma.kbArticle.findMany();
+  return [
+    ...seeded.filter((a) => dbArticleVisibleToRole(a.title, role)),
+    ...roleArticlesFor(role),
+  ];
+}
+
+export async function retrieveKb(question: string, topN = 3, role = "STUDENT"): Promise<Retrieval> {
   const language = detectLanguage(question);
   const queryTerms = [...new Set(tokenize(expandQuestion(question)))];
-  const all = await prisma.kbArticle.findMany();
+  const all = await loadRoleCorpus(role);
   if (queryTerms.length === 0 || all.length === 0) {
-    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true, method: "keyword" as const, embeddingModel: null };
+    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true, method: "keyword" as const, embeddingModel: null, role };
   }
   const docs = all.map((a) => ({
     article: a,
@@ -266,6 +290,7 @@ export async function retrieveKb(question: string, topN = 3): Promise<Retrieval>
     belowThreshold: passages.length === 0,
     method: "keyword" as const,
     embeddingModel: null,
+    role,
   };
 }
 
@@ -278,11 +303,15 @@ export function confidenceFor(r: Retrieval): Confidence {
   return "Low";
 }
 
-export const SUGGESTED_TOPICS =
-  "medical leave / short-attendance condonation (80% rule), semester freeze, semester withdrawal, character certificate, clearance certificate, fee installments, bonafide / transcript, room & lab booking, exams, library, transport, or the timetable";
+export const SUGGESTED_TOPICS = ROLE_TOPICS.STUDENT;
+
+export function topicsForRole(role = "STUDENT"): string {
+  return (ROLE_TOPICS as Record<string, string>)[role] ?? ROLE_TOPICS.STUDENT;
+}
 
 export function notInRecordsAnswer(
   language: AssistantLanguage = "en",
+  role = "STUDENT",
 ): { answer: string; confidence: Confidence; sources: string[] } {
   const lead =
     language === "urdu"
@@ -293,7 +322,7 @@ export function notInRecordsAnswer(
   return {
     answer:
       `${lead}\n\n` +
-      `You can ask me about: ${SUGGESTED_TOPICS}. For anything else, please contact the relevant campus office (Student Affairs / Academics / Admin Office).\n\nConfidence: Low`,
+      `You can ask me about: ${topicsForRole(role)}. For anything else, please contact ${(ROLE_CONTACT as Record<string, string>)[role] ?? ROLE_CONTACT.STUDENT}.\n\nConfidence: Low`,
     confidence: "Low",
     sources: [],
   };
@@ -308,7 +337,7 @@ export function kbFallbackAnswer(
   retrieval: Retrieval,
 ): { answer: string; confidence: Confidence; sources: string[] } {
   if (retrieval.belowThreshold || retrieval.passages.length === 0)
-    return notInRecordsAnswer(retrieval.language);
+    return notInRecordsAnswer(retrieval.language, retrieval.role);
   const best = retrieval.passages[0];
   const queryTerms = new Set(retrieval.queryTerms);
   const sentences = best.article.body.split(/(?<=[.!?])\s+/).filter(Boolean);
@@ -350,11 +379,11 @@ export function kbFallbackAnswer(
  * (Gemini is not asked to answer). Any embedding failure falls back to
  * pure keyword retrieval, reported honestly via `method`.
  */
-export async function retrieveKbSmart(question: string, topN = 3): Promise<Retrieval> {
-  const keyword = await retrieveKb(question, topN);
+export async function retrieveKbSmart(question: string, topN = 3, role = "STUDENT"): Promise<Retrieval> {
+  const keyword = await retrieveKb(question, topN, role);
   if (!process.env.GEMINI_API_KEY) return keyword;
   try {
-    const all = await prisma.kbArticle.findMany();
+    const all = await loadRoleCorpus(role);
     if (!all.length) return keyword;
     const [docs, q] = await Promise.all([
       embedDocuments(all.map((a) => `${a.title}\n${a.category}\n${a.body}`)),

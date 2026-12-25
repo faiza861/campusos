@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**434 automated tests, all passing** in the main suite (re-verified
+**443 automated tests, all passing** in the main suite (re-verified
 2026-12-25 against a fresh seed and production build), plus the
 post-competition quality round below. The main suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
@@ -19,7 +19,7 @@ SQLite test database only; production was never seeded or tested against.
 
 | Suite | Command | Result (2026-12-25) |
 |---|---|---|
-| Main suite | `npm test` | 434 passed, 0 failed |
+| Main suite | `npm test` | 443 passed, 0 failed |
 | Permissions matrix | `npm run test:permissions` | **890 passed, 0 failed** — every role incl. logged-out × every page/API route, cross-student/department data never returned. Table: [`docs/PERMISSIONS_MATRIX.md`](docs/PERMISSIONS_MATRIX.md) |
 | Varied conditions | `npm run test:varied` | **17 passed, 0 failed** — Gemini unreachable → labelled fallback, simultaneous booking (one 201, one 409), double-approval races, repeated clearance Submit ×5 (one created, four 409), large/Unicode/malformed/null inputs |
 | AI validation | `npm run validate:ai` | **112 questions: offline 109/112, Gemini-on 109/112** — full rubric, failures and appendix in [`docs/ai-validation.md`](docs/ai-validation.md) |
@@ -33,6 +33,20 @@ Roman Urdu attendance action request, notices how-to plural, one-day
 absence policy routing, Roman Urdu "mahina" retrieval, Gemini fetch
 timeout, null-JSON 500, and concurrent duplicate clearance submissions
 (check-and-create now transactional).
+
+Role-aware assistant fix (2026-12-25, owner live-screenshot report): the
+assistant's knowledge, suggested questions, greeting, clarifying question
+and refusal topic lists are now scoped per signed-in role. Sample
+faculty/officer/counsellor/admin policy articles live in code
+(`lib/ai/role-articles.mjs`) merged with seeded KB articles visible to
+that role, so **no production reseed is needed** when this merges.
+"Can you tell me about the policies related to faculty?" now answers from
+sample faculty policies (department-only review, support/early warning,
+booking, no fee data) instead of refusing with the student topic list;
+officers get only their own clearance part, counsellor only assigned
+cases/private notes, admin final approvals/audit/analytics/support
+status only. Covered by 9 new main-suite checks (443 total); permissions
+matrix re-run 890/0 and varied conditions 17/0 after the fix.
 
 Still **not** done / not claimed: independent validation by external
 testers (kit ready in [`docs/USER_TESTING.md`](docs/USER_TESTING.md),
@@ -49,7 +63,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 434 passed, 0 failed
+npm test               # expect: 443 passed, 0 failed
 ```
 
 Notes:
@@ -63,7 +77,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 434 checks cover
+## What the 443 checks cover
 
 Stage 5 support cases: enforced transitions, one open case per student,
 admin-only assignment (department teacher or counsellor), owner-only
