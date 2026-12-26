@@ -10,6 +10,7 @@ import { CertificateView, normalizeVerificationCode } from "@/lib/certificate";
 import { certificateQr } from "@/lib/qr";
 import { CopyButton, PrintButton, RevokeCertificateButton } from "../../verify/VerifyActions";
 import { BRANDING } from "@/lib/branding.mjs";
+import PremiumBackLink from "../../components/PremiumBackLink";
 
 // The issued certificate itself, with its QR code linking to the public
 // verification page. Unknown codes 404. Renders inside the portal shell
@@ -48,12 +49,7 @@ export default async function DocPage({ params }: { params: { code: string } }) 
     <div className="space-y-4 py-2 text-slate-900 dark:text-slate-100">
       {back && (
         <div className="mx-auto w-full max-w-3xl print:hidden">
-          <Link
-            href={back.href}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-slate-700"
-          >
-            <span aria-hidden="true">←</span> {back.label}
-          </Link>
+          <PremiumBackLink href={back.href} label={back.label} />
         </div>
       )}
       <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 print:hidden">

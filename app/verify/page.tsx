@@ -14,7 +14,11 @@ import {
 } from "@/lib/certificate";
 import { certificateQr } from "@/lib/qr";
 import { BRANDING } from "@/lib/branding.mjs";
+import { HOME_FOR_ROLE } from "@/lib/navigation.mjs";
+import { getLang } from "@/lib/lang";
+import { isUrdu } from "@/lib/i18n.mjs";
 import { CopyButton, RevokeCertificateButton } from "./VerifyActions";
+import PremiumBackLink from "../components/PremiumBackLink";
 import { evaluateDocument } from "@/lib/document-signing";
 
 // Public certificate verification — no sign-in required. The QR code
@@ -109,8 +113,25 @@ export default async function Verify({
 
   const qr = doc ? await certificateQr(doc.verificationCode) : null;
 
+  // Deterministic Back destination (never browser history alone): signed-in
+  // users return to their role home; public visitors return to sign-in.
+  const urdu = isUrdu(getLang());
+  const backHref = user
+    ? (HOME_FOR_ROLE as Record<string, string>)[user.role] || "/dashboard"
+    : "/";
+  const backLabel = user
+    ? urdu
+      ? "ہوم پر واپس جائیں"
+      : "Back to home"
+    : urdu
+      ? "لاگ اِن پر واپس جائیں"
+      : "Back to sign in";
+
   const body = (
     <div className="space-y-5 text-slate-900 dark:text-slate-100">
+      <div>
+        <PremiumBackLink href={backHref} label={backLabel} />
+      </div>
       <div>
         <h1 className="text-2xl font-bold text-[#23235f] dark:text-white">Verify a certificate</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
