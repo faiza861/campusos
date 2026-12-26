@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { forecastNext, forecastWorkload, demandAndRisk } from "./forecast";
+import { buildAdminTrends } from "./trends";
 // @ts-ignore - plain JS module
 import { summariseAttendance } from "./attendance.mjs";
 import { callGemini } from "./ai/gemini";
@@ -588,6 +589,17 @@ export async function computeAnalytics(now = new Date()) {
     },
   };
 
+  // Weekly trends for the interactive Admin chart. Computed once here so
+  // the summary cards and the chart read the same numbers. Approvals are
+  // recorded APPROVE approval steps; forecast values are the existing
+  // forecast above, unchanged.
+  const trends = buildAdminTrends({
+    submittedAt: apps.map((a) => a.createdAt),
+    approvedAt: apps.flatMap((a) => a.steps.filter((s) => s.decision === "APPROVE").map((s) => s.createdAt)),
+    history,
+    now,
+  });
+
   const totals = {
     applications: apps.length,
     pending: pending.count,
@@ -752,6 +764,7 @@ export async function computeAnalytics(now = new Date()) {
     bookingUtilisation: utilisation,
     timetableRoomLoad,
     workload,
+    trends,
     insightNumbers,
     // Names the insight may mention alongside the numbers above.
     insightLabels: {

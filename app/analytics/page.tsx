@@ -7,6 +7,8 @@ import { getSessionUser } from "@/lib/auth";
 import { computeAnalytics, generateInsight } from "@/lib/analytics";
 import { PageHeader, STATUS_LABEL, EmptyState, ActionCard } from "../ui";
 import PrintButton from "./PrintButton";
+import TrendsChart from "./TrendsChart";
+import { getLang } from "@/lib/lang";
 import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 import Link from "next/link";
 // @ts-ignore - plain JS module with unit tests
@@ -86,6 +88,22 @@ export default async function Analytics() {
           <li><b>Overcrowding risk:</b> {a.workload.overcrowding.risk} — the peak is {a.workload.overcrowding.peakPctAboveHistoryAverage}% above the simulated average of {a.workload.overcrowding.historyAverage} per week.</li>
           <li><b>Recommended schedule:</b> {a.workload.overcrowding.recommendations[1]}</li>
         </ul>
+      </section>
+
+      <section className="card" aria-label="Request trends">
+        <h2 className="h-card flex flex-wrap items-center gap-2">
+          Request trends by week
+          <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">Simulated</span>
+        </h2>
+        <p className="muted mt-1 text-sm">
+          Demo-record requests and the simulated-history forecast — two panels, each with its own honest axis, never joined into one line.
+        </p>
+        <div className="mt-3">
+          <TrendsChart trends={a.trends} lang={getLang()} />
+        </div>
+        <p className="faint mt-2 text-xs">
+          Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.
+        </p>
       </section>
 
       {/* Stage 4 action cards at the top, each linking to its records */}
