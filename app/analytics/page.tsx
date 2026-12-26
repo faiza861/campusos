@@ -91,10 +91,12 @@ export default async function Analytics() {
       </section>
 
       <section className="card" aria-label="Request trends">
-        <h2 className="h-card">Request trends by week</h2>
+        <h2 className="h-card flex flex-wrap items-center gap-2">
+          Request trends by week
+          <span className="badge bg-violet-100 text-violet-900 dark:bg-violet-500/25 dark:text-violet-100">Simulated</span>
+        </h2>
         <p className="muted mt-1 text-sm">
-          Two panels, each with its own honest axis: demo-record requests, and the simulated-history
-          workload forecast. They are different data sources and are never joined into one line.
+          Demo-record requests and the simulated-history forecast — two panels, each with its own honest axis, never joined into one line.
         </p>
         <div className="mt-3">
           <TrendsChart trends={a.trends} lang={getLang()} />
