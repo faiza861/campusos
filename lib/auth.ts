@@ -44,16 +44,16 @@ export function parseSession(token: string | undefined | null): number | null {
   } catch { return null; }
 }
 export async function getSessionUser() {
-  const token = cookies().get("campusos_session")?.value;
+  const token = (await cookies()).get("campusos_session")?.value;
   const id = parseSession(token);
   if (!id) return null;
   return prisma.user.findUnique({ where: { id } });
 }
-export function setSessionCookie(userId: number) {
-  cookies().set("campusos_session", signSession(userId), { httpOnly: true, path: "/", sameSite: "lax", maxAge: SESSION_TTL_SECONDS });
+export async function setSessionCookie(userId: number) {
+  (await cookies()).set("campusos_session", signSession(userId), { httpOnly: true, path: "/", sameSite: "lax", maxAge: SESSION_TTL_SECONDS });
 }
-export function clearSessionCookie() {
-  cookies().set("campusos_session", "", { httpOnly: true, path: "/", maxAge: 0 });
+export async function clearSessionCookie() {
+  (await cookies()).set("campusos_session", "", { httpOnly: true, path: "/", maxAge: 0 });
 }
 export async function audit(actorId: number | null, actorName: string, action: string, entity: string, entityId?: number, detail = "") {
   try { await prisma.auditLog.create({ data: { actorId, actorName, action, entity, entityId, detail } }); } catch {}

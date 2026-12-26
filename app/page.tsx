@@ -87,7 +87,7 @@ function ProductPreview({ lang = "en" }: { lang?: string }) {
 }
 
 export default async function Home() {
-  const lang = getLang();
+  const lang = await getLang();
   const user = await getSessionUser();
   if (user) redirect("/dashboard");
   return (

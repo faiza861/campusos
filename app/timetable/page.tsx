@@ -12,7 +12,8 @@ import { bookingUtilisation } from "@/lib/analytics";
 import BookingForm from "./BookingForm";
 import { PageHeader, EmptyState, Tabs } from "../ui";
 
-export default async function Timetable({ searchParams }: { searchParams?: { tab?: string } }) {
+export default async function Timetable({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ tab?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (user.role === "STUDENT") redirect("/notices?tab=timetable");

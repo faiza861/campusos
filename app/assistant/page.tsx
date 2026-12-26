@@ -9,14 +9,14 @@ import { ASSISTANT_SUGGESTIONS } from "@/lib/navigation.mjs";
 // @ts-ignore plain JS module
 import { tr } from "@/lib/i18n.mjs";
 
-export function generateMetadata(): Metadata {
-  return { title: tr(getLang(), "AI Assistant") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: tr(await getLang(), "AI Assistant") };
 }
 
 export default async function Assistant() {
   const user = await getSessionUser();
   if (!user) redirect("/");
-  const lang = getLang();
+  const lang = await getLang();
   const t = (en: string) => tr(lang, en);
   return (
     <div className="space-y-4">

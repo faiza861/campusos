@@ -68,7 +68,7 @@ function NoticesCard({ notices, lang = "en" }: { notices: any[]; lang?: string }
 }
 
 export default async function Dashboard() {
-  const lang = getLang();
+  const lang = await getLang();
   const t = (en: string) => tr(lang, en);
   const user = await getSessionUser();
   if (!user) redirect("/");

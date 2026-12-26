@@ -17,10 +17,11 @@ function parseDate(value: string | undefined): Date | null {
 }
 
 export default async function Audit({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { q?: string; actor?: string; action?: string; entity?: string; from?: string; to?: string };
+  searchParams: Promise<{ q?: string; actor?: string; action?: string; entity?: string; from?: string; to?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (user.role !== "ADMIN") redirect("/dashboard");

@@ -69,10 +69,11 @@ const SECURITY_STEPS: [string, string][] = [
 ];
 
 export default async function Verify({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { code?: string | string[] };
+  searchParams: Promise<{ code?: string | string[] }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const rawCode = Array.isArray(searchParams.code) ? searchParams.code[0] : searchParams.code;
   const code = normalizeVerificationCode(rawCode);
   const wellFormed = isWellFormedCode(code);
@@ -115,7 +116,7 @@ export default async function Verify({
 
   // Deterministic Back destination (never browser history alone): signed-in
   // users return to their role home; public visitors return to sign-in.
-  const urdu = isUrdu(getLang());
+  const urdu = isUrdu(await getLang());
   const backHref = user
     ? (HOME_FOR_ROLE as Record<string, string>)[user.role] || "/dashboard"
     : "/";

@@ -16,7 +16,7 @@ export default async function TrackPage() {
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (user.role !== "STUDENT") redirect("/applications");
-  const lang = getLang();
+  const lang = await getLang();
   const t = (en: string) => tr(lang, en);
   const tracks = await trackForStudent(user, lang);
 

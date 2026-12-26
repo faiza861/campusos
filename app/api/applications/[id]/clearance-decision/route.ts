@@ -22,7 +22,8 @@ import {
 // back to the student with a comment and a deadline to fix it; the student
 // then resubmits that part (clearance-resubmit). When all three offices
 // have approved, the application moves to the Registrar.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;

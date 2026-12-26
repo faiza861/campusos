@@ -25,8 +25,9 @@ import { clearanceSummary, officeForRole } from "@/lib/clearance";
 import { studentAlerts } from "@/lib/student-alerts";
 import StudentAlerts from "../components/StudentAlerts";
 
-export default async function Applications({ searchParams }: { searchParams?: { tab?: string } }) {
-  const lang = getLang();
+export default async function Applications({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ tab?: string }> }) {
+  const searchParams = await searchParamsPromise;
+  const lang = await getLang();
   const t = (en: string) => tr(lang, en);
   const user = await getSessionUser();
   if (!user) redirect("/");

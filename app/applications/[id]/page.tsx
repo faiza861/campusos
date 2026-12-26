@@ -27,7 +27,8 @@ import {
 import { OfficerDecisionForm, ResubmitPartButton } from "../../clearance/ClearanceActions";
 import PremiumBackLink from "../../components/PremiumBackLink";
 
-export default async function AppDetail({ params }: { params: { id: string } }) {
+export default async function AppDetail({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) redirect("/");
   const app = await prisma.application.findUnique({
