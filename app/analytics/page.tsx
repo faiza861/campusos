@@ -7,6 +7,8 @@ import { getSessionUser } from "@/lib/auth";
 import { computeAnalytics, generateInsight } from "@/lib/analytics";
 import { PageHeader, STATUS_LABEL, EmptyState, ActionCard } from "../ui";
 import PrintButton from "./PrintButton";
+import TrendsChart from "./TrendsChart";
+import { getLang } from "@/lib/lang";
 import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 import Link from "next/link";
 // @ts-ignore - plain JS module with unit tests
@@ -86,6 +88,20 @@ export default async function Analytics() {
           <li><b>Overcrowding risk:</b> {a.workload.overcrowding.risk} — the peak is {a.workload.overcrowding.peakPctAboveHistoryAverage}% above the simulated average of {a.workload.overcrowding.historyAverage} per week.</li>
           <li><b>Recommended schedule:</b> {a.workload.overcrowding.recommendations[1]}</li>
         </ul>
+      </section>
+
+      <section className="card" aria-label="Request trends">
+        <h2 className="h-card">Request trends by week</h2>
+        <p className="muted mt-1 text-sm">
+          Applications submitted and approvals recorded each week (Asia/Karachi, weeks starting Monday), with the
+          workload forecast continuing as a dashed line after the last actual week.
+        </p>
+        <div className="mt-3">
+          <TrendsChart weeks={a.trends.weeks} totals={a.trends.totals} lang={getLang()} />
+        </div>
+        <p className="faint mt-2 text-xs">
+          Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.
+        </p>
       </section>
 
       {/* Stage 4 action cards at the top, each linking to its records */}
