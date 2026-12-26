@@ -15,7 +15,7 @@ import { embedDocuments, embedQuery } from "./gemini";
 // @ts-ignore - plain .mjs helpers, unit-tested directly
 import { cosineSimilarity, EMBEDDING_MIN_SIMILARITY } from "./embeddings.mjs";
 // @ts-ignore - plain .mjs role-scoped articles, unit-tested directly
-import { roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS, ROLE_CONTACT } from "./role-articles.mjs";
+import { roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS, roleTopicsForLanguage, roleContactForLanguage } from "./role-articles.mjs";
 
 const STOP = new Set(
   (
@@ -63,7 +63,9 @@ export function tokenize(q: string): string[] {
 export type AssistantLanguage = "en" | "roman-urdu" | "urdu";
 
 const ROMAN_URDU_MARKERS = new Set(
-  "mujhe mujhay kaise kesay kaisay chahiye chahye milega milegi batao batayen kahan kyun karna hai hain kya mera meri hazri haazri kam chutti darkhwast tareeqa tariqa qist qisten kirdar bimari bimar jama".split(" "),
+  // Includes short spellings ("kia tm mjhy policy ky barey mein bta skty
+  // ho") so such questions are answered in Roman Urdu, not English.
+  "mujhe mujhay mjhy kaise kesay kaisay chahiye chahye milega milegi batao batayen bta kahan kyun karna hai hain kya kia kiya mera meri hazri haazri kam chutti darkhwast tareeqa tariqa qist qisten kirdar bimari bimar jama tm tum ky barey bare baray skty sakty sakte saktay kon jeeta tha thi".split(" "),
 );
 
 export function detectLanguage(question: string): AssistantLanguage {
@@ -305,8 +307,8 @@ export function confidenceFor(r: Retrieval): Confidence {
 
 export const SUGGESTED_TOPICS = ROLE_TOPICS.STUDENT;
 
-export function topicsForRole(role = "STUDENT"): string {
-  return (ROLE_TOPICS as Record<string, string>)[role] ?? ROLE_TOPICS.STUDENT;
+export function topicsForRole(role = "STUDENT", language: AssistantLanguage = "en"): string {
+  return roleTopicsForLanguage(role, language);
 }
 
 export function notInRecordsAnswer(
@@ -319,10 +321,16 @@ export function notInRecordsAnswer(
       : language === "roman-urdu"
         ? "Ye sample policies mein nahi hai. Mujhe is sawal se milti julti koi sample policy nahi mili, is liye mein andaza nahi lagaon ga."
         : "This is not in the sample policies. I could not find a matching sample policy in the knowledge base, so I will not guess.";
+  const topics = topicsForRole(role, language);
+  const contact = roleContactForLanguage(role, language);
+  const scope =
+    language === "urdu"
+      ? `آپ مجھ سے ان چیزوں کے بارے میں پوچھ سکتے ہیں: ${topics}۔ اس کے علاوہ ${contact} سے رابطہ کریں۔`
+      : language === "roman-urdu"
+        ? `Aap mujh se in cheezon ke barey mein pooch sakte hain: ${topics}. Is ke ilawa ${contact} se rabta karein.`
+        : `You can ask me about: ${topics}. For anything else, please contact ${contact}.`;
   return {
-    answer:
-      `${lead}\n\n` +
-      `You can ask me about: ${topicsForRole(role)}. For anything else, please contact ${(ROLE_CONTACT as Record<string, string>)[role] ?? ROLE_CONTACT.STUDENT}.\n\nConfidence: Low`,
+    answer: `${lead}\n\n${scope}\n\nConfidence: Low`,
     confidence: "Low",
     sources: [],
   };

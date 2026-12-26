@@ -202,7 +202,7 @@ check("classifier fallback: kia/kiya/hogai spellings -> requests", fallbackClass
 check("classifier fallback: fees/attendance/timetable/certificate/policy/how-to/greeting/unrelated/action", fallbackClassify("meri fees kitni baqi hai?").intent === "my_fees" && fallbackClassify("meri hazri kam to nahi?").intent === "attendance" && fallbackClassify("aaj meri classes kis time hain?").intent === "timetable" && fallbackClassify("mera certificate ban gaya hai kiya?").intent === "certificate_tracking" && fallbackClassify("hazri kam ho to kya hoga?").intent === "policy" && fallbackClassify("How do I submit a new request in this system?").intent === "how_to_use" && fallbackClassify("Assalam o alaikum").intent === "greeting" && fallbackClassify("mujhe biryani ki recipe batao").intent === "unrelated" && fallbackClassify("meri fees maaf kar do").intent === "action_request");
 check("classifier fallback: follow-up inherits previous topic", fallbackClassify("and when will it be done?", [{ q: "kia meri application approve hogai", a: "..." }]).intent === "requests");
 check("classifier: clarifying question in three languages, intent enum complete", INTENTS.length === 10 && /fees/.test(clarifyingQuestion("en")) && /fees/.test(clarifyingQuestion("roman-urdu")) && /فیس/.test(clarifyingQuestion("urdu")));
-const { rolePolicyOverview, roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS } = await import("../lib/ai/role-articles.mjs");
+const { rolePolicyOverview, roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS, roleTopicsForLanguage } = await import("../lib/ai/role-articles.mjs");
 const { greetingAnswer } = await import("../lib/ai/classify.mjs");
 check("role assistant: faculty policy overview detected EN/Roman Urdu/Urdu, student procedure not hijacked",
   rolePolicyOverview("FACULTY", "can you tell me about the policies related to faculty")?.title === "Faculty Policies and Responsibilities"
@@ -211,6 +211,25 @@ check("role assistant: faculty policy overview detected EN/Roman Urdu/Urdu, stud
   && rolePolicyOverview("COUNSELLOR", "What are the counsellor policies?")?.title === "Counsellor Support Case Policy"
   && rolePolicyOverview("FACULTY", "What is the attendance policy?") === null
   && rolePolicyOverview("STUDENT", "can you tell me about the policies related to faculty") === null);
+// Generic policy ask with no role named (Faiza live screenshot, Urdu UI):
+// means the signed-in role's own policies, in EN / Roman Urdu / Urdu.
+check("role assistant: generic policy ask resolves to signed-in role EN/Roman Urdu/Urdu, specific procedure not hijacked",
+  rolePolicyOverview("FACULTY", "kia tm mjhy policy ky barey mein bta skty ho")?.title === "Faculty Policies and Responsibilities"
+  && rolePolicyOverview("FACULTY", "Can you tell me about the policies?")?.title === "Faculty Policies and Responsibilities"
+  && rolePolicyOverview("FACULTY", "کیا تم مجھے پالیسی کے بارے میں بتا سکتے ہو؟")?.title === "Faculty Policies and Responsibilities"
+  && rolePolicyOverview("LIBRARY_OFFICER", "kia tm mjhy policy ky barey mein bta skty ho")?.title === "Library Officer Clearance Policy"
+  && rolePolicyOverview("HOSTEL_OFFICER", "Can you tell me about the policies?")?.title === "Hostel Officer Clearance Policy"
+  && rolePolicyOverview("ACCOUNTS_OFFICER", "کیا تم مجھے پالیسی کے بارے میں بتا سکتے ہو؟")?.title === "Accounts Officer Clearance and Fees Policy"
+  && rolePolicyOverview("COUNSELLOR", "policy ky barey mein batao")?.title === "Counsellor Support Case Policy"
+  && rolePolicyOverview("ADMIN", "tell me about policies")?.title === "Admin Final Approval, Audit and Analytics Policy"
+  && rolePolicyOverview("STUDENT", "kia tm mjhy policy ky barey mein bta skty ho")?.title === "Help: AI Assistant"
+  && rolePolicyOverview("FACULTY", "attendance policy ky barey mein batao") === null
+  && rolePolicyOverview("FACULTY", "fee policy ky barey mein batao") === null
+  && rolePolicyOverview("FACULTY", "student policies batao") === null
+  && /review queue/.test(roleTopicsForLanguage("FACULTY", "roman-urdu"))
+  && !/fee installments|semester freeze/.test(roleTopicsForLanguage("FACULTY", "roman-urdu"))
+  && /جائزہ قطار/.test(roleTopicsForLanguage("FACULTY", "urdu"))
+  && !/فیس کی اقساط|سیمسٹر فریز/.test(roleTopicsForLanguage("FACULTY", "urdu")));
 check("role assistant: corpus scoping (faculty no fee article, officers own part, counsellor no audit, admin all)",
   !dbArticleVisibleToRole("Fee Deadline, Installments and Concession", "FACULTY")
   && dbArticleVisibleToRole("Fee Deadline, Installments and Concession", "ACCOUNTS_OFFICER")
@@ -1049,6 +1068,44 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("assistant faculty: refusal offers faculty topics, not student topics",
     /review queue/.test(facultyUnknown.body.answer || "") && !/fee installments|semester freeze/.test(facultyUnknown.body.answer || ""),
     (facultyUnknown.body.answer || "").slice(0, 200));
+  // Exact live-screenshot phrasing (Urdu UI, Roman Urdu, no role named):
+  // must return faculty sample policies in Roman Urdu framing, not refuse.
+  const facultyGenericRu = await askAs(faculty.cookie, "kia tm mjhy policy ky barey mein bta skty ho");
+  check("assistant faculty: exact generic Roman Urdu policy ask answered from faculty policies",
+    facultyGenericRu.body.language === "roman-urdu"
+    && /Faculty Policies and Responsibilities/.test((facultyGenericRu.body.sources || []).join(";"))
+    && /^Sample policies se:/.test(facultyGenericRu.body.answer || "")
+    && /own department/.test(facultyGenericRu.body.answer || "")
+    && !/not in the sample policies|sample policies mein nahi/i.test(facultyGenericRu.body.answer || "")
+    && !/medical leave/.test(facultyGenericRu.body.answer || ""),
+    (facultyGenericRu.body.answer || "").slice(0, 200));
+  const facultyGenericUr = await askAs(faculty.cookie, "کیا تم مجھے پالیسی کے بارے میں بتا سکتے ہو؟");
+  check("assistant faculty: generic Urdu policy ask answered from faculty policies",
+    facultyGenericUr.body.language === "urdu"
+    && /Faculty Policies and Responsibilities/.test((facultyGenericUr.body.sources || []).join(";"))
+    && /^نمونہ پالیسیوں سے:/.test(facultyGenericUr.body.answer || ""),
+    (facultyGenericUr.body.answer || "").slice(0, 200));
+  const hostelGeneric = await askAs(hostelOfficer.cookie, "Can you tell me about the policies?");
+  const accountsGeneric = await askAs(accountsOfficer.cookie, "kia tm mjhy policy ky barey mein bta skty ho");
+  check("assistant officers: generic policy ask returns own-part policy only",
+    /only the Hostel part/.test(hostelGeneric.body.answer || "")
+    && /only the Accounts part/.test(accountsGeneric.body.answer || "")
+    && accountsGeneric.body.language === "roman-urdu",
+    ((hostelGeneric.body.answer || "") + " | " + (accountsGeneric.body.answer || "")).slice(0, 200));
+  const facultyUnknownRu = await askAs(faculty.cookie, "kal cricket match kon jeeta tha?");
+  check("assistant faculty: Roman Urdu refusal offers faculty topics in Roman Urdu, not student topics",
+    facultyUnknownRu.body.language === "roman-urdu"
+    && /Aap mujh se in cheezon ke barey mein pooch sakte hain/.test(facultyUnknownRu.body.answer || "")
+    && /review queue/.test(facultyUnknownRu.body.answer || "")
+    && !/fee installments|semester freeze|You can ask me about/.test(facultyUnknownRu.body.answer || ""),
+    (facultyUnknownRu.body.answer || "").slice(0, 240));
+  const facultyUnknownUr = await askAs(faculty.cookie, "کل کرکٹ میچ کون جیتا تھا؟");
+  check("assistant faculty: Urdu refusal offers faculty topics in Urdu, not student topics",
+    facultyUnknownUr.body.language === "urdu"
+    && /آپ مجھ سے ان چیزوں کے بارے میں پوچھ سکتے ہیں/.test(facultyUnknownUr.body.answer || "")
+    && /جائزہ قطار/.test(facultyUnknownUr.body.answer || "")
+    && !/فیس کی اقساط|سیمسٹر فریز|You can ask me about/.test(facultyUnknownUr.body.answer || ""),
+    (facultyUnknownUr.body.answer || "").slice(0, 240));
   const officerPolicies = await askAs(libraryOfficer.cookie, "What are the library officer policies?");
   check("assistant library officer: own-part policy only, no hostel/accounts decision claim",
     /only the Library part/.test(officerPolicies.body.answer || "") && /cannot decide the Hostel or Accounts/.test(officerPolicies.body.answer || ""),

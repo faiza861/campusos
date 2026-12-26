@@ -1,6 +1,6 @@
 # CAMPUSOS — Testing
 
-**443 automated tests, all passing** in the main suite (re-verified
+**449 automated tests, all passing** in the main suite (re-verified
 2026-12-25 against a fresh seed and production build), plus the
 post-competition quality round below. The main suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
@@ -19,7 +19,7 @@ SQLite test database only; production was never seeded or tested against.
 
 | Suite | Command | Result (2026-12-25) |
 |---|---|---|
-| Main suite | `npm test` | 443 passed, 0 failed |
+| Main suite | `npm test` | 449 passed, 0 failed |
 | Permissions matrix | `npm run test:permissions` | **890 passed, 0 failed** — every role incl. logged-out × every page/API route, cross-student/department data never returned. Table: [`docs/PERMISSIONS_MATRIX.md`](docs/PERMISSIONS_MATRIX.md) |
 | Varied conditions | `npm run test:varied` | **17 passed, 0 failed** — Gemini unreachable → labelled fallback, simultaneous booking (one 201, one 409), double-approval races, repeated clearance Submit ×5 (one created, four 409), large/Unicode/malformed/null inputs |
 | AI validation | `npm run validate:ai` | **112 questions: offline 109/112, Gemini-on 109/112** — full rubric, failures and appendix in [`docs/ai-validation.md`](docs/ai-validation.md) |
@@ -45,8 +45,17 @@ sample faculty policies (department-only review, support/early warning,
 booking, no fee data) instead of refusing with the student topic list;
 officers get only their own clearance part, counsellor only assigned
 cases/private notes, admin final approvals/audit/analytics/support
-status only. Covered by 9 new main-suite checks (443 total); permissions
-matrix re-run 890/0 and varied conditions 17/0 after the fix.
+status only. Covered by 9 new main-suite checks; permissions matrix
+re-run 890/0 and varied conditions 17/0 after the fix. Follow-up
+(2026-12-25, second owner screenshot, Urdu UI): a generic policy ask with
+no role named — "kia tm mjhy policy ky barey mein bta skty ho" — now also
+returns the signed-in role's sample policies (EN/Roman Urdu/Urdu, every
+role; specific procedures like "attendance policy batao" still go to
+retrieval, another role's policies are never substituted), Roman Urdu
+short spellings are detected as Roman Urdu, and refusal topic lists are
+role-scoped in the answer's language (Roman Urdu/Urdu included, badge
+label included). Covered by 6 further main-suite checks (449 total);
+permissions 890/0 and varied 17/0 re-run after the fix.
 
 Still **not** done / not claimed: independent validation by external
 testers (kit ready in [`docs/USER_TESTING.md`](docs/USER_TESTING.md),
@@ -63,7 +72,7 @@ cp .env.example .env   # set SESSION_SECRET and CERT_SECRET (32+ chars, differen
 npx prisma db push
 npm run build
 npm run seed           # always re-seed first: deterministic demo state
-npm test               # expect: 443 passed, 0 failed
+npm test               # expect: 449 passed, 0 failed
 ```
 
 Notes:
@@ -77,7 +86,7 @@ Notes:
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
   database only; the scripts refuse non-local database URLs.
 
-## What the 443 checks cover
+## What the 449 checks cover
 
 Stage 5 support cases: enforced transitions, one open case per student,
 admin-only assignment (department teacher or counsellor), owner-only

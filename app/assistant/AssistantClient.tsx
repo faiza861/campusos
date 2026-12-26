@@ -5,9 +5,34 @@ import { Spinner } from "../ui";
 
 type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
 type Msg = {
-  q: string; a: string; mode: string; sources: string[]; confidence?: string;
+  q: string; a: string; mode: string; sources: string[]; confidence?: string; language?: string;
   explanation?: { passages: Passage[]; mode: string; answeredBy: string; retrievalMethod: string };
 };
+
+// Badge in the answer's language: a Roman Urdu / Urdu answer must not
+// carry an English "Not in sample policies" label (Urdu-UI screenshot).
+function badgeLabel(m: Msg): string {
+  const conf = m.confidence
+    ? m.language === "urdu"
+      ? ` · اعتماد: ${m.confidence === "High" ? "زیادہ" : m.confidence === "Medium" ? "درمیانہ" : "کم"}`
+      : ` · Confidence: ${m.confidence}`
+    : "";
+  const label =
+    m.mode === "greeting" ? "Greeting"
+    : m.mode === "clarify" ? "Needs clarification"
+    : m.mode === "action-refused" ? "I can answer questions, but I cannot make changes"
+    : m.mode === "gemini" ? "Gemini, from sample policies"
+    : m.mode === "error" ? "Connection error"
+    : m.mode === "personal-records" ? "Answered from your record"
+    : m.mode === "not-in-records"
+      ? m.language === "urdu" ? "نمونہ پالیسیوں میں نہیں"
+        : m.language === "roman-urdu" ? "Sample policies mein nahi"
+        : "Not in sample policies"
+      : m.language === "urdu" ? "نمونہ پالیسیوں سے جواب"
+        : m.language === "roman-urdu" ? "Sample policies se jawab"
+        : "Answered from sample policies";
+  return label + conf;
+}
 
 
 // Turn in-app paths in an answer (e.g. /track, /documents/CMP-XXXXXX)
@@ -46,6 +71,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
           mode: d.mode || "unknown",
           sources: d.sources || [],
           confidence: d.confidence,
+          language: d.language,
           explanation: d.explanation,
         },
       ]);
@@ -87,22 +113,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
                     : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
               }`}
             >
-              {m.mode === "greeting"
-                ? "Greeting"
-                : m.mode === "clarify"
-                  ? "Needs clarification"
-                  : m.mode === "action-refused"
-                    ? "I can answer questions, but I cannot make changes"
-                    : m.mode === "gemini"
-                ? "Gemini, from sample policies"
-                : m.mode === "error"
-                  ? "Connection error"
-                  : m.mode === "personal-records"
-                    ? "Answered from your record"
-                    : m.mode === "not-in-records"
-                      ? "Not in sample policies"
-                      : "Answered from sample policies"}
-              {m.confidence ? ` · Confidence: ${m.confidence}` : ""}
+              {badgeLabel(m)}
             </span>
           </p>
           <p dir="auto" className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{linkify(m.a)}</p>
