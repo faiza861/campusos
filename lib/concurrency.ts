@@ -32,6 +32,8 @@ function isRetryable(error: unknown): boolean {
   const msg = `${e?.code || ""} ${e?.message || String(error)}`;
   return (
     e?.code === "P2034" || // Prisma: transaction failed due to write conflict / deadlock
+    e?.code === "P2028" || e?.code === "P1008" || // transaction timeout under contention (SQLite repeated Submit)
+    /timed out|timeout/i.test(msg) ||
     /40001|40P01|serialization failure|could not serialize|deadlock detected/i.test(msg) ||
     /SQLITE_BUSY|database is locked|database table is locked/i.test(msg)
   );

@@ -96,8 +96,11 @@ export function serializeCase(c: any, user: any) {
     replies: canSeeContactContent
       ? (c.replies || []).map((r: any) => ({ id: r.id, kind: r.kind, message: r.message, createdAt: r.createdAt }))
       : [],
+    // Legacy action notes carry the same privacy as contact summaries:
+    // case owner and the student only, never admin/other faculty.
     legacyActions: (c.legacyActions || []).map((a: any) => ({
-      id: a.id, kind: a.kind, note: a.note, actionDate: a.actionDate, recordedByName: a.recordedBy?.name,
+      id: a.id, kind: a.kind, ...(canSeeContactContent ? { note: a.note } : {}),
+      actionDate: a.actionDate, recordedByName: a.recordedBy?.name,
     })),
   };
 }

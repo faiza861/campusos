@@ -14,6 +14,8 @@ import { prisma } from "../prisma";
 import { embedDocuments, embedQuery } from "./gemini";
 // @ts-ignore - plain .mjs helpers, unit-tested directly
 import { cosineSimilarity, EMBEDDING_MIN_SIMILARITY } from "./embeddings.mjs";
+// @ts-ignore - plain .mjs role-scoped articles, unit-tested directly
+import { roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS, roleTopicsForLanguage, roleContactForLanguage } from "./role-articles.mjs";
 
 const STOP = new Set(
   (
@@ -25,7 +27,7 @@ const STOP = new Set(
     // the originals must not count against query coverage ("hazri kam ho to
     // kya hoga?" -> attendance short below, nothing else left to match).
     "mujhe mujhay kaise kesay kaisay kaisa chahiye chahye milega milegi milay hai hain kya kab kahan kyun mera meri mere aap batao batayen bataye karna karoon karun ka ki ke ko se mein me par aur bhi nahi ho hoga hogi wala wali liye lye " +
-    "hazri haazri kam zyada kitni kitna sakta sakti sakte parega chutti bimari bimar qist qisten kirdar kitab kitabein imtihan darkhwast tareeqa tariqa dastaveez rukna wapis jama kliyarans sarteeficate sartificate cirtificate"
+    "hazri haazri kam zyada mahina mahine kitni kitna sakta sakti sakte parega chutti bimari bimar qist qisten kirdar kitab kitabein imtihan darkhwast tareeqa tariqa dastaveez rukna wapis jama kliyarans sarteeficate sartificate cirtificate"
   ).split(" "),
 );
 
@@ -61,7 +63,9 @@ export function tokenize(q: string): string[] {
 export type AssistantLanguage = "en" | "roman-urdu" | "urdu";
 
 const ROMAN_URDU_MARKERS = new Set(
-  "mujhe mujhay kaise kesay kaisay chahiye chahye milega milegi batao batayen kahan kyun karna hai hain kya mera meri hazri haazri kam chutti darkhwast tareeqa tariqa qist qisten kirdar bimari bimar jama".split(" "),
+  // Includes short spellings ("kia tm mjhy policy ky barey mein bta skty
+  // ho") so such questions are answered in Roman Urdu, not English.
+  "mujhe mujhay mjhy kaise kesay kaisay chahiye chahye milega milegi batao batayen bta kahan kyun karna hai hain kya kia kiya mera meri hazri haazri kam chutti darkhwast tareeqa tariqa qist qisten kirdar bimari bimar jama tm tum ky barey bare baray skty sakty sakte saktay kon jeeta tha thi".split(" "),
 );
 
 export function detectLanguage(question: string): AssistantLanguage {
@@ -96,6 +100,11 @@ const ROMAN_URDU_TERMS: Record<string, string> = {
   dastaveez: "document certificate",
   rukna: "semester freeze",
   wapis: "withdrawal",
+  mahina: "monthly month",
+  mahine: "monthly month",
+  ustad: "faculty teacher",
+  ustaad: "faculty teacher",
+  manzoori: "approval approve",
 };
 
 /** Urdu-script phrase/word -> English sample-policy terms it refers to. */
@@ -124,6 +133,10 @@ const URDU_TERMS: [string, string][] = [
   ["درخواست", "application apply"],
   ["طریقہ", "procedure"],
   ["سیمسٹر", "semester"],
+  ["فیکلٹی", "faculty policies responsibilities"],
+  ["استاد", "faculty teacher"],
+  ["منظوری", "approval approve"],
+  ["پالیسی", "policy policies"],
 ];
 
 /** Original question plus the English terms its Roman Urdu / Urdu words map to. */
@@ -157,6 +170,9 @@ const SYNONYM_GROUPS: string[][] = [
   ["deadline", "last", "date"],
   ["apply", "application", "request", "procedur", "process"],
   ["approv", "approval", "hod", "advisor", "registrar"],
+  ["faculty", "teacher", "advisor"],
+  ["counsellor", "counselor", "counselling", "counseling"],
+  ["officer", "clearanc"],
 ];
 const SYNONYMS = new Map<string, string[]>();
 for (const group of SYNONYM_GROUPS)
@@ -185,6 +201,8 @@ export interface Retrieval {
   /** How passages were found: keyword, embedding, or embedding+keyword. */
   method: "keyword" | "embedding" | "embedding+keyword";
   embeddingModel?: string | null;
+  /** Signed-in role the corpus was scoped to. */
+  role: string;
 }
 
 const MIN_SCORE = 1.6;
@@ -196,12 +214,22 @@ function termCounts(text: string): Map<string, number> {
   return m;
 }
 
-export async function retrieveKb(question: string, topN = 3): Promise<Retrieval> {
+/** Role-scoped corpus: seeded KB articles visible to the role, plus the
+ *  code-based sample staff-policy articles for that role (no reseed). */
+export async function loadRoleCorpus(role: string) {
+  const seeded = await prisma.kbArticle.findMany();
+  return [
+    ...seeded.filter((a) => dbArticleVisibleToRole(a.title, role)),
+    ...roleArticlesFor(role),
+  ];
+}
+
+export async function retrieveKb(question: string, topN = 3, role = "STUDENT"): Promise<Retrieval> {
   const language = detectLanguage(question);
   const queryTerms = [...new Set(tokenize(expandQuestion(question)))];
-  const all = await prisma.kbArticle.findMany();
+  const all = await loadRoleCorpus(role);
   if (queryTerms.length === 0 || all.length === 0) {
-    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true, method: "keyword" as const, embeddingModel: null };
+    return { language, passages: [], best: null, coverage: 0, queryTerms, belowThreshold: true, method: "keyword" as const, embeddingModel: null, role };
   }
   const docs = all.map((a) => ({
     article: a,
@@ -264,6 +292,7 @@ export async function retrieveKb(question: string, topN = 3): Promise<Retrieval>
     belowThreshold: passages.length === 0,
     method: "keyword" as const,
     embeddingModel: null,
+    role,
   };
 }
 
@@ -276,11 +305,15 @@ export function confidenceFor(r: Retrieval): Confidence {
   return "Low";
 }
 
-export const SUGGESTED_TOPICS =
-  "medical leave / short-attendance condonation (80% rule), semester freeze, semester withdrawal, character certificate, clearance certificate, fee installments, bonafide / transcript, room & lab booking, exams, library, transport, or the timetable";
+export const SUGGESTED_TOPICS = ROLE_TOPICS.STUDENT;
+
+export function topicsForRole(role = "STUDENT", language: AssistantLanguage = "en"): string {
+  return roleTopicsForLanguage(role, language);
+}
 
 export function notInRecordsAnswer(
   language: AssistantLanguage = "en",
+  role = "STUDENT",
 ): { answer: string; confidence: Confidence; sources: string[] } {
   const lead =
     language === "urdu"
@@ -288,10 +321,16 @@ export function notInRecordsAnswer(
       : language === "roman-urdu"
         ? "Ye sample policies mein nahi hai. Mujhe is sawal se milti julti koi sample policy nahi mili, is liye mein andaza nahi lagaon ga."
         : "This is not in the sample policies. I could not find a matching sample policy in the knowledge base, so I will not guess.";
+  const topics = topicsForRole(role, language);
+  const contact = roleContactForLanguage(role, language);
+  const scope =
+    language === "urdu"
+      ? `آپ مجھ سے ان چیزوں کے بارے میں پوچھ سکتے ہیں: ${topics}۔ اس کے علاوہ ${contact} سے رابطہ کریں۔`
+      : language === "roman-urdu"
+        ? `Aap mujh se in cheezon ke barey mein pooch sakte hain: ${topics}. Is ke ilawa ${contact} se rabta karein.`
+        : `You can ask me about: ${topics}. For anything else, please contact ${contact}.`;
   return {
-    answer:
-      `${lead}\n\n` +
-      `You can ask me about: ${SUGGESTED_TOPICS}. For anything else, please contact the relevant campus office (Student Affairs / Academics / Admin Office).\n\nConfidence: Low`,
+    answer: `${lead}\n\n${scope}\n\nConfidence: Low`,
     confidence: "Low",
     sources: [],
   };
@@ -306,7 +345,7 @@ export function kbFallbackAnswer(
   retrieval: Retrieval,
 ): { answer: string; confidence: Confidence; sources: string[] } {
   if (retrieval.belowThreshold || retrieval.passages.length === 0)
-    return notInRecordsAnswer(retrieval.language);
+    return notInRecordsAnswer(retrieval.language, retrieval.role);
   const best = retrieval.passages[0];
   const queryTerms = new Set(retrieval.queryTerms);
   const sentences = best.article.body.split(/(?<=[.!?])\s+/).filter(Boolean);
@@ -348,11 +387,11 @@ export function kbFallbackAnswer(
  * (Gemini is not asked to answer). Any embedding failure falls back to
  * pure keyword retrieval, reported honestly via `method`.
  */
-export async function retrieveKbSmart(question: string, topN = 3): Promise<Retrieval> {
-  const keyword = await retrieveKb(question, topN);
+export async function retrieveKbSmart(question: string, topN = 3, role = "STUDENT"): Promise<Retrieval> {
+  const keyword = await retrieveKb(question, topN, role);
   if (!process.env.GEMINI_API_KEY) return keyword;
   try {
-    const all = await prisma.kbArticle.findMany();
+    const all = await loadRoleCorpus(role);
     if (!all.length) return keyword;
     const [docs, q] = await Promise.all([
       embedDocuments(all.map((a) => `${a.title}\n${a.category}\n${a.body}`)),

@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       { error: `Too many Smart Request attempts. Please wait ${rl.retryAfterSec} seconds and try again.` },
       { status: 429, headers: rateLimitHeaders(rl) },
     );
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) || {};
   const text = String(body.text || "").trim().slice(0, 500);
   if (text.length < 3)
     return NextResponse.json({ error: "Please describe your request in one sentence." }, { status: 400, headers: rateLimitHeaders(rl) });

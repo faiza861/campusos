@@ -38,7 +38,10 @@
     "seed:prod": "node scripts/prod.mjs seed",
     "demo:tamper": "node scripts/demo-certificate.mjs tamper",
     "demo:restore": "node scripts/demo-certificate.mjs restore",
-    "eval:ai": "node scripts/eval-ai.mjs"
+    "eval:ai": "node scripts/eval-ai.mjs",
+    "test:permissions": "node scripts/test-permissions.mjs",
+    "test:varied": "node scripts/test-varied.mjs",
+    "validate:ai": "node scripts/ai-validation.mjs"
   },
   "version": "1.0.0"
 }
