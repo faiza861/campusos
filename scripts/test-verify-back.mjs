@@ -24,17 +24,23 @@ check("every role has a home destination",
    "ACCOUNTS_OFFICER", "COUNSELLOR", "ADMIN"]
     .every((r) => typeof HOME_FOR_ROLE[r] === "string" && HOME_FOR_ROLE[r].startsWith("/")),
   JSON.stringify(HOME_FOR_ROLE));
-check("44px touch target, pointer cursor, 200ms transition",
-  src.includes("min-h-[44px]") && src.includes("cursor-pointer") &&
-  src.includes("duration-200"));
-check("hover, active/pressed and focus-visible ring states",
-  src.includes("hover:bg-violet-50") && src.includes("active:scale-[0.98]") &&
+check("48px touch target, pointer cursor, 300ms premium transition",
+  src.includes("min-h-[48px]") && src.includes("cursor-pointer") &&
+  src.includes("duration-300") && src.includes("cubic-bezier(0.22,1,0.36,1)"));
+check("premium academic gradient, gold accent and circular arrow chip",
+  src.includes("rounded-full") && src.includes("from-white") &&
+  src.includes("ring-amber-300/40") && src.includes("from-[#34348a]") &&
+  src.includes("text-amber-200"));
+check("hover lift/glow, sheen sweep, arrow slide, active and focus states",
+  src.includes("hover:-translate-y-0.5") && src.includes("hover:border-amber-400/80") &&
+  src.includes("group-hover:left-[110%]") && src.includes("group-hover:-translate-x-1") &&
+  src.includes("group-hover:translate-x-1") && src.includes("active:scale-[0.98]") &&
   src.includes("focus-visible:ring-2"));
 check("reduced motion respected",
   src.includes("motion-reduce:transform-none") &&
-  src.includes("motion-reduce:transition-none"));
+  src.includes("motion-reduce:transition-none") && src.includes("motion-reduce:hidden"));
 check("dark mode styles present",
-  src.includes("dark:bg-slate-900") && src.includes("dark:hover:bg-slate-800"));
+  src.includes("dark:from-slate-900") && src.includes("dark:hover:border-amber-300/70"));
 check("Urdu label and RTL-correct arrow (→ in Urdu, ← otherwise)",
   src.includes("ہوم پر واپس جائیں") && src.includes('urdu ? "→" : "←"'));
 check("accessible name on the back link", src.includes("aria-label={backLabel}"));
