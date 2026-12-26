@@ -25,6 +25,7 @@ import {
   officeForRole,
 } from "@/lib/clearance";
 import { OfficerDecisionForm, ResubmitPartButton } from "../../clearance/ClearanceActions";
+import PremiumBackLink from "../../components/PremiumBackLink";
 
 export default async function AppDetail({ params }: { params: { id: string } }) {
   const user = await getSessionUser();
@@ -214,7 +215,7 @@ export default async function AppDetail({ params }: { params: { id: string } }) 
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <StatusBadge status={app.status} />
-          <Link className="link text-sm" href={backHref}>{backLabel}</Link>
+          <PremiumBackLink href={backHref} label={backLabel.replace("← ", "")} ariaLabel={backLabel} />
         </div>
       </div>
 

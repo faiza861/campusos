@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import PremiumBackLink from "./components/PremiumBackLink";
 
 /** Route error state: plain explanation + retry (reset) + safe next step. */
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -15,9 +16,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
           <button type="button" className="btn" onClick={() => reset()}>
             Try again
           </button>
-          <Link className="btn-secondary" href="/dashboard">
-            Go to dashboard
-          </Link>
+          <PremiumBackLink href="/dashboard" label="Go to dashboard" />
         </div>
       </div>
     </div>

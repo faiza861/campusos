@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PremiumBackLink from "./components/PremiumBackLink";
 
 /** 404 state with a helpful next step instead of a dead end. */
 export default function NotFound() {
@@ -11,9 +12,7 @@ export default function NotFound() {
           dashboard. To check a certificate, use the public verification page.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Link className="btn" href="/dashboard">
-            Go to dashboard
-          </Link>
+          <PremiumBackLink href="/dashboard" label="Go to dashboard" />
           <Link className="btn-secondary" href="/verify">
             Verify a certificate
           </Link>
