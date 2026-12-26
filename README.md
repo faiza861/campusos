@@ -1,10 +1,9 @@
 # CAMPUSOS — AI-Powered Smart Campus & Paperless University Management System
 
-Solo entry for the **DATUM Society GenAI Mastermind — Problem Set 04**, built by a CUI Sahiwal student.
+Solo entry for the **DATUM Society GenAI Mastermind — Problem Set 04**, built by Faiza Qayyum, CS student.
 The university shown in the app, **CampusOS Demo University (Main Campus)**, is fictional:
 its name, original logo and teal/amber colours live in one config file, `lib/branding.mjs`,
 and the project is not affiliated with any real university.
-Final submission deadline: **20 December 2026** (plan to this date; confirm with organisers).
 
 CAMPUSOS replaces paper forms and repeated office visits with one login: students submit
 realistic university applications (character certificate, medical leave / short-attendance
