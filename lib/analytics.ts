@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { forecastNext, forecastWorkload, demandAndRisk } from "./forecast";
-import { buildWeeklyTrends } from "./trends";
+import { buildAdminTrends } from "./trends";
 // @ts-ignore - plain JS module
 import { summariseAttendance } from "./attendance.mjs";
 import { callGemini } from "./ai/gemini";
@@ -593,10 +593,10 @@ export async function computeAnalytics(now = new Date()) {
   // the summary cards and the chart read the same numbers. Approvals are
   // recorded APPROVE approval steps; forecast values are the existing
   // forecast above, unchanged.
-  const trends = buildWeeklyTrends({
+  const trends = buildAdminTrends({
     submittedAt: apps.map((a) => a.createdAt),
     approvedAt: apps.flatMap((a) => a.steps.filter((s) => s.decision === "APPROVE").map((s) => s.createdAt)),
-    forecast: forecast.map((f) => f.applications),
+    history,
     now,
   });
 

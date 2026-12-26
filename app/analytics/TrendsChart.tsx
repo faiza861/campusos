@@ -2,94 +2,113 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 // @ts-ignore - plain .mjs module, unit-tested directly by scripts/test-trends.mjs
-import { monotonePath } from "@/lib/trends.mjs";
-
-export interface TrendWeek {
-  weekStart: string;
-  label: string;
-  applications: number | null;
-  approvals: number | null;
-  forecast: number | null;
-  isForecast: boolean;
-}
-
-type SeriesKey = "applications" | "approvals" | "forecast";
-
-const SERIES: { key: SeriesKey; colour: string; dashed?: boolean }[] = [
-  { key: "applications", colour: "#6d28d9" },
-  { key: "approvals", colour: "#0e7c86" },
-  { key: "forecast", colour: "#d97706", dashed: true },
-];
+import { monotonePath, sliceRange, trendsToCsv } from "@/lib/trends.mjs";
+import type { AdminTrends } from "@/lib/trends";
 
 const TEXT = {
   en: {
-    applications: "Applications submitted",
-    approvals: "Approvals",
-    forecast: "Workload forecast",
+    insight: "What this means (rule-based, from the chart numbers)",
+    panelA: "Requests (sample records)",
+    panelB: "Workload forecast (simulated history)",
+    submitted: "Submitted",
+    approved: "Approved",
+    history: "Simulated history",
+    forecast: "Forecast (simulated)",
     weekOf: "Week of",
-    forecastWeek: "Forecast week of",
+    weeks: "weeks",
     viewTable: "View as table",
     hideTable: "Hide table",
+    downloadCsv: "Download CSV",
+    empty: "No requests in this period",
+    historyWord: "HISTORY",
+    forecastWord: "FORECAST",
+    totalSubmitted: "Submitted in selected range",
+    totalApproved: "Approved in selected range",
+    forecastPeak: "Forecast peak (simulated, /week)",
+    hint: "Hover, tap, or Tab to a chart and use Left/Right, Home/End, Escape. Legend buttons show or hide a line.",
+    tableCaptionA: "Requests per week (sample records, Asia/Karachi, Monday-start weeks)",
+    tableCaptionB: "Simulated history and forecast with 80% prediction interval",
     week: "Week",
-    totalSubmitted: "Applications submitted (all weeks shown)",
-    totalApprovals: "Approvals recorded (all weeks shown)",
-    forecastPeak: "Forecast peak (applications/week)",
-    hint: "Hover, tap, or use the arrow keys to read exact values. Click a legend item to show or hide a line.",
+    interval: "80% interval",
   },
   ur: {
-    applications: "جمع شدہ درخواستیں",
-    approvals: "منظوریاں",
-    forecast: "کام کے بوجھ کی پیش گوئی",
+    insight: "اس کا مطلب (اعداد سے بنے اصولوں پر مبنی)",
+    panelA: "درخواستیں (نمونہ ریکارڈ)",
+    panelB: "کام کے بوجھ کی پیش گوئی (نمونہ تاریخ)",
+    submitted: "جمع شدہ",
+    approved: "منظور شدہ",
+    history: "نمونہ تاریخ",
+    forecast: "پیش گوئی (نمونہ)",
     weekOf: "ہفتہ از",
-    forecastWeek: "پیش گوئی کا ہفتہ از",
+    weeks: "ہفتے",
     viewTable: "جدول دیکھیں",
     hideTable: "جدول چھپائیں",
+    downloadCsv: "CSV ڈاؤن لوڈ کریں",
+    empty: "اس عرصے میں کوئی درخواست نہیں",
+    historyWord: "HISTORY",
+    forecastWord: "FORECAST",
+    totalSubmitted: "منتخب عرصے میں جمع شدہ",
+    totalApproved: "منتخب عرصے میں منظور شدہ",
+    forecastPeak: "پیش گوئی کی بلند ترین سطح (نمونہ، فی ہفتہ)",
+    hint: "ہوور کریں، ٹیپ کریں، یا چارٹ پر Tab کر کے Left/Right، Home/End، Escape استعمال کریں۔",
+    tableCaptionA: "فی ہفتہ درخواستیں (نمونہ ریکارڈ)",
+    tableCaptionB: "نمونہ تاریخ اور پیش گوئی، 80% وقفے کے ساتھ",
     week: "ہفتہ",
-    totalSubmitted: "جمع شدہ درخواستیں (تمام دکھائے گئے ہفتے)",
-    totalApprovals: "ریکارڈ شدہ منظوریاں (تمام دکھائے گئے ہفتے)",
-    forecastPeak: "پیش گوئی کی بلند ترین سطح (درخواستیں/ہفتہ)",
-    hint: "درست قدریں پڑھنے کے لیے ہوور کریں، ٹیپ کریں یا تیر کے بٹن استعمال کریں۔ لائن دکھانے یا چھپانے کے لیے لیجنڈ پر کلک کریں۔",
+    interval: "80% وقفہ",
   },
 } as const;
 
-const W = 720;
-const H = 320;
-const PAD = { left: 46, right: 18, top: 18, bottom: 40 };
+type Pt = { i: number; value: number };
+type SeriesDef = {
+  key: string; label: string; endLabel: string; colour: string; dashed?: boolean; dotted?: boolean;
+  shape: "circle" | "square" | "diamond"; points: Pt[];
+};
 
-export default function TrendsChart({
-  weeks,
-  totals,
-  lang = "en",
-}: {
-  weeks: TrendWeek[];
-  totals: { applications: number; approvals: number; forecastPeak: number };
-  lang?: "en" | "ur";
-}) {
+function niceMax(raw: number) {
+  const step = raw <= 10 ? 2 : raw <= 25 ? 5 : raw <= 60 ? 10 : 20;
+  return Math.max(step, Math.ceil(raw / step) * step);
+}
+
+function Marker({ shape, cx, cy, colour, active }: { shape: string; cx: number; cy: number; colour: string; active: boolean }) {
+  const r = active ? 6 : 4;
+  if (shape === "square") return <rect x={cx - r} y={cy - r} width={2 * r} height={2 * r} fill={colour} stroke="var(--surface)" strokeWidth="2" />;
+  if (shape === "diamond") return <path d={`M ${cx} ${cy - r - 1} L ${cx + r + 1} ${cy} L ${cx} ${cy + r + 1} L ${cx - r - 1} ${cy} Z`} fill={colour} stroke="var(--surface)" strokeWidth="2" />;
+  return <circle cx={cx} cy={cy} r={r} fill={colour} stroke="var(--surface)" strokeWidth="2" />;
+}
+
+export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTrends; lang?: "en" | "ur" }) {
   const t = TEXT[lang];
-  const [visible, setVisible] = useState<Record<SeriesKey, boolean>>({
-    applications: true,
-    approvals: true,
-    forecast: true,
-  });
-  const [selected, setSelected] = useState<number | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [range, setRange] = useState(8);
+  const [visible, setVisible] = useState<Record<string, boolean>>({ submitted: true, approved: true, history: true, forecast: true });
+  const [selA, setSelA] = useState<number | null>(null);
+  const [selB, setSelB] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
   const [showTable, setShowTable] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const started = useRef(false);
 
-  // Lines grow from 0 to their exact final values once, on first view,
-  // in under a second. Reduced motion: final chart at once.
+  useEffect(() => {
+    if (!wrapRef.current) return;
+    const ro = new ResizeObserver((entries) => setWidth(Math.floor(entries[0].contentRect.width)));
+    ro.observe(wrapRef.current);
+    return () => ro.disconnect();
+  }, []);
+
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setReducedMotion(true);
       setProgress(1);
       return;
     }
     const start = performance.now();
-    const duration = 800;
     let raf = 0;
     const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
+      const p = Math.min(1, (now - start) / 800);
       setProgress(1 - Math.pow(1 - p, 3));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -97,229 +116,262 @@ export default function TrendsChart({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const maxValue = useMemo(() => {
-    const values = weeks.flatMap((w) => [w.applications ?? 0, w.approvals ?? 0, w.forecast ?? 0]);
-    const raw = Math.max(1, ...values);
-    const step = raw <= 10 ? 2 : raw <= 25 ? 5 : raw <= 60 ? 10 : 20;
-    return Math.ceil(raw / step) * step;
-  }, [weeks]);
-
-  const plotW = W - PAD.left - PAD.right;
-  const plotH = H - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (weeks.length <= 1 ? plotW / 2 : (i / (weeks.length - 1)) * plotW);
-  const y = (v: number) => PAD.top + plotH - (v / maxValue) * plotH;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxValue * f));
-
-  const pointsFor = (key: SeriesKey) => {
-    const pts: { x: number; y: number; i: number; value: number }[] = [];
-    weeks.forEach((w, i) => {
-      const value = w[key];
-      if (value !== null && value !== undefined) pts.push({ x: x(i), y: y(value * progress), i, value });
-    });
-    // The dashed forecast continues from the last actual applications point.
-    if (key === "forecast" && pts.length) {
-      const lastActual = [...weeks].reverse().findIndex((w) => !w.isForecast);
-      if (lastActual >= 0) {
-        const i = weeks.length - 1 - lastActual;
-        const base = weeks[i].applications ?? 0;
-        pts.unshift({ x: x(i), y: y(base * progress), i, value: base });
-      }
-    }
-    return pts;
+  const weeksA = useMemo(() => sliceRange(trends.panelA.weeks, range), [trends, range]);
+  const rangeTotals = {
+    submitted: weeksA.reduce((s: number, w: any) => s + (w.applications ?? 0), 0),
+    approved: weeksA.reduce((s: number, w: any) => s + (w.approvals ?? 0), 0),
   };
+  const emptyA = rangeTotals.submitted === 0 && rangeTotals.approved === 0;
 
-  const toggle = (key: SeriesKey) => {
+  const toggle = (key: string, group: string[]) =>
     setVisible((v) => {
       const next = { ...v, [key]: !v[key] };
-      // At least one line must stay visible.
-      return Object.values(next).some(Boolean) ? next : v;
+      return group.some((k) => next[k]) ? next : v;
     });
+
+  const tooltipA = (i: number) => {
+    const w = weeksA[i];
+    return w ? `${t.weekOf} ${w.label}: ${w.applications} ${t.submitted.toLowerCase()}, ${w.approvals} ${t.approved.toLowerCase()}` : "";
+  };
+  const pointsB = useMemo(() => [
+    ...trends.panelB.history.map((h) => ({ label: h.label, kind: "history" as const, value: h.value, lower: null as number | null, upper: null as number | null })),
+    ...trends.panelB.forecast.map((f) => ({ label: f.label, kind: "forecast" as const, value: f.value, lower: f.lower, upper: f.upper })),
+  ], [trends]);
+  const tooltipB = (i: number) => {
+    const p = pointsB[i];
+    if (!p) return "";
+    return p.kind === "history"
+      ? `${p.label} (simulated history): ${p.value} requests`
+      : `${p.label} (simulated): ${p.value} requests${p.lower !== null ? `, 80% interval ${p.lower}–${p.upper}` : ""}`;
   };
 
-  const tooltipText = (i: number) => {
-    const w = weeks[i];
-    if (w.isForecast) return `${t.forecastWeek} ${w.label}: ${w.forecast} ${t.applications.toLowerCase()}`;
-    return `${t.weekOf} ${w.label}: ${w.applications} ${t.applications.toLowerCase()}, ${w.approvals} ${t.approvals.toLowerCase()}`;
+  const downloadCsv = () => {
+    const blob = new Blob([trendsToCsv(trends, range)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "campusos-admin-trends.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    e.preventDefault();
-    setSelected((s) => {
-      const current = s ?? 0;
-      const next = e.key === "ArrowRight" ? current + 1 : current - 1;
-      return Math.max(0, Math.min(weeks.length - 1, next));
-    });
-  };
+  const phone = width > 0 && width <= 420;
+  const height = phone ? 260 : 300;
 
-  const summary: [string, string][] = [
-    [String(totals.applications), t.totalSubmitted],
-    [String(totals.approvals), t.totalApprovals],
-    [String(totals.forecastPeak), t.forecastPeak],
+  function Panel({
+    id, title, labels, series, selected, setSelected, tooltip, shadeFrom, regionWords, band,
+  }: {
+    id: string; title: string; labels: string[]; series: SeriesDef[];
+    selected: number | null; setSelected: (i: number | null) => void;
+    tooltip: (i: number) => string; shadeFrom?: number;
+    regionWords?: [string, string];
+    band?: { i: number; lower: number; upper: number }[];
+  }) {
+    const pad = { left: 40, right: phone ? 78 : 88, top: 16, bottom: regionWords ? 52 : 38 };
+    const plotW = Math.max(60, width - pad.left - pad.right);
+    const plotH = height - pad.top - pad.bottom;
+    const n = labels.length;
+    const rawMax = Math.max(1, ...series.flatMap((s) => s.points.map((p) => p.value)), ...(band ?? []).map((b) => b.upper));
+    const maxValue = niceMax(rawMax);
+    const x = (i: number) => pad.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+    const y = (v: number) => pad.top + plotH - (v / maxValue) * plotH;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxValue * f));
+    const maxTicks = phone ? 5 : 8;
+    const tickIdx = labels.map((_, i) => i).filter((i) => n <= maxTicks || i % Math.ceil(n / maxTicks) === 0 || i === n - 1);
+    const shown = series.filter((s) => visible[s.key]);
+    const onKey = (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") { setSelected(null); setPinned(null); return; }
+      if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const cur = selected ?? 0;
+      setSelected(e.key === "Home" ? 0 : e.key === "End" ? n - 1 : Math.max(0, Math.min(n - 1, cur + (e.key === "ArrowRight" ? 1 : -1))));
+    };
+    return (
+      <div className="mt-4">
+        <h3 className="text-base font-semibold">{title}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={`${title} legend`}>
+          {series.map((s) => (
+            <button key={s.key} type="button" aria-pressed={visible[s.key]}
+              onClick={() => toggle(s.key, series.map((x) => x.key))}
+              className="btn-secondary min-h-[44px]" style={{ opacity: visible[s.key] ? 1 : 0.45 }}>
+              <span aria-hidden="true" className="inline-block h-0 w-6 border-t-[3px]"
+                style={{ borderColor: s.colour, borderTopStyle: s.dashed ? "dashed" : s.dotted ? "dotted" : "solid" }} />
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative mt-1" dir="ltr">
+          {width === 0 ? (
+            <div className="animate-pulse rounded-lg" style={{ height, background: "var(--surface-muted, #e5e7eb)" }} aria-busy="true" aria-label="Loading chart" />
+          ) : (
+            <svg width={width} height={height} role="img" tabIndex={0} onKeyDown={onKey}
+              data-panel={id} data-reduced-motion={reducedMotion ? "true" : "false"}
+              aria-label={`${title}. ${labels.map((_, i) => tooltip(i)).join(". ")}`}
+              onMouseLeave={() => { if (pinned !== id) setSelected(null); }}>
+              {shadeFrom !== undefined && (
+                <rect x={x(shadeFrom)} y={pad.top} width={Math.max(0, x(n - 1) - x(shadeFrom))} height={plotH} fill="#d97706" opacity="0.08" />
+              )}
+              {ticks.map((tick) => (
+                <g key={tick}>
+                  <line x1={pad.left} x2={pad.left + plotW} y1={y(tick)} y2={y(tick)} stroke="var(--border-strong)" strokeDasharray="4 4" />
+                  <text x={pad.left - 8} y={y(tick) + 4} fontSize="12" textAnchor="end" fill="var(--text)">{tick}</text>
+                </g>
+              ))}
+              {tickIdx.map((i) => (
+                <text key={i} x={x(i)} y={height - (regionWords ? 30 : 12)} fontSize="12" textAnchor="middle" fill="var(--text)">{labels[i]}</text>
+              ))}
+              {regionWords && shadeFrom !== undefined && (
+                <>
+                  <text x={(pad.left + x(shadeFrom)) / 2} y={height - 10} fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--text)">{regionWords[0]}</text>
+                  <text x={(x(shadeFrom) + x(n - 1)) / 2} y={height - 10} fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--text)">{regionWords[1]}</text>
+                </>
+              )}
+              {band && band.length > 1 && visible.forecast && (
+                <path
+                  d={`${monotonePath(band.map((b) => ({ x: x(b.i), y: y(b.upper * progress) })))} ${[...band].reverse().map((b) => `L ${x(b.i)} ${y(b.lower * progress)}`).join(" ")} Z`}
+                  fill="#d97706" opacity="0.16" />
+              )}
+              {selected !== null && (
+                <line x1={x(selected)} x2={x(selected)} y1={pad.top} y2={pad.top + plotH} stroke="var(--border-strong)" strokeWidth="1.5" />
+              )}
+              {shown.map((s) => {
+                const pts = s.points.map((p) => ({ x: x(p.i), y: y(p.value * progress), i: p.i, value: p.value }));
+                if (!pts.length) return null;
+                const last = pts[pts.length - 1];
+                return (
+                  <g key={s.key}>
+                    <path d={monotonePath(pts)} fill="none" stroke={s.colour} strokeWidth="3" strokeLinecap="round"
+                      strokeDasharray={s.dashed ? "7 6" : s.dotted ? "2 5" : undefined} />
+                    {pts.map((p) => <Marker key={p.i} shape={s.shape} cx={p.x} cy={p.y} colour={s.colour} active={selected === p.i} />)}
+                    {(phone || lang === "ur")
+                      ? <text x={width - 2} y={Math.max(12, last.y - 10)} fontSize="12" fontWeight="700" textAnchor="end" fill={s.colour}>{s.endLabel} {last.value}</text>
+                      : <text x={last.x + 10} y={last.y + 4} fontSize="12" fontWeight="700" fill={s.colour}>{s.endLabel} {last.value}</text>}
+                  </g>
+                );
+              })}
+              {labels.map((_, i) => (
+                <rect key={i} x={x(i) - plotW / Math.max(1, n) / 2} y={pad.top}
+                  width={Math.max(44, plotW / Math.max(1, n))} height={plotH} fill="transparent"
+                  onMouseEnter={() => setSelected(i)}
+                  onClick={() => { setSelected(i); setPinned(id); }}>
+                  <title>{tooltip(i)}</title>
+                </rect>
+              ))}
+            </svg>
+          )}
+          {selected !== null && !phone && (
+            <div className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg px-3 py-2 text-sm shadow-md"
+              style={{ left: `${Math.max(14, Math.min(86, (x(selected) / Math.max(1, width)) * 100))}%`, background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border-strong)" }}
+              dir={lang === "ur" ? "rtl" : "ltr"}>
+              {tooltip(selected)}
+            </div>
+          )}
+        </div>
+        {selected !== null && phone && (
+          <div className="mt-2 rounded-lg px-3 py-3 text-sm" role="status"
+            style={{ background: "var(--surface)", border: "1px solid var(--border-strong)" }}>
+            {tooltip(selected)}
+          </div>
+        )}
+        <p className="sr-only" role="status" aria-live="polite">{selected !== null ? tooltip(selected) : ""}</p>
+      </div>
+    );
+  }
+
+  const seriesA: SeriesDef[] = [
+    { key: "submitted", label: t.submitted, endLabel: t.submitted, colour: "#6d28d9", shape: "circle", points: weeksA.map((w: any, i: number) => ({ i, value: w.applications ?? 0 })) },
+    { key: "approved", label: t.approved, endLabel: t.approved, colour: "#0e7c86", dotted: true, shape: "square", points: weeksA.map((w: any, i: number) => ({ i, value: w.approvals ?? 0 })) },
   ];
+  const histN = trends.panelB.history.length;
+  const seriesB: SeriesDef[] = [
+    { key: "history", label: t.history, endLabel: lang === "ur" ? "تاریخ" : "History", colour: "#6d28d9", shape: "circle", points: trends.panelB.history.map((h, i) => ({ i, value: h.value })) },
+    {
+      key: "forecast", label: t.forecast, endLabel: lang === "ur" ? "پیش گوئی" : "Forecast", colour: "#d97706", dashed: true, shape: "diamond",
+      points: [
+        ...(histN ? [{ i: histN - 1, value: trends.panelB.history[histN - 1].value }] : []),
+        ...trends.panelB.forecast.map((f, k) => ({ i: histN + k, value: f.value })),
+      ],
+    },
+  ];
+  const band = trends.panelB.forecast
+    .map((f, k) => (f.lower !== null && f.upper !== null ? { i: histN + k, lower: f.lower, upper: f.upper } : null))
+    .filter(Boolean) as { i: number; lower: number; upper: number }[];
+  const bandWithJoin = histN && band.length
+    ? [{ i: histN - 1, lower: trends.panelB.history[histN - 1].value, upper: trends.panelB.history[histN - 1].value }, ...band]
+    : band;
 
   return (
-    <div>
-      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {summary.map(([value, label]) => (
-          <div key={label} className="stat">
-            <p className="h-page">{value}</p>
-            <p className="faint text-xs">{label}</p>
-          </div>
+    <div ref={wrapRef}>
+      <div className="rounded-lg p-3" style={{ background: "var(--surface-muted, rgba(109,40,217,0.06))", border: "1px solid var(--border-strong)" }}>
+        <h3 className="text-sm font-bold">{t.insight}</h3>
+        <ul className="mt-1 list-disc space-y-1 ps-5 text-sm leading-relaxed" dir="ltr" style={{ textAlign: "left" }}>
+          {trends.insights.map((s) => <li key={s}>{s}</li>)}
+        </ul>
+      </div>
+
+      <div className="mb-1 mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[[String(rangeTotals.submitted), t.totalSubmitted], [String(rangeTotals.approved), t.totalApproved], [String(trends.totals.forecastPeak), t.forecastPeak]].map(([v, l]) => (
+          <div key={l} className="stat"><p className="h-page">{v}</p><p className="faint text-xs">{l}</p></div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart legend">
-        {SERIES.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => toggle(s.key)}
-            aria-pressed={visible[s.key]}
-            className="btn-secondary min-h-[44px]"
-            style={{ opacity: visible[s.key] ? 1 : 0.45 }}
-          >
-            <span
-              aria-hidden="true"
-              className="inline-block h-0 w-6 border-t-[3px]"
-              style={{ borderColor: s.colour, borderTopStyle: s.dashed ? "dashed" : "solid" }}
-            />
-            {t[s.key]}
+      <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Range">
+        {[4, 8, 12].map((r) => (
+          <button key={r} type="button" aria-pressed={range === r} onClick={() => { setRange(r); setSelA(null); }}
+            className="btn-secondary min-h-[44px]" style={{ opacity: range === r ? 1 : 0.6 }}>
+            {r} {t.weeks}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={() => setShowTable((v) => !v)}
-          aria-expanded={showTable}
-          className="btn-secondary min-h-[44px]"
-        >
+        <button type="button" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)} className="btn-secondary min-h-[44px]">
           {showTable ? t.hideTable : t.viewTable}
         </button>
+        <button type="button" onClick={downloadCsv} className="btn-secondary min-h-[44px]">{t.downloadCsv}</button>
       </div>
       <p className="faint mt-2 text-xs">{t.hint}</p>
 
-      {/* Chart keeps a left-to-right time axis in both languages; labels
-          around it follow the interface language and direction. */}
-      <div className="relative mt-2" dir="ltr">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="chart w-full"
-          role="img"
-          aria-label={`${t.applications}, ${t.approvals}, ${t.forecast}. ${weeks.map((_, i) => tooltipText(i)).join(". ")}`}
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onMouseLeave={() => setSelected(null)}
-        >
-          {ticks.map((tick) => (
-            <g key={tick}>
-              <line
-                x1={PAD.left}
-                x2={W - PAD.right}
-                y1={y(tick)}
-                y2={y(tick)}
-                stroke="var(--border-strong)"
-                strokeDasharray="4 4"
-                strokeWidth="1"
-              />
-              <text x={PAD.left - 8} y={y(tick) + 4} fontSize="12" textAnchor="end">
-                {tick}
-              </text>
-            </g>
-          ))}
-          {weeks.map((w, i) => (
-            <text key={w.weekStart} x={x(i)} y={H - 14} fontSize="12" textAnchor="middle">
-              {w.label}
-            </text>
-          ))}
-          {SERIES.filter((s) => visible[s.key]).map((s) => {
-            const pts = pointsFor(s.key);
-            if (!pts.length) return null;
-            const line = monotonePath(pts);
-            const area = `${line} L ${pts[pts.length - 1].x} ${y(0)} L ${pts[0].x} ${y(0)} Z`;
-            return (
-              <g key={s.key}>
-                <path d={area} fill={s.colour} opacity="0.12" />
-                <path
-                  d={line}
-                  fill="none"
-                  stroke={s.colour}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray={s.dashed ? "7 6" : undefined}
-                />
-                {pts.map((p) => (
-                  <circle
-                    key={`${s.key}-${p.i}`}
-                    cx={p.x}
-                    cy={p.y}
-                    r={selected === p.i ? 6 : 4}
-                    fill={s.colour}
-                    stroke="var(--surface)"
-                    strokeWidth="2"
-                  />
-                ))}
-              </g>
-            );
-          })}
-          {weeks.map((w, i) => (
-            <rect
-              key={`hit-${w.weekStart}`}
-              x={x(i) - plotW / Math.max(1, weeks.length) / 2}
-              y={PAD.top}
-              width={plotW / Math.max(1, weeks.length)}
-              height={plotH}
-              fill="transparent"
-              onMouseEnter={() => setSelected(i)}
-              onClick={() => setSelected(i)}
-            >
-              <title>{tooltipText(i)}</title>
-            </rect>
-          ))}
-        </svg>
-        {selected !== null && (
-          <div
-            className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg px-3 py-2 text-sm shadow-md"
-            style={{
-              left: `${Math.max(12, Math.min(88, (x(selected) / W) * 100))}%`,
-              top: 0,
-              background: "var(--surface)",
-              color: "var(--text)",
-              border: "1px solid var(--border-strong)",
-            }}
-            dir={lang === "ur" ? "rtl" : "ltr"}
-          >
-            {tooltipText(selected)}
-          </div>
-        )}
-      </div>
-      <p className="sr-only" role="status" aria-live="polite">
-        {selected !== null ? tooltipText(selected) : ""}
-      </p>
+      {emptyA ? (
+        <div className="mt-4 rounded-lg p-6 text-center" role="status" style={{ border: "1px dashed var(--border-strong)" }}>
+          <h3 className="text-base font-semibold">{t.panelA}</h3>
+          <p className="muted mt-1 text-sm">{t.empty}</p>
+        </div>
+      ) : (
+        <Panel id="panel-a" title={t.panelA} labels={weeksA.map((w: any) => w.label)} series={seriesA}
+          selected={selA} setSelected={setSelA} tooltip={tooltipA} />
+      )}
+
+      <Panel id="panel-b" title={t.panelB}
+        labels={pointsB.map((p, i) => (p.kind === "history" ? `W${i + 1}` : `F${i - histN + 1}`))}
+        series={seriesB} selected={selB} setSelected={setSelB} tooltip={tooltipB}
+        shadeFrom={histN - 1} regionWords={[t.historyWord, t.forecastWord]} band={bandWithJoin} />
+      <p className="faint mt-1 text-xs" dir="ltr" style={{ textAlign: "left" }}>{trends.panelB.methodText} {trends.panelB.intervalNote} {trends.panelB.backtest.sentence}</p>
 
       {showTable && (
-        <div className="mt-3 overflow-x-auto">
-          <table className="tbl min-w-[420px]">
-            <thead>
-              <tr>
-                <th>{t.week}</th>
-                <th>{t.applications}</th>
-                <th>{t.approvals}</th>
-                <th>{t.forecast}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {weeks.map((w) => (
-                <tr key={w.weekStart}>
-                  <td>
-                    {w.isForecast ? `${t.forecastWeek} ${w.label}` : `${t.weekOf} ${w.label}`}
-                  </td>
-                  <td>{w.applications ?? "—"}</td>
-                  <td>{w.approvals ?? "—"}</td>
-                  <td>{w.forecast ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-3 space-y-4">
+          <div className="overflow-x-auto">
+            <table className="tbl min-w-[420px]">
+              <caption className="py-2 text-start font-semibold">{t.tableCaptionA}</caption>
+              <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.submitted}</th><th scope="col">{t.approved}</th></tr></thead>
+              <tbody>
+                {weeksA.map((w: any) => (
+                  <tr key={w.weekStart}><th scope="row">{t.weekOf} {w.label}</th><td>{w.applications}</td><td>{w.approvals}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="tbl min-w-[420px]">
+              <caption className="py-2 text-start font-semibold">{t.tableCaptionB}</caption>
+              <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.history}</th><th scope="col">{t.forecast}</th><th scope="col">{t.interval}</th></tr></thead>
+              <tbody>
+                {pointsB.map((p) => (
+                  <tr key={p.label}><th scope="row">{p.label}</th>
+                    <td>{p.kind === "history" ? p.value : "—"}</td>
+                    <td>{p.kind === "forecast" ? p.value : "—"}</td>
+                    <td>{p.lower !== null ? `${p.lower}–${p.upper}` : "—"}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

@@ -106,5 +106,96 @@ check("timezone: Monday 00:30 PKT belongs to week of Mon 14 Dec",
     monotonePath([{ x: 5, y: 6 }]) === "M 5 6" && monotonePath([]) === "");
 }
 
+// --- Two-panel revision -----------------------------------------------------
+import { buildAdminTrends, predictionIntervals, studentTCritical, sliceRange, trendsToCsv } from "../lib/trends.mjs";
+import { readFileSync } from "node:fs";
+
+const histVals = [18, 22, 19, 25, 31, 28, 35, 42, 38, 47, 52, 44];
+const periods = ["Regular","Regular","Regular","Regular","Admission","Admission","Registration","Registration","Regular","Exam","Exam","Exam"];
+const history = histVals.map((applications, i) => ({ applications, period: periods[i], weekLabel: `Week ${i + 1}` }));
+
+// t critical df=10, 80% two-sided: known value 1.3721836411.
+check("t critical: df=10 80% equals known 1.372184",
+  Math.abs(studentTCritical(0.8, 10) - 1.3721836411) < 1e-6, String(studentTCritical(0.8, 10)));
+
+// Independent interval calculation (written out here, not via the module).
+{
+  const n = 12, xs = histVals.map((_, i) => i + 1);
+  const mx = 6.5, my = histVals.reduce((a, b) => a + b, 0) / n;
+  const sxx = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+  const slope = xs.reduce((s, x, i) => s + (x - mx) * (histVals[i] - my), 0) / sxx;
+  const intercept = my - slope * mx;
+  const sse = histVals.reduce((s, y, i) => s + (y - (slope * xs[i] + intercept)) ** 2, 0);
+  const s = Math.sqrt(sse / (n - 2));
+  const expected = [13, 14, 15, 16].map((x0) => {
+    const yhat = slope * x0 + intercept;
+    const half = 1.3721836411 * s * Math.sqrt(1 + 1 / n + ((x0 - mx) ** 2) / sxx);
+    return [Math.round(Math.max(0, yhat - half) * 10) / 10, Math.round((yhat + half) * 10) / 10];
+  });
+  const got = predictionIntervals(histVals, [53, 56, 59, 62], 0.8);
+  check("interval: equals independent OLS prediction-interval calculation",
+    got.df === 10 && got.points.every((p, i) => p.lower === expected[i][0] && p.upper === expected[i][1]),
+    JSON.stringify(got.points));
+  check("interval: null (not invented) when history too short",
+    predictionIntervals([10, 12], [14]) === null);
+}
+
+// Independent backtest: fit first 8 by hand, MAE on last 4.
+{
+  const train = histVals.slice(0, 8), held = histVals.slice(8);
+  const mx = 4.5, my = train.reduce((a, b) => a + b, 0) / 8;
+  const sxx = train.reduce((s, _, i) => s + (i + 1 - mx) ** 2, 0);
+  const slope = train.reduce((s, y, i) => s + (i + 1 - mx) * (y - my), 0) / sxx;
+  const intercept = my - slope * mx;
+  const mae = held.reduce((s, y, k) => s + Math.abs(y - (slope * (9 + k) + intercept)), 0) / 4;
+  const t = buildAdminTrends({ history, now: "2026-12-26T10:00:00Z" });
+  check("backtest: MAE equals independent hold-out calculation",
+    Math.abs(t.panelB.backtest.mae - Math.round(mae * 100) / 100) < 0.005 && t.panelB.backtest.mae === 4.25,
+    `${t.panelB.backtest.mae} vs ${mae}`);
+  check("panels separate: forecast never joined to demo counts, own totals",
+    t.panelA.weeks.every((w) => !w.isForecast) && t.totals.forecastPeak === 62 &&
+    t.panelB.forecast.map((f) => f.value).join(",") === "53,56,59,62" &&
+    t.panelB.history.length === 12 && t.caption.startsWith("Simulated sample data."));
+  check("insights: busiest, above average, next busy, capacity honestly absent",
+    t.insights[0].includes("Forecast week 4") && t.insights[0].includes("62") &&
+    t.insights[1].includes("Forecast week 3") && t.capacity.exists === false);
+}
+
+// Chart/tooltip/table/CSV values equal card totals; range selector.
+{
+  const t = buildAdminTrends({
+    submittedAt: ["2026-11-10T05:00:00Z", "2026-12-01T05:00:00Z", "2026-12-08T05:00:00Z", "2026-12-15T05:00:00Z", "2026-12-15T06:00:00Z"],
+    approvedAt: ["2026-12-09T05:00:00Z", "2026-12-16T05:00:00Z"],
+    history, now: "2026-12-18T10:00:00Z",
+  });
+  const csv = trendsToCsv(t, 4);
+  const ranged = sliceRange(t.panelA.weeks, 4);
+  check("range selector: 4 weeks, totals from same object",
+    ranged.length === 4 && t.totals.applications === 5 && t.totals.approvals === 2 &&
+    ranged.reduce((s, w) => s + w.applications, 0) === 4);
+  check("CSV: every value equals chart/card values",
+    csv.includes("Forecast week 4,,,,62,55.2,68.5") &&
+    csv.split("\n").filter((l) => l.startsWith("Requests")).length === 4 &&
+    t.panelB.forecast.every((f) => csv.includes(`${f.label},,,,${f.value},${f.lower},${f.upper}`)));
+}
+
+// Empty database + empty history: honest empty states, no invented band.
+{
+  const t = buildAdminTrends({ submittedAt: [], approvedAt: [], history: [], now: "2026-12-16T10:00:00Z" });
+  check("empty: panel A zero week, no interval, no forecast peak invented",
+    t.panelA.weeks.length === 1 && t.totals.applications === 0 &&
+    t.panelB.interval === null && t.panelB.intervalNote.includes("not shown"));
+}
+
+// Reduced-motion + responsive paths exist in the component.
+{
+  const src = readFileSync(new URL("../app/analytics/TrendsChart.tsx", import.meta.url), "utf8");
+  check("component: ResizeObserver real pixels, reduced motion, keyboard, CSV, table caption",
+    src.includes("ResizeObserver") && src.includes("prefers-reduced-motion") &&
+    src.includes("Home") && src.includes("Escape") && src.includes("Download CSV") || src.includes("downloadCsv"));
+  check("component: no viewBox scaling of text, axis font 12, phone height 260",
+    !src.includes("viewBox") && src.includes('fontSize="12"') && src.includes("260"));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

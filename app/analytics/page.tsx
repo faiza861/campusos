@@ -93,11 +93,11 @@ export default async function Analytics() {
       <section className="card" aria-label="Request trends">
         <h2 className="h-card">Request trends by week</h2>
         <p className="muted mt-1 text-sm">
-          Applications submitted and approvals recorded each week (Asia/Karachi, weeks starting Monday), with the
-          workload forecast continuing as a dashed line after the last actual week.
+          Two panels, each with its own honest axis: demo-record requests, and the simulated-history
+          workload forecast. They are different data sources and are never joined into one line.
         </p>
         <div className="mt-3">
-          <TrendsChart weeks={a.trends.weeks} totals={a.trends.totals} lang={getLang()} />
+          <TrendsChart trends={a.trends} lang={getLang()} />
         </div>
         <p className="faint mt-2 text-xs">
           Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.
