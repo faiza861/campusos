@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 // @ts-ignore - plain .mjs module, unit-tested directly by scripts/test-trends.mjs
-import { monotonePath, sliceRange, trendsToCsv } from "@/lib/trends.mjs";
+import { monotonePath, niceTicks, sliceRange, trendsToCsv } from "@/lib/trends.mjs";
 import type { AdminTrends } from "@/lib/trends";
 
 const TEXT = {
@@ -45,8 +45,8 @@ const TEXT = {
     hideTable: "جدول چھپائیں",
     downloadCsv: "CSV ڈاؤن لوڈ کریں",
     empty: "اس عرصے میں کوئی درخواست نہیں",
-    historyWord: "HISTORY",
-    forecastWord: "FORECAST",
+    historyWord: "تاریخ",
+    forecastWord: "پیش گوئی",
     totalSubmitted: "منتخب عرصے میں جمع شدہ",
     totalApproved: "منتخب عرصے میں منظور شدہ",
     forecastPeak: "پیش گوئی کی بلند ترین سطح (نمونہ، فی ہفتہ)",
@@ -64,10 +64,6 @@ type SeriesDef = {
   shape: "circle" | "square" | "diamond"; points: Pt[];
 };
 
-function niceMax(raw: number) {
-  const step = raw <= 10 ? 2 : raw <= 25 ? 5 : raw <= 60 ? 10 : 20;
-  return Math.max(step, Math.ceil(raw / step) * step);
-}
 
 function Marker({ shape, cx, cy, colour, active }: { shape: string; cx: number; cy: number; colour: string; active: boolean }) {
   const r = active ? 6 : 4;
@@ -86,6 +82,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
   const [selB, setSelB] = useState<number | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const [showTable, setShowTable] = useState(false);
+  const [insightOpen, setInsightOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const started = useRef(false);
@@ -131,15 +128,20 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
 
   const tooltipA = (i: number) => {
     const w = weeksA[i];
-    return w ? `${t.weekOf} ${w.label}: ${w.applications} ${t.submitted.toLowerCase()}, ${w.approvals} ${t.approved.toLowerCase()}` : "";
+    return w ? `${t.weekOf} ${lang === "ur" ? w.labelUr : w.label}: ${w.applications} ${t.submitted.toLowerCase()}, ${w.approvals} ${t.approved.toLowerCase()}` : "";
   };
   const pointsB = useMemo(() => [
-    ...trends.panelB.history.map((h) => ({ label: h.label, kind: "history" as const, value: h.value, lower: null as number | null, upper: null as number | null })),
-    ...trends.panelB.forecast.map((f) => ({ label: f.label, kind: "forecast" as const, value: f.value, lower: f.lower, upper: f.upper })),
+    ...trends.panelB.history.map((h) => ({ label: h.label, labelUr: h.labelUr, kind: "history" as const, value: h.value, lower: null as number | null, upper: null as number | null })),
+    ...trends.panelB.forecast.map((f) => ({ label: f.label, labelUr: f.labelUr, kind: "forecast" as const, value: f.value, lower: f.lower, upper: f.upper })),
   ], [trends]);
   const tooltipB = (i: number) => {
     const p = pointsB[i];
     if (!p) return "";
+    if (lang === "ur") {
+      return p.kind === "history"
+        ? `${p.labelUr} (نمونہ تاریخ): ${p.value} درخواستیں`
+        : `${p.labelUr} (نمونہ): ${p.value} درخواستیں${p.lower !== null ? `، 80% وقفہ ${p.lower}–${p.upper}` : ""}`;
+    }
     return p.kind === "history"
       ? `${p.label} (simulated history): ${p.value} requests`
       : `${p.label} (simulated): ${p.value} requests${p.lower !== null ? `, 80% interval ${p.lower}–${p.upper}` : ""}`;
@@ -172,10 +174,10 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
     const plotH = height - pad.top - pad.bottom;
     const n = labels.length;
     const rawMax = Math.max(1, ...series.flatMap((s) => s.points.map((p) => p.value)), ...(band ?? []).map((b) => b.upper));
-    const maxValue = niceMax(rawMax);
+    const ticks = niceTicks(rawMax);
+    const maxValue = ticks[ticks.length - 1];
     const x = (i: number) => pad.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
     const y = (v: number) => pad.top + plotH - (v / maxValue) * plotH;
-    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxValue * f));
     const maxTicks = phone ? 5 : 8;
     const tickIdx = labels.map((_, i) => i).filter((i) => n <= maxTicks || i % Math.ceil(n / maxTicks) === 0 || i === n - 1);
     const shown = series.filter((s) => visible[s.key]);
@@ -185,6 +187,8 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
       e.preventDefault();
       const cur = selected ?? 0;
       setSelected(e.key === "Home" ? 0 : e.key === "End" ? n - 1 : Math.max(0, Math.min(n - 1, cur + (e.key === "ArrowRight" ? 1 : -1))));
+      // Panel re-renders on selection; restore focus so repeated arrows keep working.
+      requestAnimationFrame(() => document.querySelector<SVGSVGElement>(`svg[data-panel="${id}"]`)?.focus());
     };
     return (
       <div className="mt-4">
@@ -262,18 +266,18 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
           {selected !== null && !phone && (
             <div className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg px-3 py-2 text-sm shadow-md"
               style={{ left: `${Math.max(14, Math.min(86, (x(selected) / Math.max(1, width)) * 100))}%`, background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border-strong)" }}
-              dir={lang === "ur" ? "rtl" : "ltr"}>
+              dir="auto">
               {tooltip(selected)}
             </div>
           )}
         </div>
         {selected !== null && phone && (
-          <div className="mt-2 rounded-lg px-3 py-3 text-sm" role="status"
+          <div className="mt-2 rounded-lg px-3 py-3 text-sm" role="status" dir="auto"
             style={{ background: "var(--surface)", border: "1px solid var(--border-strong)" }}>
             {tooltip(selected)}
           </div>
         )}
-        <p className="sr-only" role="status" aria-live="polite">{selected !== null ? tooltip(selected) : ""}</p>
+        <p className="sr-only" role="status" aria-live="polite" dir="auto">{selected !== null ? tooltip(selected) : ""}</p>
       </div>
     );
   }
@@ -300,21 +304,25 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
     ? [{ i: histN - 1, lower: trends.panelB.history[histN - 1].value, upper: trends.panelB.history[histN - 1].value }, ...band]
     : band;
 
-  return (
-    <div ref={wrapRef}>
+  const insightCards = (
+    <>
       <div className="rounded-lg p-3" style={{ background: "var(--surface-muted, rgba(109,40,217,0.06))", border: "1px solid var(--border-strong)" }}>
         <h3 className="text-sm font-bold">{t.insight}</h3>
-        <ul className="mt-1 list-disc space-y-1 ps-5 text-sm leading-relaxed" dir="ltr" style={{ textAlign: "left" }}>
-          {trends.insights.map((s) => <li key={s}>{s}</li>)}
+        <ul className="mt-1 list-disc space-y-1 ps-5 text-sm leading-relaxed">
+          {(lang === "ur" ? trends.insightsUr : trends.insights).map((s) => <li key={s} dir="auto">{s}</li>)}
         </ul>
       </div>
-
       <div className="mb-1 mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[[String(rangeTotals.submitted), t.totalSubmitted], [String(rangeTotals.approved), t.totalApproved], [String(trends.totals.forecastPeak), t.forecastPeak]].map(([v, l]) => (
-          <div key={l} className="stat"><p className="h-page">{v}</p><p className="faint text-xs">{l}</p></div>
+          <div key={l} className="stat"><p className="h-page">{v}</p><p className="faint text-xs" dir="auto">{l}</p></div>
         ))}
       </div>
+    </>
+  );
 
+  return (
+    <div ref={wrapRef}>
+      {!phone && insightCards}
       <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Range">
         {[4, 8, 12].map((r) => (
           <button key={r} type="button" aria-pressed={range === r} onClick={() => { setRange(r); setSelA(null); }}
@@ -327,7 +335,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
         </button>
         <button type="button" onClick={downloadCsv} className="btn-secondary min-h-[44px]">{t.downloadCsv}</button>
       </div>
-      <p className="faint mt-2 text-xs">{t.hint}</p>
+      <p className="faint mt-2 text-xs" dir="auto">{t.hint}</p>
 
       {emptyA ? (
         <div className="mt-4 rounded-lg p-6 text-center" role="status" style={{ border: "1px dashed var(--border-strong)" }}>
@@ -335,36 +343,48 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
           <p className="muted mt-1 text-sm">{t.empty}</p>
         </div>
       ) : (
-        <Panel id="panel-a" title={t.panelA} labels={weeksA.map((w: any) => w.label)} series={seriesA}
+        <Panel id="panel-a" title={t.panelA} labels={weeksA.map((w: any) => (lang === "ur" ? w.labelUr : w.label))} series={seriesA}
           selected={selA} setSelected={setSelA} tooltip={tooltipA} />
       )}
 
       <Panel id="panel-b" title={t.panelB}
-        labels={pointsB.map((p, i) => (p.kind === "history" ? `W${i + 1}` : `F${i - histN + 1}`))}
+        labels={pointsB.map((p, i) => (lang === "ur" ? (phone ? (p.kind === "history" ? `ہ${i + 1}` : `پ${i - histN + 1}`) : (p.kind === "history" ? `ہفتہ ${i + 1}` : `پیش گوئی ${i - histN + 1}`)) : (p.kind === "history" ? `W${i + 1}` : `F${i - histN + 1}`)))}
         series={seriesB} selected={selB} setSelected={setSelB} tooltip={tooltipB}
         shadeFrom={histN - 1} regionWords={[t.historyWord, t.forecastWord]} band={bandWithJoin} />
-      <p className="faint mt-1 text-xs" dir="ltr" style={{ textAlign: "left" }}>{trends.panelB.methodText} {trends.panelB.intervalNote} {trends.panelB.backtest.sentence}</p>
+      <p className="faint mt-1 text-xs" dir="auto">{lang === "ur"
+        ? `${trends.panelB.methodTextUr} ${trends.panelB.intervalNoteUr} ${trends.panelB.backtest.sentenceUr}`
+        : `${trends.panelB.methodText} ${trends.panelB.intervalNote} ${trends.panelB.backtest.sentence}`}</p>
+
+      {phone && (
+        <div className="mt-3">
+          <button type="button" aria-expanded={insightOpen} onClick={() => setInsightOpen((v) => !v)}
+            className="btn-secondary min-h-[44px] w-full justify-between">
+            <span dir="auto">{t.insight}</span><span aria-hidden="true">{insightOpen ? "▴" : "▾"}</span>
+          </button>
+          {insightOpen && <div className="mt-2">{insightCards}</div>}
+        </div>
+      )}
 
       {showTable && (
         <div className="mt-3 space-y-4">
           <div className="overflow-x-auto">
             <table className="tbl min-w-[420px]">
-              <caption className="py-2 text-start font-semibold">{t.tableCaptionA}</caption>
+              <caption className="py-2 text-start font-semibold" dir="auto">{t.tableCaptionA}</caption>
               <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.submitted}</th><th scope="col">{t.approved}</th></tr></thead>
               <tbody>
                 {weeksA.map((w: any) => (
-                  <tr key={w.weekStart}><th scope="row">{t.weekOf} {w.label}</th><td>{w.applications}</td><td>{w.approvals}</td></tr>
+                  <tr key={w.weekStart}><th scope="row" dir="auto">{t.weekOf} {lang === "ur" ? w.labelUr : w.label}</th><td>{w.applications}</td><td>{w.approvals}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="overflow-x-auto">
             <table className="tbl min-w-[420px]">
-              <caption className="py-2 text-start font-semibold">{t.tableCaptionB}</caption>
+              <caption className="py-2 text-start font-semibold" dir="auto">{t.tableCaptionB}</caption>
               <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.history}</th><th scope="col">{t.forecast}</th><th scope="col">{t.interval}</th></tr></thead>
               <tbody>
                 {pointsB.map((p) => (
-                  <tr key={p.label}><th scope="row">{p.label}</th>
+                  <tr key={p.label}><th scope="row" dir="auto">{lang === "ur" ? p.labelUr : p.label}</th>
                     <td>{p.kind === "history" ? p.value : "—"}</td>
                     <td>{p.kind === "forecast" ? p.value : "—"}</td>
                     <td>{p.lower !== null ? `${p.lower}–${p.upper}` : "—"}</td></tr>

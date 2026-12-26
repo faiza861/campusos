@@ -4,6 +4,7 @@ import { pktWeekStart as pktWeekStartJs, buildWeeklyTrends as buildWeeklyTrendsJ
 export interface TrendWeek {
   weekStart: string;
   label: string;
+  labelUr: string;
   applications: number | null;
   approvals: number | null;
   forecast: number | null;
@@ -16,16 +17,19 @@ export interface AdminTrends {
     totals: { applications: number; approvals: number };
   };
   panelB: {
-    history: { index: number; label: string; value: number; period: string }[];
-    forecast: { index: number; label: string; value: number; period: string; lower: number | null; upper: number | null }[];
+    history: { index: number; label: string; labelUr: string; value: number; period: string }[];
+    forecast: { index: number; label: string; labelUr: string; value: number; period: string; lower: number | null; upper: number | null }[];
     historyAverage: number;
     interval: { level: number; df: number; tCritical: number; residualStdError: number; slope: number; intercept: number; formula: string } | null;
     intervalNote: string;
-    backtest: { holdoutWeeks: number; trainWeeks: number; mae: number | null; rmse: number | null; sentence: string };
+    intervalNoteUr: string;
+    backtest: { holdoutWeeks: number; trainWeeks: number; mae: number | null; rmse: number | null; sentence: string; sentenceUr: string };
     method: string;
     methodText: string;
+    methodTextUr: string;
   };
   insights: string[];
+  insightsUr: string[];
   capacity: { exists: boolean; note: string };
   totals: { applications: number; approvals: number; forecastPeak: number; historyAverage: number };
   caption: string;

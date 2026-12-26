@@ -107,7 +107,7 @@ check("timezone: Monday 00:30 PKT belongs to week of Mon 14 Dec",
 }
 
 // --- Two-panel revision -----------------------------------------------------
-import { buildAdminTrends, predictionIntervals, studentTCritical, sliceRange, trendsToCsv } from "../lib/trends.mjs";
+import { buildAdminTrends, niceTicks, predictionIntervals, studentTCritical, sliceRange, trendsToCsv } from "../lib/trends.mjs";
 import { readFileSync } from "node:fs";
 
 const histVals = [18, 22, 19, 25, 31, 28, 35, 42, 38, 47, 52, 44];
@@ -195,6 +195,41 @@ check("t critical: df=10 80% equals known 1.372184",
     src.includes("Home") && src.includes("Escape") && src.includes("Download CSV") || src.includes("downloadCsv"));
   check("component: no viewBox scaling of text, axis font 12, phone height 260",
     !src.includes("viewBox") && src.includes('fontSize="12"') && src.includes("260"));
+}
+
+
+// --- Small fixes: nice ticks, Urdu strings, phone layout, touch/keyboard ---
+{
+  check("nice ticks: 0,2,4,6 style, never 0,2,3,5,6",
+    JSON.stringify(niceTicks(6)) === "[0,2,4,6]" &&
+    JSON.stringify(niceTicks(68.5)) === "[0,20,40,60,80]" &&
+    JSON.stringify(niceTicks(3)) === "[0,1,2,3]" &&
+    JSON.stringify(niceTicks(47)) === "[0,10,20,30,40,50]" &&
+    niceTicks(0)[0] === 0 && niceTicks(6).every((v, i, a) => i === 0 || v - a[i - 1] === 2),
+    JSON.stringify([niceTicks(6), niceTicks(68.5), niceTicks(47)]));
+  const t = buildAdminTrends({
+    submittedAt: ["2026-12-15T05:00:00Z"], approvedAt: ["2026-12-16T05:00:00Z"],
+    history, now: "2026-12-26T10:00:00Z",
+  });
+  const urdu = /[\u0600-\u06FF]/;
+  check("urdu: insights, footnotes, week/forecast labels translated, numbers kept",
+    t.insightsUr.length === 4 && t.insightsUr.every((x) => urdu.test(x)) &&
+    t.insightsUr[0].includes("62") && t.insightsUr[0].includes("85.6%") &&
+    urdu.test(t.panelB.methodTextUr) && urdu.test(t.panelB.intervalNoteUr) &&
+    urdu.test(t.panelB.backtest.sentenceUr) && t.panelB.backtest.sentenceUr.includes("4.25") &&
+    t.panelA.weeks.some((w) => w.labelUr.includes("دسمبر")) &&
+    t.panelB.history[0].labelUr === "ہفتہ 1" && t.panelB.forecast[0].labelUr === "پیش گوئی ہفتہ 1",
+    JSON.stringify(t.insightsUr));
+  const src = readFileSync(new URL("../app/analytics/TrendsChart.tsx", import.meta.url), "utf8");
+  check("component: urdu HISTORY/FORECAST, dir=auto, niceTicks, phone charts-first collapsible",
+    src.includes('historyWord: "تاریخ"') && src.includes('forecastWord: "پیش گوئی"') &&
+    (src.match(/dir="auto"/g) || []).length >= 5 && src.includes("niceTicks(rawMax)") &&
+    src.includes("insightOpen") && src.includes("aria-expanded={insightOpen}") &&
+    src.indexOf("{phone && (") > src.indexOf('id="panel-b"'));
+  check("component: touch tap pins tooltip, arrows/Home/End/Escape handlers present",
+    src.includes("onClick={() => { setSelected(i); setPinned(id); }}") &&
+    src.includes('"ArrowRight"') && src.includes('"ArrowLeft"') &&
+    src.includes('"Home"') && src.includes('"End"') && src.includes('"Escape"'));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
