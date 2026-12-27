@@ -193,11 +193,26 @@ body { background: var(--bg); color: var(--text); font-size: 16px; line-height: 
   .step-tracker-body { align-items: center; }
 }
 
-/* Inline feedback boxes */
-.alert-success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); @apply rounded-lg px-3 py-2 text-sm; }
-.alert-error   { background: var(--error-bg);   border: 1px solid var(--error-border);   color: var(--error-text);   @apply rounded-lg px-3 py-2 text-sm; }
-.alert-warn    { background: var(--warn-bg);    border: 1px solid var(--warn-border);    color: var(--warn-text);    @apply rounded-lg px-3 py-2 text-sm; }
-.alert-info    { background: var(--info-bg);    border: 1px solid var(--info-border);    color: var(--info-text);    @apply rounded-lg px-3 py-2 text-sm; }
+/* Inline feedback boxes: icon + accent edge so kind reads at a glance,
+   never by colour alone (Batch 6) */
+.alert-success, .alert-error, .alert-warn, .alert-info {
+  position: relative; padding-inline-start: 2.25rem; font-weight: 500;
+  border-inline-start-width: 4px;
+}
+.alert-success::before, .alert-error::before, .alert-warn::before, .alert-info::before {
+  position: absolute; inset-inline-start: .65rem; top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 1.15rem; height: 1.15rem;
+  border-radius: 9999px; font-size: .72rem; font-weight: 800; line-height: 1;
+  background: currentColor;
+}
+.alert-success { background: var(--success-bg); border: 1px solid var(--success-border); border-inline-start: 4px solid var(--success-border); color: var(--success-text); @apply rounded-lg px-3 py-2 text-sm; padding-inline-start: 2.25rem; }
+.alert-success::before { content: "\2713"; color: var(--success-bg); }
+.alert-error   { background: var(--error-bg);   border: 1px solid var(--error-border);   border-inline-start: 4px solid var(--error-border);   color: var(--error-text);   @apply rounded-lg px-3 py-2 text-sm; padding-inline-start: 2.25rem; }
+.alert-error::before { content: "!"; color: var(--error-bg); }
+.alert-warn    { background: var(--warn-bg);    border: 1px solid var(--warn-border);    border-inline-start: 4px solid var(--warn-border);    color: var(--warn-text);    @apply rounded-lg px-3 py-2 text-sm; padding-inline-start: 2.25rem; }
+.alert-warn::before { content: "!"; color: var(--warn-bg); }
+.alert-info    { background: var(--info-bg);    border: 1px solid var(--info-border);    border-inline-start: 4px solid var(--info-border);    color: var(--info-text);    @apply rounded-lg px-3 py-2 text-sm; padding-inline-start: 2.25rem; }
+.alert-info::before { content: "i"; color: var(--info-bg); }
 
 /* Analytics chart axis labels follow the theme */
 .chart text { fill: var(--faint); }
@@ -300,6 +315,10 @@ body, .card, .stat, header, aside, .input, .btn-secondary, .tbl tbody tr {
   border-radius: .75rem; min-height: 1rem;
   background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
   background-size: 200% 100%; animation: campusos-shimmer 1.4s infinite linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  .toast-item { animation: none; }
 }
 
 /* Slim elegant scrollbars */
@@ -576,7 +595,7 @@ h1, h2, .h-page, .font-display { font-family: var(--font-serif), Georgia, serif;
 .dark .trends-shade{opacity:.1}
 .trends-band{fill:var(--trends-amber);opacity:.16}
 .dark .trends-band{opacity:.24}
-.trends-end-label{font-variant-numeric:tabular-nums}
+.trends-end-label{font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .trends-tooltip{position:absolute;top:8px;z-index:10;pointer-events:none;max-width:280px;min-width:160px;
   border:1px solid var(--border-strong);border-radius:var(--trends-radius);background:var(--surface);
   color:var(--text);box-shadow:0 8px 24px rgba(35,35,95,.16);padding:12px}

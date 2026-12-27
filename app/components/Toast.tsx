@@ -22,7 +22,8 @@ export default function Toaster() {
       const detail = (e as CustomEvent).detail as { message: string; kind: "success" | "error" };
       const id = ++seq;
       setItems((prev) => [...prev.slice(-2), { id, message: detail.message, kind: detail.kind }]);
-      setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), 5000);
+      // Errors stay longer so they can be read and acted on.
+      setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), detail.kind === "error" ? 8000 : 5000);
     }
     window.addEventListener("campusos-toast", onToast);
     return () => window.removeEventListener("campusos-toast", onToast);
@@ -34,14 +35,23 @@ export default function Toaster() {
       {items.map((t) => (
         <div
           key={t.id}
+          role={t.kind === "error" ? "alert" : undefined}
           className={
-            "toast-item pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg " +
+            "toast-item pointer-events-auto flex items-start gap-2.5 rounded-xl border border-s-4 px-4 py-3 text-sm font-medium shadow-lg " +
             (t.kind === "success"
-              ? "border-green-600/40 bg-[#0c2b1a] text-green-100"
-              : "border-red-500/40 bg-[#33131a] text-red-100")
+              ? "border-green-600/40 border-s-green-400 bg-[#0c2b1a] text-green-100"
+              : "border-red-500/40 border-s-red-400 bg-[#33131a] text-red-100")
           }
         >
-          <span aria-hidden="true">{t.kind === "success" ? "✓" : "!"}</span>
+          <span
+            aria-hidden="true"
+            className={
+              "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-extrabold " +
+              (t.kind === "success" ? "bg-green-400 text-[#0c2b1a]" : "bg-red-400 text-[#33131a]")
+            }
+          >
+            {t.kind === "success" ? "✓" : "!"}
+          </span>
           <span className="flex-1">{t.message}</span>
           <button
             type="button"

@@ -1,5 +1,5 @@
-import Loading from "../loading";
+import PageSkeleton from "../components/Skeletons";
 
 export default function RouteLoading() {
-  return <Loading />;
+  return <PageSkeleton variant="verify" />;
 }

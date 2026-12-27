@@ -292,7 +292,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
                     {selPt && <circle cx={selPt.x} cy={selPt.y} r="12" style={{ fill: s.colour }} opacity="0.18" aria-hidden="true" />}
                     {pts.map((p) => <Marker key={p.i} shape={s.shape} cx={p.x} cy={p.y} colour={s.colour} active={selected === p.i} />)}
                     {el && (el.atJoin
-                      ? <text className="trends-end-label" x={last.x - 10} y={last.y - 16} fontSize="12" fontWeight="700" textAnchor="end" style={{ fill: s.colour }}>{s.endLabel} {last.value}</text>
+                      ? <text className="trends-end-label" x={last.x - 10} y={last.y + 24} fontSize="12" fontWeight="700" textAnchor="end" style={{ fill: s.colour }}>{s.endLabel} {last.value}</text>
                       : <text className="trends-end-label" x={last.x + 10} y={el.ly} fontSize="12" fontWeight="700" style={{ fill: s.colour }}>{s.endLabel} {last.value}</text>)}
                   </g>
                 );

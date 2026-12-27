@@ -9,6 +9,8 @@ import { PageHeader, STATUS_LABEL, EmptyState, ActionCard } from "../ui";
 import PrintButton from "./PrintButton";
 import TrendsChart from "./TrendsChart";
 import { getLang } from "@/lib/lang";
+// @ts-ignore - plain JS module with unit tests
+import { tr } from "@/lib/i18n.mjs";
 import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 import Link from "next/link";
 // @ts-ignore - plain JS module with unit tests
@@ -25,6 +27,7 @@ export default async function Analytics() {
   if (!user) redirect("/");
   if (user.role !== "ADMIN") redirect("/dashboard");
 
+  const lang = await getLang();
   const a = await computeAnalytics();
   const insight = await generateInsight(a);
   const n = a.insightNumbers;
@@ -99,10 +102,10 @@ export default async function Analytics() {
           Demo-record requests and the simulated-history forecast — two panels, each with its own honest axis, never joined into one line.
         </p>
         <div className="mt-3">
-          <TrendsChart trends={a.trends} lang={await getLang()} />
+          <TrendsChart trends={a.trends} lang={lang} />
         </div>
-        <p className="faint mt-2 text-xs">
-          Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.
+        <p className="faint mt-2 text-xs" dir="auto">
+          {tr(lang, "Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.")}
         </p>
       </section>
 
