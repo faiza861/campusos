@@ -11,6 +11,7 @@ import { getLang } from "@/lib/lang";
 // @ts-ignore plain JS module
 import { tr } from "@/lib/i18n.mjs";
 import AutoRefresh from "./AutoRefresh";
+import StepTracker from "../components/StepTracker";
 
 export default async function TrackPage() {
   const user = await getSessionUser();
@@ -56,6 +57,7 @@ export default async function TrackPage() {
             {tk.rejectionReason && (
               <p dir="auto" className="alert-error" role="status"><b>{`${t("Reason")}:`}</b> <span dir="auto">{tk.rejectionReason}</span></p>
             )}
+            <StepTracker steps={tk.steps} lang={lang} />
             <ol dir="auto" className="space-y-2.5 text-sm">
               {tk.steps.map((s: any) => (
                 <li key={s.label} className="flex items-start gap-2">
