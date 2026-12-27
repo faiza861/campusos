@@ -135,7 +135,7 @@ export default function NoticeList({
               {" · "}
               <button
                 type="button"
-                className="inline-flex min-h-[40px] items-center font-medium text-violet-800 underline underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100"
+                className="inline-flex min-h-[44px] items-center font-medium text-violet-800 underline underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100"
                 onClick={() => {
                   setQuery("");
                   setCategory("All");
@@ -196,7 +196,7 @@ export default function NoticeList({
                   <p dir="auto" className="mt-1.5 text-sm text-slate-800 dark:text-slate-100">{n.aiSummary}</p>
                 </div>
                 <details className="mt-3">
-                  <summary className="inline-flex min-h-[40px] items-center text-sm font-medium text-violet-800 underline decoration-violet-300 underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100">
+                  <summary className="inline-flex min-h-[44px] items-center text-sm font-medium text-violet-800 underline decoration-violet-300 underline-offset-2 transition-colors hover:text-violet-950 active:text-violet-600 dark:text-violet-300 dark:hover:text-violet-100">
                     Read full notice
                   </summary>
                   <p dir="auto" className="mt-2 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">{n.body}</p>

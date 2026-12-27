@@ -27,6 +27,12 @@
   --warn-bg: #fffbeb;    --warn-border: #fde68a;    --warn-text: #78350f;
   --info-bg: #eeeafd;    --info-border: #ddd6fe;    --info-text: #3730a3;
   color-scheme: light;
+  /* Design tokens (Batch 2): one spacing/radius/touch scale for shared UI.
+     Values match the sizes already in use; no visual change intended. */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px;
+  --radius-sm: .5rem; --radius-md: .75rem; --radius-lg: 1rem; --radius-pill: 9999px;
+  --touch-target: 44px;
 }
 .dark {
   --bg: #12122b;
@@ -59,23 +65,23 @@ body { background: var(--bg); color: var(--text); font-size: 16px; line-height: 
   border: 1px solid var(--border);
   @apply rounded-2xl shadow-sm p-4 sm:p-5;
 }
-.btn { @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#23235f] text-white px-4 py-2 text-sm font-semibold transition-colors hover:bg-[#2e2e7a] active:bg-[#17173a] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500; }
+.btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#23235f] text-white px-4 py-2 text-sm font-semibold transition-colors hover:bg-[#2e2e7a] active:bg-[#17173a] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500; }
 .dark .btn { @apply bg-[#4f46a5] hover:bg-[#5b54b8] active:bg-[#3b3485]; }
 .btn-secondary {
   background: var(--surface); border: 1px solid var(--border-strong); color: var(--text);
-  @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500;
+  @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500;
 }
 .btn-secondary:hover { background: var(--info-bg); border-color: var(--link); }
 .btn-danger {
   background: var(--surface); border: 1px solid rgba(185,28,28,.45); color: #b91c1c;
-  @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400;
+  @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400;
 }
 .btn-danger:hover { background: #b91c1c; color: #fff; }
 .dark .btn-danger { border-color: rgba(254,205,211,.4); color: #fda4af; }
 .dark .btn-danger:hover { background: #b91c1c; color: #fff; }
 .input {
   background: var(--input-bg); border: 1px solid var(--border-strong); color: var(--text);
-  @apply min-h-[40px] w-full rounded-lg px-3 py-2 text-sm outline-none transition-shadow focus:border-violet-600 focus:ring-2 focus:ring-violet-300/60 disabled:opacity-60;
+  @apply min-h-[44px] w-full rounded-lg px-3 py-2 text-base outline-none transition-shadow focus:border-violet-600 focus:ring-2 focus:ring-violet-300/60 disabled:opacity-60;
 }
 .input::placeholder { color: var(--faint); }
 .label { color: var(--muted); @apply block text-sm font-semibold mb-1; }
@@ -175,7 +181,7 @@ body, .card, .stat, header, aside, .input, .btn-secondary, .tbl tbody tr {
 }
 
 /* Cards & stats: depth, accent edge, tabular figures */
-.card { box-shadow: var(--shadow-sm); border-radius: 1rem; }
+.card { box-shadow: var(--shadow-sm); border-radius: var(--radius-lg); }
 .card:hover { box-shadow: var(--shadow-md); }
 .stat { position: relative; overflow: hidden; text-align: left; }
 .stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--accent-grad); }
@@ -347,7 +353,7 @@ select.input { cursor: pointer; }
 select.input:disabled { cursor: not-allowed; }
 
 /* Comfortable tap targets for standalone action links (tables, cards) */
-.link-action { display: inline-flex; min-height: 40px; align-items: center; padding: 0 .25rem; }
+.link-action { display: inline-flex; min-height: var(--touch-target); align-items: center; padding: 0 .25rem; }
 
 /* Spinner shown inside busy buttons (aria-hidden; button text announces) */
 @keyframes campusos-spin { to { transform: rotate(360deg); } }
@@ -366,7 +372,7 @@ select.input:disabled { cursor: not-allowed; }
 
 /* Helpful empty states: message + next step, never a bare blank list */
 .empty-state {
-  border: 1px dashed var(--border-strong); border-radius: .75rem;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
   background: var(--surface-2); color: var(--muted);
   @apply px-4 py-5 text-center text-sm;
 }
@@ -384,7 +390,7 @@ select.input:disabled { cursor: not-allowed; }
 }
 
 /* UI polish 3: mobile tap targets (360px audit) */
-.crumb a { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 0.15rem; }
+.crumb a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: 0.15rem; }
 
 /* ---- Redesign phase 1: type scale, fonts, reusable pieces ------------- */
 h1, h2, .h-page, .font-display { font-family: var(--font-serif), Georgia, serif; }
@@ -392,12 +398,9 @@ h1, h2, .h-page, .font-display { font-family: var(--font-serif), Georgia, serif;
 .h-card { font-size: 1.125rem; line-height: 1.35; }
 [lang="ur"], .font-urdu { font-family: var(--font-urdu), serif; line-height: 2; }
 .tbl td, .tbl th, .stat, .badge { font-variant-numeric: tabular-nums; }
-.btn, .btn-secondary, .btn-danger { min-height: 44px; border-radius: .75rem; }
-.input { min-height: 44px; font-size: 1rem; }
-.link-action { min-height: 44px; }
 .progress { height: .5rem; border-radius: 9999px; background: var(--border); overflow: hidden; }
 .progress > span { display: block; height: 100%; border-radius: 9999px; background: #6d28d9; transition: width .18s ease; }
-.chip { display: inline-flex; min-height: 44px; align-items: center; gap: .5rem; border-radius: 9999px;
+.chip { display: inline-flex; min-height: var(--touch-target); align-items: center; gap: .5rem; border-radius: 9999px;
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
   padding: .375rem .875rem; font-size: .875rem; font-weight: 600; text-align: left; }
 .chip:hover { border-color: #6d28d9; background: var(--info-bg); }

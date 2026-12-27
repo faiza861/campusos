@@ -215,7 +215,7 @@ export default function NewForm({
   );
   const check = (k: string, label: string) => (
     <div>
-      <label className="flex min-h-[40px] items-start gap-2 text-sm">
+      <label className="flex min-h-[44px] items-start gap-2 text-sm">
         <input
           id={`req-${k}`}
           type="checkbox"

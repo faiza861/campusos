@@ -46,7 +46,7 @@ export default function Toaster() {
           <button
             type="button"
             aria-label="Dismiss"
-            className="-my-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             onClick={() => setItems((prev) => prev.filter((x) => x.id !== t.id))}
           >
             ✕
