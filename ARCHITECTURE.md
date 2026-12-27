@@ -127,3 +127,21 @@ use. Hiding alone is never the protection — a direct API call with the wrong r
   images for the QR code), `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy` and
   `Permissions-Policy` (see `next.config.mjs`; header presence is tested).
+
+
+## Post-competition additions (2026-12-25/26)
+
+- **Admin trends chart** (`app/analytics/TrendsChart.tsx`, data from
+  `lib/trends.mjs` via one server function): Panel A sample-record
+  submitted vs approved per week; Panel B simulated-history workload
+  forecast (straight-line trend, dashed) with a real 80% prediction
+  interval and a hold-out backtest MAE. Simulated data is labelled;
+  teal is used only inside this chart for the Approved series.
+- **Role-aware assistant**: knowledge, suggested questions and refusal
+  topics are scoped to the signed-in role (sample staff policies in
+  `lib/ai/role-articles.mjs`); guardrails unchanged.
+- **Premium Back buttons**: one shared component
+  (`app/components/PremiumBackLink.tsx`) on document, verify,
+  application-detail, 404 and error pages; destinations unchanged.
+- **Next.js 15.5.31** (React 18.3.1); live demo certificate
+  `CMP-LMKBUF` VALID, `CMP-DEMO26` deliberately revoked 26 Dec 2026.

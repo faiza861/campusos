@@ -2,7 +2,7 @@
 
 Solo entry for the **DATUM Society GenAI Mastermind — Problem Set 04**, built by Faiza Qayyum, CS student.
 The university shown in the app, **CampusOS Demo University (Main Campus)**, is fictional:
-its name, original logo and teal/amber colours live in one config file, `lib/branding.mjs`,
+its name, original logo and indigo/violet/gold colours live in one config file, `lib/branding.mjs`,
 and the project is not affiliated with any real university.
 
 CAMPUSOS replaces paper forms and repeated office visits with one login: students submit
@@ -44,8 +44,9 @@ with "What needs your action" (at most three items, one main button).
   reproduction steps included)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
   [architecture diagram](architecture.svg)
-- **Testing:** [TESTING.md](TESTING.md) — 434 automated tests, how to run
-  them and what each category covers
+- **Testing:** [TESTING.md](TESTING.md) — six suites, 449 / 890 / 17 / 24 / 16 / 12
+  checks (main / permissions / varied / trends / premium-back / verify-back),
+  how to run them and what each category covers
 - **AI disclosure & prompt log:** [AI_USAGE.md](AI_USAGE.md) ·
   [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md)
 - **Demo video script:** [docs/video-script-final.md](docs/video-script-final.md)
@@ -57,6 +58,38 @@ with "What needs your action" (at most three items, one main button).
   public reference pages actually opened on 2026-12-13, kept there only as
   references with no claim of affiliation; every rule in the app is labelled
   sample policy
+
+## Documentation index
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system design and data flow
+- [TESTING.md](TESTING.md) — test suites, counts and honest limits
+- [AI_USAGE.md](AI_USAGE.md) and [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md) — AI disclosure and prompt log
+- [docs/evaluator-instructions.md](docs/evaluator-instructions.md) — evaluator walkthrough and demo accounts
+- [docs/demo-script.md](docs/demo-script.md) and [docs/video-script-final.md](docs/video-script-final.md) — demonstration scripts
+- [docs/ai-evaluation.md](docs/ai-evaluation.md) and [docs/ai-validation.md](docs/ai-validation.md) — AI evaluation records (do not edit results)
+- [docs/PERMISSIONS_MATRIX.md](docs/PERMISSIONS_MATRIX.md) — role × page/API permissions matrix
+- [docs/USER_TESTING.md](docs/USER_TESTING.md) — real-student user-testing kit (results blank until run)
+- [docs/policy-sources.md](docs/policy-sources.md) — sample-policy source notes
+- [design-screenshots/README.md](design-screenshots/README.md) — screenshot set; `assets-base64/` holds base64 asset copies
+
+Current stack: Next.js 15.5.31, React 18, Tailwind 3, Prisma 5 (SQLite locally,
+Postgres in production). Live demo certificate `CMP-LMKBUF` verifies VALID;
+the previous live code `CMP-DEMO26` was revoked on 26 Dec 2026 during testing
+(local seed still creates `CMP-DEMO26` as a test fixture).
+
+## Folder map
+
+| Folder | What lives there |
+|---|---|
+| `app/` | Next.js App Router pages, `app/api/` route handlers, `app/ui.tsx` shared UI |
+| `app/components/` | Shell, Toast, theme/language toggles, SearchFilter, StudentAlerts, PremiumBackLink |
+| `app/analytics/` | Admin analytics page and trends chart (`TrendsChart.tsx`) |
+| `lib/` | Server logic: auth, navigation, i18n, branding, documents/signing, analytics, trends, AI (`lib/ai/`) |
+| `prisma/` | Prisma schemas (SQLite local, Postgres production) and seed |
+| `scripts/` | Test suites, AI evaluation/validation, demo-certificate and asset scripts |
+| `docs/` | Evaluator, demo, AI evaluation, permissions and user-testing documents |
+| `public/` | Logo and static icons |
+| `design-screenshots/`, `assets-base64/` | Screenshot set and base64 asset copies |
 
 ## Screenshots
 
