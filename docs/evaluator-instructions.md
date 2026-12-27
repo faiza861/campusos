@@ -77,11 +77,11 @@ Full 30-question evaluation against real Gemini: `docs/ai-evaluation.md` (`npm r
 - A question with no sample-policy answer, e.g. "What is the canteen menu today?" → "This is not in the sample policies.", Confidence: Low, no sources, suggested topics only.
 
 ## Instant verification demo (30 seconds, no login)
-Log out (or use a private window), open **Verify** (`/verify`), enter **`CMP-DEMO26`** —
-the seeded demonstration certificate for Ayesha Khan. Expected: green **VALID** result
+Log out (or use a private window), open **Verify** (`/verify`), enter **`CMP-LMKBUF`** —
+the live demonstration certificate for Ayesha Khan. Expected: green **VALID** result
 (matches the CAMPUSOS demo record) with the actual certificate picture — note the large
 diagonal **SAMPLE, NOT VALID** watermark — registration number, department, issue date,
-SHA-256 fingerprint and HMAC-SHA256 signature. `/documents/CMP-DEMO26` shows the
+SHA-256 fingerprint and HMAC-SHA256 signature. `/documents/CMP-LMKBUF` shows the
 printable certificate with its QR code; scanning the QR opens the same verification
 page. A wrong code (e.g. `CMP-AB12CD`) returns **NOT FOUND** with no personal data.
 Security model: unique code + QR + HMAC-SHA256 signature over the printed fields,

@@ -41,7 +41,7 @@ these sessions have happened.
 4. **Check your attendance warning.** "Find whether any of your courses
    needs attention for attendance, and tell me what you would do about it."
 5. **Verify a certificate.** "Someone shows you a certificate with code
-   `CMP-DEMO26`. Check whether it is genuine, without logging in."
+   `CMP-LMKBUF`. Check whether it is genuine, without logging in."
 
 Optional if time allows (note separately, do not mix into the 5):
 switch the interface to Urdu and repeat Task 2; try the same tasks on a
@@ -61,7 +61,7 @@ Circle or write the participant's answer:
 
 ## Results — fill in during/after each session (leave blank until run)
 
-| Participant | Device (phone/laptop) | Language used | T1 Certificate request | T2 Track request | T3 Assistant + refusal | T4 Attendance warning | T5 Verify CMP-DEMO26 | Ease score /5 |
+| Participant | Device (phone/laptop) | Language used | T1 Certificate request | T2 Track request | T3 Assistant + refusal | T4 Attendance warning | T5 Verify CMP-LMKBUF | Ease score /5 |
 |---|---|---|---|---|---|---|---|---|
 | P1 |  |  |  |  |  |  |  |  |
 | P2 |  |  |  |  |  |  |  |  |

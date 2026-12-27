@@ -25,7 +25,7 @@ check("document destinations preserved for all roles",
  ["Back to My Requests","Back to Review Queue","Back to Clearance Queue","Back to My Cases","Back to Applications","print:hidden"].every(x=>doc.includes(x)));
 const ver=read("app/verify/page.tsx");
 check("verify destinations/labels preserved",
- ver.includes("Back to sign in")&&ver.includes("Back to home")&&ver.includes("HOME_FOR_ROLE")&&ver.includes("لاگ اِن پر واپس جائیں")&&ver.includes("/verify?code=CMP-DEMO26")&&ver.includes("HMAC-SHA256 signature over the printed fields"));
+ ver.includes("Back to sign in")&&ver.includes("Back to home")&&ver.includes("HOME_FOR_ROLE")&&ver.includes("لاگ اِن پر واپس جائیں")&&ver.includes("/verify?code=CMP-LMKBUF")&&ver.includes("HMAC-SHA256 signature over the printed fields"));
 const app=read("app/applications/[id]/page.tsx");
 check("application back labels/destinations preserved",
  ["← Clearance Queue","← My Requests","← Review Queue","← Applications",'/clearance','/applications'].every(x=>app.includes(x)));
