@@ -51,7 +51,7 @@ officers and admin by email (Officer / Admin tabs).
 ## 1:35–2:00 — QR scanned, then tamper shows TAMPERED (25s)
 
 - Log out → public **Verify** page → scan the certificate **QR** code (or
-  enter the code) → **VALID**: the printed fields match the CAMPUSOS demo
+  enter the live demonstration code `CMP-LMKBUF`) → **VALID**: the printed fields match the CAMPUSOS demo
   record as signed, with the certificate picture shown.
 - Tamper demonstration (local recording setup only, prepared before
   recording): run `npm run demo:tamper` against the local demo database,

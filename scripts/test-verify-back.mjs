@@ -45,7 +45,7 @@ check("Urdu label and RTL-correct arrow (→ in Urdu, ← otherwise)",
   src.includes("ہوم پر واپس جائیں") && src.includes("rtl:rotate-180"));
 check("accessible name on the back link", src.includes("aria-label={ariaLabel || label}"));
 check("verify form, demo code and HMAC explanation untouched",
-  src.includes('htmlFor="verify-code"') && src.includes("/verify?code=CMP-DEMO26") &&
+  src.includes('htmlFor="verify-code"') && src.includes("/verify?code=CMP-LMKBUF") &&
   src.includes("HMAC-SHA256 signature over the printed fields"));
 
 console.log(`\n${pass} passed, ${fail} failed`);

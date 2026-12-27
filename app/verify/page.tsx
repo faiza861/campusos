@@ -56,7 +56,7 @@ function CrossIcon() {
 const SECURITY_STEPS: [string, string][] = [
   [
     "1. A unique code on every certificate",
-    "Each issued certificate gets a unique code (e.g. CMP-DEMO26); its printed fields are stored under that code.",
+    "Each issued certificate gets a unique code (e.g. CMP-LMKBUF); its printed fields are stored under that code.",
   ],
   [
     "2. A QR code that points back here",
@@ -69,12 +69,12 @@ const SECURITY_STEPS: [string, string][] = [
 ];
 
 export default async function Verify({
-  searchParams: searchParamsPromise,
+  searchParams,
 }: {
   searchParams: Promise<{ code?: string | string[] }>;
 }) {
-  const searchParams = await searchParamsPromise;
-  const rawCode = Array.isArray(searchParams.code) ? searchParams.code[0] : searchParams.code;
+  const params = await searchParams;
+  const rawCode = Array.isArray(params.code) ? params.code[0] : params.code;
   const code = normalizeVerificationCode(rawCode);
   const wellFormed = isWellFormedCode(code);
 
@@ -167,8 +167,8 @@ export default async function Verify({
         </form>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           The code is printed on the certificate, next to “Verification code”. Demonstration code:{" "}
-          <Link className={`${link} inline-flex min-h-[40px] items-center`} href="/verify?code=CMP-DEMO26">
-            CMP-DEMO26
+          <Link className={`${link} inline-flex min-h-[40px] items-center`} href="/verify?code=CMP-LMKBUF">
+            CMP-LMKBUF
           </Link>
         </p>
       </div>

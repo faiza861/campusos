@@ -128,7 +128,7 @@ Ayesha Khan is fully clear (fee paid, books returned, hostel not applicable). Fa
 Seeded data includes a Lab 1 booking two days after the seed run, 09:00–11:00, seven realistic
 applications across all types/statuses (incl. Usman's SUBMITTED medical-condonation case at 66%
 attendance, below the 80% credit threshold) and a **demonstration certificate
-with fixed code `CMP-DEMO26`** so verification can be tested instantly (see below).
+with fixed code `CMP-DEMO26`** so verification can be tested instantly in a local seed. On the live site the current demonstration code is **`CMP-LMKBUF`** (the previous live code `CMP-DEMO26` was revoked on 26 Dec 2026 during testing).
 
 ## Role matrix (v2 RBAC — enforced server-side, not just hidden in the UI)
 
@@ -160,8 +160,8 @@ with fixed code `CMP-DEMO26`** so verification can be tested instantly (see belo
   stays deep teal in both; the certificate always stays white paper with a SAMPLE, NOT VALID watermark).
 - **Images:** original logo `public/logo.svg` (open book + amber sun on teal,
   drawn for this project) and icons generated from it; no campus photo.
-- **Instant verification demo:** log out, open `/verify`, enter **`CMP-DEMO26`** (or scan
-  the QR code on `/documents/CMP-DEMO26`). You should see a green **VALID** result with
+- **Instant verification demo:** log out, open `/verify`, enter **`CMP-LMKBUF`** (or scan
+  the QR code on `/documents/CMP-LMKBUF`). You should see a green **VALID** result with
   the actual certificate picture, holder Ayesha Khan (SP25-BCS-004), issue date,
   SHA-256 fingerprint and HMAC-SHA256 signature. VALID means the printed fields match
   the CAMPUSOS demo record as signed.
