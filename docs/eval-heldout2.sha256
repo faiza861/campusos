@@ -1,0 +1,3 @@
+fff582da1bc5894072e08b76119cf09827a6f3d3ee743d4787d050f1694791da  scripts/eval-heldout2-questions.json
+Frozen 2026-12-27 before any Stage A2 retrieval tuning. 100 questions.
+Verify: sha256sum scripts/eval-heldout2-questions.json
