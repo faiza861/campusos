@@ -44,3 +44,66 @@ no content, owner, or status is disclosed. Reviewed in Stage B
 (`docs/permissions-expert.md`) and deliberately left as is
 (low severity, accepted 2026-12-27). If it is ever revisited, the fix
 is to return `404` for both cases in the id handlers.
+
+## Demo mode and moving to a hardened deployment (Stage 1)
+
+The public demo login page lists demonstration accounts and their shared
+password, including an Admin account. That is controlled server-side by
+`DEMO_MODE`:
+
+- Unset or `DEMO_MODE=true` (default): today's behaviour exactly — the
+  demonstration accounts box is shown.
+- `DEMO_MODE=false`: the box, the demo password hint and every demo
+  identifier are not rendered (English, Roman Urdu assistant answers and
+  Urdu), and the account list is never sent to the browser. The accounts
+  themselves still exist in the database and can still sign in with the
+  demo password until they are re-passworded or deleted — hiding the box
+  is not a substitute for the steps below.
+
+### Check first (read-only)
+
+```bash
+DATABASE_URL=<the database to inspect> \
+SESSION_SECRET=... CERT_SECRET=... \
+node scripts/prod-hardening-check.mjs
+```
+
+It only reads (SELECT queries), never prints secret values or password
+hashes, refuses to run without `DATABASE_URL`, and exits non-zero when
+problems exist: users still on the known demo password, unknown/default
+role setups, demo certificate rows, and `SESSION_SECRET`/`CERT_SECRET`
+that are missing, under 32 characters, example values, or equal to each
+other (reported yes/no only). Run it against production from a machine
+whose Prisma client was generated for Postgres (`npm run build:prod`
+does that); never paste the production `DATABASE_URL` into chat, issues
+or commits.
+
+### Order of operations: demo → hardened
+
+1. **Back up first** (Neon point-in-time restore / branch; see Stage 2
+   backup plan). Do not start without a restore point.
+2. **Create your real Admin account** with a strong unique password and
+   sign in with it once to prove it works. Never delete the last admin
+   before its replacement is verified.
+3. **Re-password or delete every demo account**, in this order:
+   Admin (`admin@campusos.demo`) first, then the clearance officers
+   (library/hostel/accounts), counsellor, faculty, and finally the demo
+   students. Deleting a user also removes their applications, documents
+   and records (foreign keys cascade through the schema relations), so
+   for accounts whose records must stay, change the password instead of
+   deleting.
+4. **Protect the demo certificate**: `CMP-LMKBUF` belongs to the demo
+   student Ayesha Khan. Deleting that student deletes the certificate
+   row and the public Verify page will answer NOT FOUND. To keep
+   `CMP-LMKBUF` working, keep that student row and only change its
+   password; delete it only if losing the demo certificate is intended.
+   `CMP-DEMO26` is a seeded fixture row: outside a demo deployment it
+   should not exist (the hardening check flags it).
+5. **Set `DEMO_MODE=false`** in Vercel (Settings → Environment
+   Variables) and redeploy. Confirm the login page shows no
+   demonstration box in English and Urdu.
+6. **Re-run the hardening check** against the production database. It
+   should report 0 problems (a warning for a deliberately kept
+   `CMP-LMKBUF` / demo-domain account is acceptable and expected).
+7. Only then share the hardened URL. Keep `DEMO_MODE` unset/`true` only
+   on deployments that are intentionally public demos.
