@@ -68,6 +68,7 @@ with "What needs your action" (at most three items, one main button).
 - [docs/demo-script.md](docs/demo-script.md) and [docs/video-script-final.md](docs/video-script-final.md) — demonstration scripts
 - [docs/ai-evaluation.md](docs/ai-evaluation.md) and [docs/ai-validation.md](docs/ai-validation.md) — AI evaluation records (do not edit results)
 - [docs/PERMISSIONS_MATRIX.md](docs/PERMISSIONS_MATRIX.md) — role × page/API permissions matrix
+- [docs/permissions-expert.md](docs/permissions-expert.md), [docs/varied-expert.md](docs/varied-expert.md), [docs/OPERATIONS.md](docs/OPERATIONS.md) — expert quality round: attack tests, varied conditions, operations notes
 - [docs/USER_TESTING.md](docs/USER_TESTING.md) — real-student user-testing kit (results blank until run)
 - [docs/policy-sources.md](docs/policy-sources.md) — sample-policy source notes
 - [design-screenshots/README.md](design-screenshots/README.md) — screenshot set; `assets-base64/` holds base64 asset copies
@@ -76,6 +77,46 @@ Current stack: Next.js 15.5.31, React 18, Tailwind 3, Prisma 5 (SQLite locally,
 Postgres in production). Live demo certificate `CMP-LMKBUF` verifies VALID;
 the previous live code `CMP-DEMO26` was revoked on 26 Dec 2026 during testing
 (local seed still creates `CMP-DEMO26` as a test fixture).
+
+## Validation summary (expert quality round, 2026-12-27)
+
+Judges asked for broader independent validation of AI responses, user
+permissions and varied conditions. Work is on branch
+`quality/expert-round`; numbers below are real local runs (SQLite),
+full detail in the linked docs.
+
+- **AI responses:** 160-question development set 137/160 (85.6%,
+  optimistic — tuning used it); frozen 100-question held-out set,
+  committed with SHA-256 before tuning and run once: **66/100**,
+  groundedness 99%, hallucination 1%, no other student's data
+  disclosed. See `docs/ai-validation.md` ("What the 66% means"). A
+  blind-review kit for classmates is ready
+  (`docs/blind-review-sheet.csv`); **no reviewer results exist yet**,
+  so validation is by the team, not independent, until those sheets
+  are filled by others. Live Gemini was not run in this environment
+  (no key); `scripts/eval-live.mjs` skips cleanly without one.
+- **Permissions:** auto-discovered role × route × method matrix plus
+  attack tests (IDOR, mass assignment, forged/expired cookies, CSRF
+  origin, malformed/oversized bodies, rate limits, certificate
+  flows): 753 checks passing. One real bug found and fixed
+  (missing server-side Origin/body guards). See
+  `docs/permissions-expert.md`.
+- **Varied conditions:** Gemini failure injection (quota, malformed,
+  empty, slow, hang), database failure, timezone edges and parallel
+  races. Two real race bugs found and fixed (fee payments and
+  document revocation could both succeed in parallel). Local load
+  probe: 60 parallel sessions, 360 requests, 0 errors, p50 ≈ 1.9 s
+  on local SQLite — **not production Postgres capacity**. Chromium
+  device/accessibility checks pass; Firefox/WebKit not run (browsers
+  not installed). See `docs/varied-expert.md`.
+
+**Not tested:** production Postgres behaviour/capacity, real phones,
+screen readers, live Gemini wording, Firefox/WebKit rendering,
+independent (non-team) review. Reproduce: production build,
+`npm run seed`, then the suites in `TESTING.md` plus
+`scripts/test-permissions-expert.mjs`, `scripts/test-varied-expert.mjs`,
+`scripts/test-csrf-origin.mjs`, `scripts/load-local.mjs` and
+`scripts/test-browser-a11y.mjs` (re-seed between suites).
 
 ## Folder map
 

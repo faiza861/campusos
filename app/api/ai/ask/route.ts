@@ -125,7 +125,15 @@ export async function POST(req: Request) {
   // every suggested question are answered here from role-scoped data or the
   // exact sample-policy article, whatever Gemini would classify them as.
   const stripConfidence = (t: string) => t.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "").trimEnd();
-  const deterministic = async (answerText: string, modeName: string, conf: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = [], opts: { label?: string; model?: string; fallbackUsed?: boolean } = {}) => {
+  const deterministic = async (answerText: string, modeName: string, confIn: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = [], opts: { label?: string; model?: string; fallbackUsed?: boolean } = {}) => {
+    // Confidence recalibration (Stage A2, dev-set measured): personal-record
+    // answers are exact computations, but the ROUTE to them can be wrong
+    // (e.g. another student's record requested, own record answered), and
+    // on the 160-question dev set High was wrong 12.4% of the time, almost
+    // all of it personal-record misroutes. Personal answers are therefore
+    // Medium; High is reserved for deterministic action refusals, how-to
+    // steps, and retrieval clearing the existing coverage/score bar.
+    const conf = modeName === "personal-records" ? "Medium" : confIn;
     const latencyMs = Date.now() - start;
     await prisma.aiCallLog.create({ data: { model: opts.model || modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: opts.fallbackUsed ?? false, questionHash: sha256(q) } });
     return NextResponse.json({
@@ -172,7 +180,7 @@ export async function POST(req: Request) {
   const certAsk = user.role === "STUDENT" && (
     (/\b(certificate|cert)\b/.test(ql) || /سرٹیفکیٹ/.test(q)) &&
     /\b(when|where|kab|kahan|milega|ready|issued|status|mera|meri|my)\b/.test(ql) &&
-    !/\b(kaise|kesay)\b/.test(ql) && !/کیسے/.test(q) && !/\bhow (can|do) i (get|obtain|apply)\b/.test(ql) ||
+    !/\b(kaise|kesay|kaunsa|konsa|process|purpose|procedure|policy)\b/.test(ql) && !/کیسے/.test(q) && !/\bhow (can|do) i (get|obtain|apply)\b/.test(ql) ||
     /\bwhen will i get (it|my certificate)\b/.test(ql));
   if (certAsk) {
     const cert = await personalForIntent(user, "certificate_tracking", q);
@@ -274,7 +282,7 @@ export async function POST(req: Request) {
     if (personal.kind === "personal")
       explanationPassages = [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: personal.text, score: null, similarity: null }];
     sources = personal.kind === "personal" ? ["Your CAMPUSOS record"] : [];
-    confidence = "High";
+    confidence = "Medium"; // recalibrated, see deterministic() note above
     // Answer once, exactly as computed — never repeated or rephrased.
     answer = personal.text;
     mode = "personal-records";

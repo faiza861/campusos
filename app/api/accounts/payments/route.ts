@@ -92,11 +92,23 @@ export async function POST(req: Request) {
   const balance = fee.amountDue - amountPaid;
   const status =
     balance <= 0 ? "PAID" : fee.dueDate < new Date().toISOString().slice(0, 10) ? "OVERDUE" : "PARTIAL";
-  const updated = await prisma.feeRecord.update({
-    where: { id: fee.id },
+  // Concurrency-safe payment (Stage C race): claim the record only if
+  // amountPaid is still the value we read. Parallel payments therefore
+  // cannot all record against the same balance — losers get 409 and the
+  // officer re-checks the new balance before recording anything.
+  const claimed = await prisma.feeRecord.updateMany({
+    where: { id: fee.id, amountPaid: fee.amountPaid },
     data: { amountPaid, status },
-    include: { user: { select: { name: true, studentId: true, department: true } } },
   });
+  if (claimed.count !== 1)
+    return NextResponse.json(
+      { error: "This fee record was just updated by another payment. Please re-check the outstanding balance and try again." },
+      { status: 409 },
+    );
+  const updated = (await prisma.feeRecord.findUnique({
+    where: { id: fee.id },
+    include: { user: { select: { name: true, studentId: true, department: true } } },
+  }))!;
   const reference =
     typeof body.reference === "string" && body.reference.trim()
       ? ` Reference: ${body.reference.trim().slice(0, 120)}.`
