@@ -9,6 +9,8 @@ import { PageHeader, STATUS_LABEL, EmptyState, ActionCard } from "../ui";
 import PrintButton from "./PrintButton";
 import TrendsChart from "./TrendsChart";
 import { getLang } from "@/lib/lang";
+// @ts-ignore - plain JS module with unit tests
+import { tr } from "@/lib/i18n.mjs";
 import { UNIVERSITY_CAMPUS } from "@/lib/branding.mjs";
 import Link from "next/link";
 // @ts-ignore - plain JS module with unit tests
@@ -25,6 +27,7 @@ export default async function Analytics() {
   if (!user) redirect("/");
   if (user.role !== "ADMIN") redirect("/dashboard");
 
+  const lang = await getLang();
   const a = await computeAnalytics();
   const insight = await generateInsight(a);
   const n = a.insightNumbers;
@@ -99,10 +102,10 @@ export default async function Analytics() {
           Demo-record requests and the simulated-history forecast — two panels, each with its own honest axis, never joined into one line.
         </p>
         <div className="mt-3">
-          <TrendsChart trends={a.trends} lang={await getLang()} />
+          <TrendsChart trends={a.trends} lang={lang} />
         </div>
-        <p className="faint mt-2 text-xs">
-          Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.
+        <p className="faint mt-2 text-xs" dir="auto">
+          {tr(lang, "Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.")}
         </p>
       </section>
 
@@ -256,7 +259,7 @@ export default async function Analytics() {
             rate {a.totals.approvalRatePctOfDecided}% of {a.totals.decided} decided cases.
           </p>
           <h2 className="h-card mb-2 mt-4">Applications by type</h2>
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[420px]">
               <thead>
                 <tr><th>Type</th><th>Total</th><th>Pending</th><th>Approved</th><th>Rejected</th></tr>
@@ -429,7 +432,7 @@ export default async function Analytics() {
             : ""}
           . Utilisation is booked hours as a share of that capacity.
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[560px]">
             <thead>
               <tr><th>Resource</th><th>Type</th><th>Bookings</th><th>Booked hours</th><th>Utilisation</th><th aria-label="Utilisation bar" /></tr>
@@ -524,7 +527,7 @@ export default async function Analytics() {
           Simulated history by period; amber = forecast (F1–F{a.workload.forecastWeeks}). Averages:{" "}
           {a.workload.periodAverages.map((p) => `${p.period} ${p.avgApplications}/week`).join(" · ")}.
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[480px]">
             <thead>
               <tr><th>Forecast week</th><th>Predicted applications</th><th>Period (simulated cycle)</th><th>Why this forecast</th></tr>
@@ -585,7 +588,7 @@ export default async function Analytics() {
             <PrintButton />
           </div>
         </div>
-        <div className="mt-3 overflow-x-auto">
+        <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[480px]">
             <thead>
               <tr><th>Indicator</th><th>Value</th><th>Detail</th></tr>

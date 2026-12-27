@@ -26,9 +26,12 @@ import {
 } from "@/lib/clearance";
 import { OfficerDecisionForm, ResubmitPartButton } from "../../clearance/ClearanceActions";
 import PremiumBackLink from "../../components/PremiumBackLink";
+import StepTracker from "../../components/StepTracker";
+import { getLang } from "@/lib/lang";
 
 export default async function AppDetail({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
+  const lang = await getLang();
   const user = await getSessionUser();
   if (!user) redirect("/");
   const app = await prisma.application.findUnique({
@@ -329,6 +332,19 @@ export default async function AppDetail({ params: paramsPromise }: { params: Pro
 
       <div className="card">
         <h2 dir="auto" className="mb-3 h-card">Approval timeline</h2>
+        <div className="mb-4">
+          <StepTracker
+            lang={lang}
+            steps={[
+              ...timeline,
+              {
+                label: isClearance ? "System automatically generates the clearance certificate" : "Step 3 — System automatically generates the verifiable digital document",
+                when: app.documents[0] ? `${app.documents[0].title} issued · verification code ${app.documents[0].verificationCode}` : "Generated immediately on Department Admin / Registrar final approval",
+                state: app.documents[0] ? ("done" as const) : ("pending" as const),
+              },
+            ]}
+          />
+        </div>
         <ol dir="auto" className="space-y-2.5 text-sm">
           {timeline.map((s) => (
             <li key={s.label} className="flex items-start gap-2">

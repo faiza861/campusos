@@ -167,7 +167,7 @@ export default async function Verify({
         </form>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           The code is printed on the certificate, next to “Verification code”. Demonstration code:{" "}
-          <Link className={`${link} inline-flex min-h-[40px] items-center`} href="/verify?code=CMP-LMKBUF">
+          <Link className={`${link} inline-flex min-h-[44px] items-center`} href="/verify?code=CMP-LMKBUF">
             CMP-LMKBUF
           </Link>
         </p>
@@ -222,7 +222,7 @@ export default async function Verify({
                   <dd className="inline font-mono text-xs">{truncateHash(doc.hash)}</dd>
                   <CopyButton value={doc.hash} label="SHA-256 fingerprint" />
                   <details className="mt-1">
-                    <summary className="flex min-h-[40px] cursor-pointer items-center text-xs font-medium text-green-800 underline decoration-green-300 underline-offset-2 dark:text-green-300">
+                    <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-medium text-green-800 underline decoration-green-300 underline-offset-2 dark:text-green-300">
                       Show full fingerprint and signature
                     </summary>
                     <p className="mt-1 break-all font-mono text-[11px] leading-snug">Fingerprint: {doc.hash}<br />HMAC-SHA256 signature: {doc.signature}</p>
@@ -230,7 +230,7 @@ export default async function Verify({
                 </div>
               </dl>
               <p className="mt-3 text-sm">
-                <Link className={`${link} inline-flex min-h-[40px] items-center`} href={`/documents/${doc.verificationCode}`}>
+                <Link className={`${link} inline-flex min-h-[44px] items-center`} href={`/documents/${doc.verificationCode}`}>
                   Open the printable certificate →
                 </Link>
               </p>
@@ -330,7 +330,7 @@ export default async function Verify({
           </span>
           <Link
             href="/"
-            className="ml-auto inline-flex min-h-[40px] items-center rounded-lg border border-white/30 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300"
+            className="ml-auto inline-flex min-h-[44px] items-center rounded-lg border border-white/30 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300"
           >
             Sign in
           </Link>

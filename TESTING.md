@@ -1,8 +1,12 @@
 # CAMPUSOS — Testing
 
-**449 automated tests, all passing** in the main suite (re-verified
-2026-12-25 against a fresh seed and production build), plus the
-post-competition quality round below. The main suite is one file,
+**Six suites, all passing** (re-verified 2026-12-27 on merged main
+`cb13422`, Next.js 15.5.31, fresh local seed before each suite):
+main **449**, permissions **890**, varied **17**, trends **24**,
+premium-back **16**, verify-back **12** — 449 / 890 / 17 / 24 / 16 / 12,
+0 failed. Live demo certificate `CMP-LMKBUF` verifies VALID;
+`CMP-DEMO26` was deliberately revoked on 26 Dec 2026 during testing and
+remains the local seeded fixture. The main suite is one file,
 [`scripts/test.mjs`](scripts/test.mjs): it starts the built Next.js server,
 signs in as every demo role, and exercises the real HTTP API and pages —
 no mocks of the application itself. It prints one `PASS`/`FAIL` line per
@@ -60,8 +64,7 @@ permissions 890/0 and varied 17/0 re-run after the fix.
 Still **not** done / not claimed: independent validation by external
 testers (kit ready in [`docs/USER_TESTING.md`](docs/USER_TESTING.md),
 results blank until real students run it), physical-phone testing,
-slow-network throttling on a real connection, screen-reader testing, and
-the Next.js supported-version upgrade. Small-phone layout was previously
+slow-network throttling on a real connection, screen-reader testing, . Small-phone layout was previously
 checked in headless Chromium at 360–390 px (not a physical device).
 
 ## How to run
@@ -140,7 +143,17 @@ production build (login, alerts/dashboard, Smart Request, submit, assistant,
 Faculty/Admin approvals, verify VALID, certificate): 13/13 viewport checks,
 no page-level horizontal overflow. This was not physical-device testing.
 
-## Next.js / npm audit (checked 2026-12-13)
+## Next.js current status (2026-12-27)
+
+The app now runs **Next.js 15.5.31** (upgraded post-competition on
+`upgrade/next-15`, merged to main; React kept at 18.3.1). Async
+`cookies()`/`headers()`/`params`/`searchParams` are in place. All six
+suites pass at 449 / 890 / 17 / 24 / 16 / 12. `npm audit` still cannot
+run in the build environment (registry audit endpoint blocked), so no
+clean-audit claim is made; `npm audit fix --force` has not been run.
+The section below is the historical 2026-12-13 record, kept honest.
+
+## Next.js / npm audit (checked 2026-12-13, historical)
 
 The npm registry showed `next-14` dist-tag **14.2.35**, which is the version
 already used and the latest stable 14.2.x; no newer patched 14.2.x exists.

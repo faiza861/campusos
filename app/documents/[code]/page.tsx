@@ -67,7 +67,7 @@ export default async function DocPage({ params: paramsPromise }: { params: Promi
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Link
             href={`/verify?code=${doc.verificationCode}`}
-            className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-slate-700"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-slate-700"
           >
             {/certificate/i.test(doc.title) ? "Verify this certificate" : "Verify this letter"}
           </Link>
@@ -119,7 +119,7 @@ export default async function DocPage({ params: paramsPromise }: { params: Promi
           </span>
           <Link
             href="/"
-            className="ml-auto inline-flex min-h-[40px] items-center rounded-lg border border-white/30 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300"
+            className="ml-auto inline-flex min-h-[44px] items-center rounded-lg border border-white/30 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri-300"
           >
             Sign in
           </Link>

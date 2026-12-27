@@ -36,7 +36,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${label}`}
-      className="ml-2 inline-flex min-h-[40px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 align-middle text-xs font-medium text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 active:bg-violet-100 print:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:bg-slate-700"
+      className="ml-2 inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 align-middle text-xs font-medium text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 active:bg-violet-100 print:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:bg-slate-700"
     >
       {state === "copied" ? "Copied ✓" : state === "failed" ? "Copy failed" : "Copy"}
     </button>
@@ -49,7 +49,7 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex min-h-[40px] items-center rounded-lg bg-[#23235f] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#23235f] active:bg-[#17173a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 print:hidden"
+      className="inline-flex min-h-[44px] items-center rounded-lg bg-[#23235f] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#23235f] active:bg-[#17173a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 print:hidden"
     >
       Print / save as PDF
     </button>
@@ -83,7 +83,7 @@ export function RevokeCertificateButton({ code }: { code: string }) {
       <label className="sr-only" htmlFor={`revoke-reason-${code}`}>Revocation reason</label>
       <input
         id={`revoke-reason-${code}`}
-        className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+        className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
         placeholder="Reason for cancelling (required, audit-logged)"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
@@ -93,7 +93,7 @@ export function RevokeCertificateButton({ code }: { code: string }) {
         onClick={revoke}
         disabled={state === "busy"}
         aria-busy={state === "busy"}
-        className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-[#b45309] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5f1621] active:bg-[#4a1019] disabled:opacity-50 print:hidden"
+        className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-[#b45309] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5f1621] active:bg-[#4a1019] disabled:opacity-50 print:hidden"
       >
         {state === "busy" ? <><Spinner /> Revoking…</> : "Cancel this document (admin)"}
       </button>

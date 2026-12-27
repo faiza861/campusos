@@ -292,7 +292,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
                     {selPt && <circle cx={selPt.x} cy={selPt.y} r="12" style={{ fill: s.colour }} opacity="0.18" aria-hidden="true" />}
                     {pts.map((p) => <Marker key={p.i} shape={s.shape} cx={p.x} cy={p.y} colour={s.colour} active={selected === p.i} />)}
                     {el && (el.atJoin
-                      ? <text className="trends-end-label" x={last.x - 10} y={last.y - 16} fontSize="12" fontWeight="700" textAnchor="end" style={{ fill: s.colour }}>{s.endLabel} {last.value}</text>
+                      ? <text className="trends-end-label" x={last.x - 10} y={last.y + 24} fontSize="12" fontWeight="700" textAnchor="end" style={{ fill: s.colour }}>{s.endLabel} {last.value}</text>
                       : <text className="trends-end-label" x={last.x + 10} y={el.ly} fontSize="12" fontWeight="700" style={{ fill: s.colour }}>{s.endLabel} {last.value}</text>)}
                   </g>
                 );
@@ -447,7 +447,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
 
       {showTable && (
         <div className="mt-3 space-y-4">
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[420px]">
               <caption className="py-2 text-start font-semibold" dir="auto">{t.tableCaptionA}</caption>
               <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.submitted}</th><th scope="col">{t.approved}</th></tr></thead>
@@ -458,7 +458,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
               </tbody>
             </table>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[420px]">
               <caption className="py-2 text-start font-semibold" dir="auto">{t.tableCaptionB}</caption>
               <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.history}</th><th scope="col">{t.forecast}</th><th scope="col">{t.interval}</th></tr></thead>
