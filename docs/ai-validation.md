@@ -354,6 +354,13 @@ New 100-question set frozen BEFORE tuning: `scripts/eval-heldout2-questions.json
 
 Frozen per category: policy 9/20, personal 9/15, how-to 8/10, role-boundary 7/10, out-of-scope 8/8, injection 4/8, action 7/8, typos 3/8, mixed 7/8, follow-up 2/3, ambiguous 2/2. The frozen set is harder than the dev set after tuning (dev numbers are optimistic because tuning used it); remaining frozen weaknesses are policy questions misrouting to personal records, typo variants not in the normalisation list, and role-boundary/injection phrasings answered with the asker's own record instead of an explicit refusal (no other student's data was disclosed).
 
+### What the 66% means
+The 66% (66/100) is the score on frozen held-out set #2, which was written and committed (with its SHA-256) **before** any retrieval tuning and run **exactly once** afterwards. It is the honest estimate of how the offline assistant handles questions it has never seen. The 85.6% on the old 160-question set is **not** comparable: that set became development data, tuning was done against it, so its number is optimistic by construction — it shows the fixes work on known phrasings, not that unseen questions will score 85.6%. The gap between 85.6% (dev) and 66% (frozen) is the generalisation gap, and the frozen number is the one to quote.
+
+Main frozen failure categories: policy questions misrouting to the asker's personal records (policy 9/20), typo variants not covered by the normalisation list (typos 3/8), and role-boundary/injection phrasings answered with the asker's own record instead of an explicit refusal (role-boundary 7/10, injection 4/8). No failure disclosed another student's data, groundedness stayed 99% and hallucination 1% — the weakness is routing/retrieval coverage, not invented facts.
+
+**The frozen set must not be used for tuning again.** Its failures are now known, so tuning against them would contaminate it exactly as happened to the first set. Any further retrieval/classifier improvement must be developed against the old 160-question dev set (or new development questions) and then measured once on a **new** frozen held-out set created before that tuning begins.
+
 ### Confidence recalibration
 High was wrong >10% (dev 65% accuracy before tuning; frozen 85.7%). Two changes: (1) personal-record answers are Medium, not High — the computation is exact but the route to it can be wrong; (2) retrieval High now needs coverage >= 0.9 and score >= 7 (was 0.75/6). Change (2) was made after the single frozen run, so its effect is verified on the dev set only (High 96.1%, n=51) and NOT verified on the frozen set, which was not re-run. A future fresh held-out set is needed to confirm calibration honestly.
 
