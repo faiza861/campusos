@@ -21,6 +21,8 @@ import { formatPolicyAnswer } from "@/lib/ai/policy-format.mjs";
 import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { detectActionRequest } from "@/lib/ai/action-request.mjs";
+// @ts-ignore - plain .mjs deterministic privacy route, unit-tested directly
+import { isPrivacyQuestion, privacyAnswer, PRIVACY_SOURCE, PRIVACY_LABEL } from "@/lib/ai/privacy-question.mjs";
 // @ts-ignore - plain .mjs classifier, unit-tested directly
 import { buildClassifierPrompt, parseClassification, fallbackClassify, clarifyingQuestion, greetingAnswer, CLARIFY_BELOW } from "@/lib/ai/classify.mjs";
 // @ts-ignore - plain .mjs limiter, unit-tested directly
@@ -168,6 +170,16 @@ export async function POST(req: Request) {
   // the signed-in role's own sample policies, never the student topic
   // list presented as a staff member's scope. Prefix in the question's
   // language; the cited sample-policy passage itself stays as written.
+  // Questions about the assistant's own data handling/privacy/storage:
+  // deterministic system answer from code-verified facts (see
+  // docs/PRIVACY_NOTE.md), before personal/policy routing can misroute
+  // them (e.g. "where my chat history with you being stored?").
+  if (isPrivacyQuestion(q)) {
+    const text = privacyAnswer(language);
+    return deterministic(text, "privacy", "High", "privacy", [PRIVACY_SOURCE],
+      [{ title: PRIVACY_SOURCE, source: "Deterministic system answer", passage: text, score: null, similarity: null }],
+      { label: PRIVACY_LABEL });
+  }
   const overview = rolePolicyOverview(user.role, q);
   if (overview) {
     return deterministicPolicy(overview, "High",
