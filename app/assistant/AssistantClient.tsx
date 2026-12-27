@@ -2,20 +2,24 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Spinner } from "../ui";
+import styles from "./assistant.module.css";
 
 type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
 type Msg = {
   q: string; a: string; mode: string; sources: string[]; confidence?: string; language?: string; offlineLabel?: string | null;
+  time?: string;
   explanation?: { passages: Passage[]; mode: string; answeredBy: string; retrievalMethod: string };
 };
 
 // Badge in the answer's language: a Roman Urdu / Urdu answer must not
 // carry an English "Not in sample policies" label (Urdu-UI screenshot).
-function badgeLabel(m: Msg): string {
-  const conf = m.confidence
+// The honesty label and the confidence wording are unchanged; they are
+// shown as two chips in the label row instead of one joined badge.
+function badgeParts(m: Msg): { label: string; confidence: string } {
+  const confidence = m.confidence
     ? m.language === "urdu"
-      ? ` · اعتماد: ${m.confidence === "High" ? "زیادہ" : m.confidence === "Medium" ? "درمیانہ" : "کم"}`
-      : ` · Confidence: ${m.confidence}`
+      ? `اعتماد: ${m.confidence === "High" ? "زیادہ" : m.confidence === "Medium" ? "درمیانہ" : "کم"}`
+      : `Confidence: ${m.confidence}`
     : "";
   // Deterministic policy answers carry their exact honesty label from the
   // server (offline extractive vs Gemini rewrite); other modes keep the
@@ -36,7 +40,7 @@ function badgeLabel(m: Msg): string {
       : m.language === "urdu" ? "نمونہ پالیسیوں سے جواب"
         : m.language === "roman-urdu" ? "Sample policies se jawab"
         : "Answered from sample policies";
-  return label + conf;
+  return { label, confidence };
 }
 
 
@@ -52,15 +56,46 @@ function linkify(text: string) {
   );
 }
 
-export default function AssistantClient({ suggestions }: { suggestions: string[] }) {
+// Presentation only: bullet lines in the answer become a real list with
+// readable spacing; every word of the answer text is kept as returned.
+function AnswerBody({ text }: { text: string }) {
+  const blocks: { kind: "p" | "ul"; lines: string[] }[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const bullet = /^[•\-*]\s+/.test(line);
+    const content = bullet ? line.replace(/^[•\-*]\s+/, "") : line;
+    const last = blocks[blocks.length - 1];
+    if (bullet && last?.kind === "ul") last.lines.push(content);
+    else blocks.push({ kind: bullet ? "ul" : "p", lines: [content] });
+  }
+  return (
+    <div dir="auto" className={styles.body}>
+      {blocks.map((b, i) =>
+        b.kind === "ul" ? (
+          <ul key={i} className={styles.bullets}>
+            {b.lines.map((l, j) => (
+              <li key={j} dir="auto">{linkify(l)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} dir="auto">{linkify(b.lines[0])}</p>
+        ),
+      )}
+    </div>
+  );
+}
+
+export default function AssistantClient({ suggestions, roleLabel }: { suggestions: string[]; roleLabel?: string }) {
   const [q, setQ] = useState("");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   async function ask(question: string) {
     if (!question.trim() || loading) return;
     setLoading(true);
+    const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     try {
       const r = await fetch("/api/ai/ask", {
         method: "POST",
@@ -78,6 +113,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
           confidence: d.confidence,
           language: d.language,
           offlineLabel: d.offlineLabel,
+          time,
           explanation: d.explanation,
         },
       ]);
@@ -85,7 +121,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
     } catch {
       setMsgs((m) => [
         ...m,
-        { q: question, a: "Could not reach the server. Please check your connection and try again.", mode: "error", sources: [] },
+        { q: question, a: "Could not reach the server. Please check your connection and try again.", mode: "error", sources: [], time },
       ]);
     } finally {
       setLoading(false);
@@ -94,94 +130,122 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
   }
 
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <p dir="auto" className="muted text-sm">Try one of these, or type your own question:</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+    <div className={styles.wrap}>
+      {msgs.map((m, i) => {
+        const badge = badgeParts(m);
+        return (
+          <div key={i} className={styles.msg}>
+            <div className={styles.question}>
+              <p dir="auto" className={styles.questionText}>You: {m.q}</p>
+            </div>
+            <div className={styles.answer} style={{ marginTop: "0.6rem" }}>
+              <div className={styles.labelRow}>
+                {roleLabel && <span className={styles.roleBadge}>{roleLabel}</span>}
+                <span
+                  dir="auto"
+                  className={`${styles.honestyBadge} ${
+                    m.mode === "gemini" ? styles.honestyGemini : m.mode === "error" ? styles.honestyError : ""
+                  }`}
+                >
+                  {badge.label}
+                </span>
+                {badge.confidence && (
+                  <span dir="auto" className={styles.confChip}>{badge.confidence}</span>
+                )}
+                {m.time && <span className={styles.time}>{m.time}</span>}
+              </div>
+              <AnswerBody text={m.a} />
+              {m.mode === "error" && (
+                <button type="button" className={`btn-secondary ${styles.retry}`} disabled={loading} onClick={() => ask(m.q)}>
+                  Retry this question
+                </button>
+              )}
+              {m.sources.length > 0 && (
+                <p dir="auto" className={styles.sources}>
+                  <span className={styles.sourcesLabel}>Sources:</span>
+                  {m.sources.map((s) => (
+                    <span key={s} dir="auto" className={styles.sourceChip}>{s}</span>
+                  ))}
+                </p>
+              )}
+              {m.explanation && (
+                <details className={styles.why}>
+                  <summary className={styles.whySummary}>Why this answer</summary>
+                  <p dir="auto" className={styles.whyMeta}>
+                    Answered by: <b>{m.explanation.answeredBy}</b>
+                  </p>
+                  {m.explanation.passages.length === 0 ? (
+                    <p dir="auto" className={styles.whyMeta}>No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>
+                  ) : (
+                    m.explanation.passages.map((p) => (
+                      <div key={p.title} className={styles.passage}>
+                        <p dir="auto"><span className={styles.passageTitle}>{p.title}</span> <span className={styles.passageSource}>({p.source})</span></p>
+                        <p dir="auto" className="mt-1 whitespace-pre-wrap">{p.passage}</p>
+                      </div>
+                    ))
+                  )}
+                </details>
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+      {loading && (
+        <div className={styles.thinking} role="status" aria-busy="true">
+          <p dir="auto" className={styles.thinkingText}>Asking the campus assistant…</p>
+          <div aria-hidden="true">
+            <div className={styles.skelBar} />
+            <div className={styles.skelBar} />
+            <div className={styles.skelBar} />
+          </div>
+        </div>
+      )}
+
+      <div>
+        <p dir="auto" className={styles.suggestLabel}>Try one of these, or type your own question:</p>
+        <div className={styles.chipRow}>
           {suggestions.map((s) => (
-            <button key={s} dir="auto" type="button" className="btn-secondary text-xs" disabled={loading} onClick={() => ask(s)}>
+            <button key={s} dir="auto" type="button" className={styles.chip} disabled={loading} onClick={() => ask(s)}>
               {s}
             </button>
           ))}
         </div>
       </div>
 
-      {msgs.map((m, i) => (
-        <div key={i} className="card">
-          <p dir="auto" className="text-sm font-medium">You: {m.q}</p>
-          <p dir="auto" className="mt-1.5 text-xs">
-            <span
-              className={`badge ${
-                m.mode === "gemini"
-                  ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-200"
-                  : m.mode === "error"
-                    ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200"
-                    : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
-              }`}
-            >
-              {badgeLabel(m)}
-            </span>
-          </p>
-          <p dir="auto" className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{linkify(m.a)}</p>
-          {m.mode === "error" && (
-            <button type="button" className="btn-secondary mt-2" disabled={loading} onClick={() => ask(m.q)}>
-              Retry this question
-            </button>
-          )}
-          {m.sources.length > 0 && <p dir="auto" className="faint mt-2 text-xs">Sources: {m.sources.join("; ")}</p>}
-          {m.explanation && (
-            <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-medium">Why this answer</summary>
-              <div className="muted mt-1.5 space-y-1.5 text-xs leading-relaxed">
-                <p dir="auto">
-                  Answered by: <b>{m.explanation.answeredBy}</b>
-                </p>
-                {m.explanation.passages.length === 0 ? (
-                  <p dir="auto">No sample-policy passage matched closely enough, so the assistant refused instead of guessing.</p>
-                ) : (
-                  m.explanation.passages.map((p) => (
-                    <div key={p.title} className="card">
-                      <p dir="auto" className="break-words"><b>{p.title}</b> <span className="faint break-words">({p.source}
-                        )</span></p>
-                      <p dir="auto" className="mt-1 whitespace-pre-wrap">{p.passage}</p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </details>
-          )}
-        </div>
-      ))}
-
-      {loading && (
-        <p dir="auto" className="alert-info flex items-center gap-2" role="status" aria-busy="true">
-          <Spinner /> Asking the campus assistant…
-        </p>
-      )}
-
       <form
         onSubmit={(e) => {
           e.preventDefault();
           ask(q);
         }}
-        className="flex flex-col gap-2 sm:flex-row"
+        className={styles.composer}
       >
-        <label className="sr-only" htmlFor="assistant-question">Ask a campus question</label>
-        <input
-          id="assistant-question"
-          ref={inputRef}
-          className="input"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Ask a campus question…"
-          aria-label="Ask a campus question"
-          disabled={loading}
-        />
-        <button className="btn shrink-0" type="submit" disabled={loading || !q.trim()} aria-busy={loading}>
-          {loading ? <><Spinner /> Asking…</> : "Ask"}
-        </button>
+        <div className={styles.composerRow}>
+          <label className="sr-only" htmlFor="assistant-question">Ask a campus question</label>
+          <textarea
+            id="assistant-question"
+            ref={inputRef}
+            className={styles.textarea}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                ask(q);
+              }
+            }}
+            placeholder="Ask a campus question…"
+            aria-label="Ask a campus question"
+            rows={2}
+            disabled={loading}
+          />
+          <button className={styles.sendBtn} type="submit" disabled={loading || !q.trim()} aria-busy={loading}>
+            {loading ? <><Spinner /> Asking…</> : "Ask"}
+          </button>
+        </div>
+        <p dir="auto" className={styles.composerHint}>Enter to send · Shift+Enter for a new line</p>
       </form>
-      <p dir="auto" className="faint text-xs">
+      <p dir="auto" className={styles.disclaimer}>
         The assistant only answers questions — it cannot approve, change or delete anything. Your question text is not stored.
       </p>
     </div>
