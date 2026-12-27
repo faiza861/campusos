@@ -275,8 +275,26 @@ img { max-width: 100%; }
    lg 1024px (sidebar <-> mobile drawer). No horizontal overflow at
    360px; wide tables scroll inside .table-scroll wrappers. */
 img, svg, video { max-width: 100%; }
-.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
-.table-scroll .tbl { min-width: 560px; }
+/* Batch 4: tables scroll inside their own region (never the page) and the
+   header row sticks to the top of that region while scrolling. The wrapper
+   is focusable (tabIndex) so keyboard users can scroll it too. Table
+   min-widths stay on each table (min-w-[420px] etc.), not here. */
+.table-scroll {
+  overflow: auto; -webkit-overflow-scrolling: touch;
+  max-width: 100%; max-height: min(70vh, 42rem);
+  overscroll-behavior: contain; scrollbar-gutter: stable;
+  border-radius: var(--radius-md);
+}
+.table-scroll:focus-visible { outline: 2px solid #6d28d9; outline-offset: 2px; }
+.table-scroll .tbl thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+/* Urdu/RTL: align table text to the start (right) edge, mirror cell padding */
+[dir="rtl"] .tbl thead th, [dir="rtl"] .tbl tbody td {
+  text-align: start; padding-right: 0; padding-left: .5rem;
+}
 @media (max-width: 420px) {
   .card { padding: .9rem; }
   .h-page { font-size: 1.35rem; }
@@ -293,6 +311,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
   html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
   main { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
   .card { box-shadow: none !important; }
+  /* Tables print in full: no scroll region, no sticky header */
+  .table-scroll { overflow: visible !important; max-height: none !important; }
+  .table-scroll .tbl thead th { position: static !important; box-shadow: none !important; }
   [data-certificate-paper="white"] {
     background: #ffffff !important; color: #0f172a !important;
     box-shadow: none !important; max-width: none !important;

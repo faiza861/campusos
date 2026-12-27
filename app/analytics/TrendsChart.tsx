@@ -447,7 +447,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
 
       {showTable && (
         <div className="mt-3 space-y-4">
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[420px]">
               <caption className="py-2 text-start font-semibold" dir="auto">{t.tableCaptionA}</caption>
               <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.submitted}</th><th scope="col">{t.approved}</th></tr></thead>
@@ -458,7 +458,7 @@ export default function TrendsChart({ trends, lang = "en" }: { trends: AdminTren
               </tbody>
             </table>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[420px]">
               <caption className="py-2 text-start font-semibold" dir="auto">{t.tableCaptionB}</caption>
               <thead><tr><th scope="col">{t.week}</th><th scope="col">{t.history}</th><th scope="col">{t.forecast}</th><th scope="col">{t.interval}</th></tr></thead>

@@ -152,7 +152,7 @@ export default async function Audit({
             Try a different action or date filter, or show every recorded action.
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[720px]">
               <thead>
                 <tr>

@@ -133,7 +133,7 @@ export default function SearchFilter({
           Try a different term, or clear the search and status filter to see every request.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="table-scroll overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[560px]">
             <thead>
               <tr>

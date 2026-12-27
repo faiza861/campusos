@@ -256,7 +256,7 @@ export default async function Analytics() {
             rate {a.totals.approvalRatePctOfDecided}% of {a.totals.decided} decided cases.
           </p>
           <h2 className="h-card mb-2 mt-4">Applications by type</h2>
-          <div className="overflow-x-auto">
+          <div className="table-scroll overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[420px]">
               <thead>
                 <tr><th>Type</th><th>Total</th><th>Pending</th><th>Approved</th><th>Rejected</th></tr>
@@ -429,7 +429,7 @@ export default async function Analytics() {
             : ""}
           . Utilisation is booked hours as a share of that capacity.
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[560px]">
             <thead>
               <tr><th>Resource</th><th>Type</th><th>Bookings</th><th>Booked hours</th><th>Utilisation</th><th aria-label="Utilisation bar" /></tr>
@@ -524,7 +524,7 @@ export default async function Analytics() {
           Simulated history by period; amber = forecast (F1–F{a.workload.forecastWeeks}). Averages:{" "}
           {a.workload.periodAverages.map((p) => `${p.period} ${p.avgApplications}/week`).join(" · ")}.
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[480px]">
             <thead>
               <tr><th>Forecast week</th><th>Predicted applications</th><th>Period (simulated cycle)</th><th>Why this forecast</th></tr>
@@ -585,7 +585,7 @@ export default async function Analytics() {
             <PrintButton />
           </div>
         </div>
-        <div className="mt-3 overflow-x-auto">
+        <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[480px]">
             <thead>
               <tr><th>Indicator</th><th>Value</th><th>Detail</th></tr>

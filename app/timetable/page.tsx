@@ -48,7 +48,7 @@ export default async function Timetable({ searchParams: searchParamsPromise }: {
       {tab === "timetable" && (
       <div className="card">
         <h2 dir="auto" className="mb-3 h-card">Weekly timetable — Spring 2027</h2>
-        <div className="overflow-x-auto">
+        <div className="table-scroll overflow-x-auto" tabIndex={0}>
           <table className="tbl min-w-[560px]">
             <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th><th>Teacher</th></tr></thead>
             <tbody>
@@ -108,7 +108,7 @@ export default async function Timetable({ searchParams: searchParamsPromise }: {
               : ""}
             .
           </p>
-          <div className="mt-3 overflow-x-auto">
+          <div className="table-scroll mt-3 overflow-x-auto" tabIndex={0}>
             <table className="tbl min-w-[520px]">
               <thead>
                 <tr><th>Resource</th><th>Type</th><th>Bookings</th><th>Booked hours</th><th>Utilisation</th><th aria-label="Utilisation bar" /></tr>

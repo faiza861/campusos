@@ -40,7 +40,7 @@ export default async function Notices({ searchParams: searchParamsPromise }: { s
           {sorted.length === 0 ? (
             <EmptyState title="No classes scheduled">The weekly timetable will appear here once classes are scheduled.</EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="table-scroll overflow-x-auto" tabIndex={0}>
               <table className="tbl min-w-[560px]">
                 <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th><th>Teacher</th></tr></thead>
                 <tbody>
