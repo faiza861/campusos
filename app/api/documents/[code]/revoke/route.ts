@@ -25,10 +25,19 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
   const revokeReason = String(reason || "").trim().slice(0, 500);
   if (!revokeReason)
     return NextResponse.json({ error: "A reason is required to cancel a document." }, { status: 400 });
-  const updated = await prisma.document.update({
-    where: { id: doc.id },
+  // Concurrency-safe revocation (Stage C race): claim the document only
+  // while it is still unrevoked, so parallel revoke calls cannot all
+  // succeed and overwrite each other's reason/audit trail.
+  const claimed = await prisma.document.updateMany({
+    where: { id: doc.id, revokedAt: null },
     data: { revokedAt: new Date(), revokedBy: `${user.name} (#${user.id})`, revokeReason },
   });
+  if (claimed.count !== 1)
+    return NextResponse.json(
+      { error: "This document is already revoked.", status: "REVOKED" },
+      { status: 409 },
+    );
+  const updated = (await prisma.document.findUnique({ where: { id: doc.id } }))!;
   await audit(user.id, user.name, "REVOKE_DOCUMENT", "Document", doc.id,
     `code=${doc.verificationCode} revoked: ${revokeReason}`);
   return NextResponse.json({

@@ -64,8 +64,8 @@ still exist — a new route without a policy entry fails the suite.
   before the role check, so a signed-in user probing an unknown id gets
   404 while another student's real id gets 403 — existence of an id is
   inferable by authenticated users. No record content is disclosed.
-  Changing the order is a bigger behavioural change; left for Faiza's
-  decision.
+  **Accepted as a known low-severity item (Faiza's decision,
+  2026-12-27): behaviour left as is.** See `docs/OPERATIONS.md`.
 - Rate limiting is in-memory per instance (already documented in
   `lib/rate-limit.mjs`); not a shared-store limit on serverless.
 

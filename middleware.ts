@@ -14,10 +14,20 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
   const origin = req.headers.get("origin");
-  if (origin) {
+  // CSRF_ORIGIN_CHECK=off disables ONLY this Origin comparison (emergency
+  // switch if a proxy/host misconfiguration blocks logins); the body-size
+  // and content-type checks below always run. See docs/OPERATIONS.md.
+  if (origin && process.env.CSRF_ORIGIN_CHECK !== "off") {
     let originHost = "";
     try { originHost = new URL(origin).host; } catch { /* malformed */ }
-    if (!originHost || originHost !== req.headers.get("host")) {
+    // Behind a proxy (Vercel) the public host arrives in x-forwarded-host
+    // (first value if a chain is present) while `host` may be internal.
+    const forwardedHost = (req.headers.get("x-forwarded-host") || "")
+      .split(",")[0].trim();
+    if (
+      !originHost ||
+      (originHost !== req.headers.get("host") && originHost !== forwardedHost)
+    ) {
       return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
     }
   }
