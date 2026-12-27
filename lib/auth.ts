@@ -49,11 +49,17 @@ export async function getSessionUser() {
   if (!id) return null;
   return prisma.user.findUnique({ where: { id } });
 }
+// Stage 3: SESSION_COOKIE_SECURE=true adds the Secure flag (set it on
+// the HTTPS deployment; default off keeps local http behaviour and
+// today's demo exactly as they are).
+function cookieSecure(): boolean {
+  return process.env.SESSION_COOKIE_SECURE === "true";
+}
 export async function setSessionCookie(userId: number) {
-  (await cookies()).set("campusos_session", signSession(userId), { httpOnly: true, path: "/", sameSite: "lax", maxAge: SESSION_TTL_SECONDS });
+  (await cookies()).set("campusos_session", signSession(userId), { httpOnly: true, path: "/", sameSite: "lax", secure: cookieSecure(), maxAge: SESSION_TTL_SECONDS });
 }
 export async function clearSessionCookie() {
-  (await cookies()).set("campusos_session", "", { httpOnly: true, path: "/", maxAge: 0 });
+  (await cookies()).set("campusos_session", "", { httpOnly: true, path: "/", sameSite: "lax", secure: cookieSecure(), maxAge: 0 });
 }
 export async function audit(actorId: number | null, actorName: string, action: string, entity: string, entityId?: number, detail = "") {
   try { await prisma.auditLog.create({ data: { actorId, actorName, action, entity, entityId, detail } }); } catch {}

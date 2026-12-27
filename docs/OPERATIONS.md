@@ -254,3 +254,24 @@ a two-key verification window instead of a schema change:
 Covered by `scripts/test-cert-key-rotation.mjs`. A future schema change
 could store a key id per document for multi-key history; it is not
 needed for a single rotation window and was deliberately not done.
+
+## Abuse resistance (Stage 3)
+
+Full review: `docs/security-review-stage3.md`. Environment switches
+(all default to today's behaviour; set in Vercel, then redeploy):
+
+| Variable | Effect |
+|---|---|
+| `RATE_LIMIT_STORE=db` | Login throttle + AI/API rate limits count in the shared database (AuditLog rows, hashed keys) instead of per-instance memory, so limits hold across serverless instances. |
+| `RATE_LIMIT_DB_FAIL=open` | Only with the above: if the DB counter errors, fall back to memory instead of refusing (429). Default is fail-closed. |
+| `SESSION_COOKIE_SECURE=true` | Adds the `Secure` flag to the session cookie. Set on the HTTPS deployment only. |
+| `SECURITY_HSTS=true` | Sends `Strict-Transport-Security` (1 year, includeSubDomains). Set only once the domain is permanently HTTPS. |
+
+Suggested order on Vercel: `SESSION_COOKIE_SECURE=true` and
+`SECURITY_HSTS=true` first (verify login still works), then
+`RATE_LIMIT_STORE=db` (verify login + assistant still work; the
+Admin audit page hides the internal counter rows). Retention: delete
+`AuditLog` rows with action `RATE_LIMIT` older than a day (and stale
+`LOGIN_FAILURE` rows) in a scheduled job; they are counters, not
+audit history. Scale-up beyond demo traffic needs a dedicated
+rate-limit table or Redis — see the Stage 3 review proposal.

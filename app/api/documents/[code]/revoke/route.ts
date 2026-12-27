@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { audit, getSessionUser } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { auditTx, withTransaction } from "@/lib/concurrency";
 import { isWellFormedCode, normalizeVerificationCode } from "@/lib/certificate";
 
 // Admin-only certificate/document revocation. A revoked document
@@ -28,9 +29,18 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
   // Concurrency-safe revocation (Stage C race): claim the document only
   // while it is still unrevoked, so parallel revoke calls cannot all
   // succeed and overwrite each other's reason/audit trail.
-  const claimed = await prisma.document.updateMany({
-    where: { id: doc.id, revokedAt: null },
-    data: { revokedAt: new Date(), revokedBy: `${user.name} (#${user.id})`, revokeReason },
+  // Stage 3: claim + audit row in one transaction, so a revocation
+  // can never exist without its audit record (audit() alone swallows
+  // errors).
+  const claimed = await withTransaction(async (tx) => {
+    const c = await tx.document.updateMany({
+      where: { id: doc.id, revokedAt: null },
+      data: { revokedAt: new Date(), revokedBy: `${user.name} (#${user.id})`, revokeReason },
+    });
+    if (c.count === 1)
+      await auditTx(tx, user.id, user.name, "REVOKE_DOCUMENT", "Document", doc.id,
+        `code=${doc.verificationCode} revoked: ${revokeReason}`);
+    return c;
   });
   if (claimed.count !== 1)
     return NextResponse.json(
@@ -38,8 +48,6 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
       { status: 409 },
     );
   const updated = (await prisma.document.findUnique({ where: { id: doc.id } }))!;
-  await audit(user.id, user.name, "REVOKE_DOCUMENT", "Document", doc.id,
-    `code=${doc.verificationCode} revoked: ${revokeReason}`);
   return NextResponse.json({
     ok: true,
     status: "REVOKED",

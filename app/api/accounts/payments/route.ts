@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, audit } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { auditTx, withTransaction } from "@/lib/concurrency";
 
 // Accounts office fee payments. ONLY the Accounts officer may list fee
 // records here or record a payment (admin, faculty, the other officers and
@@ -96,9 +97,21 @@ export async function POST(req: Request) {
   // amountPaid is still the value we read. Parallel payments therefore
   // cannot all record against the same balance — losers get 409 and the
   // officer re-checks the new balance before recording anything.
-  const claimed = await prisma.feeRecord.updateMany({
-    where: { id: fee.id, amountPaid: fee.amountPaid },
-    data: { amountPaid, status },
+  const reference =
+    typeof body.reference === "string" && body.reference.trim()
+      ? ` Reference: ${body.reference.trim().slice(0, 120)}.`
+      : "";
+  const claimed = await withTransaction(async (tx) => {
+    const c = await tx.feeRecord.updateMany({
+      where: { id: fee.id, amountPaid: fee.amountPaid },
+      data: { amountPaid, status },
+    });
+    if (c.count === 1)
+      await auditTx(
+        tx, user.id, user.name, "FEE_PAYMENT", "FeeRecord", fee.id,
+        `Accounts officer recorded a fee payment of PKR ${amount.toLocaleString("en-PK")} for ${fee.user.name} (${fee.user.studentId || ""}), ${fee.semester}: paid PKR ${amountPaid.toLocaleString("en-PK")} of PKR ${fee.amountDue.toLocaleString("en-PK")}, balance PKR ${balance.toLocaleString("en-PK")} (${status}).${reference}`,
+      );
+    return c;
   });
   if (claimed.count !== 1)
     return NextResponse.json(
@@ -109,18 +122,6 @@ export async function POST(req: Request) {
     where: { id: fee.id },
     include: { user: { select: { name: true, studentId: true, department: true } } },
   }))!;
-  const reference =
-    typeof body.reference === "string" && body.reference.trim()
-      ? ` Reference: ${body.reference.trim().slice(0, 120)}.`
-      : "";
-  await audit(
-    user.id,
-    user.name,
-    "FEE_PAYMENT",
-    "FeeRecord",
-    fee.id,
-    `Accounts officer recorded a fee payment of PKR ${amount.toLocaleString("en-PK")} for ${fee.user.name} (${fee.user.studentId || ""}), ${fee.semester}: paid PKR ${amountPaid.toLocaleString("en-PK")} of PKR ${fee.amountDue.toLocaleString("en-PK")}, balance PKR ${balance.toLocaleString("en-PK")} (${status}).${reference}`,
-  );
   return NextResponse.json({
     ok: true,
     feeRecord: { ...updated, balance },

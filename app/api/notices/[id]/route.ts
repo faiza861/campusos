@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, audit } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { auditTx, withTransaction } from "@/lib/concurrency";
 
 // Deleting a notice is an Admin Office function, like publishing one.
 // Students and faculty can read notices but can never remove them.
@@ -18,7 +19,9 @@ export async function DELETE(_req: Request, { params: paramsPromise }: { params:
   const notice = await prisma.notice.findUnique({ where: { id } });
   if (!notice) return NextResponse.json({ error: "Notice not found." }, { status: 404 });
 
-  await prisma.notice.delete({ where: { id } });
-  await audit(user.id, user.name, "DELETE_NOTICE", "Notice", notice.id, notice.title);
+  await withTransaction(async (tx) => {
+    await tx.notice.delete({ where: { id } });
+    await auditTx(tx, user.id, user.name, "DELETE_NOTICE", "Notice", notice.id, notice.title);
+  });
   return NextResponse.json({ ok: true, id: notice.id, title: notice.title });
 }

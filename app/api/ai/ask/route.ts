@@ -24,7 +24,9 @@ import { detectActionRequest } from "@/lib/ai/action-request.mjs";
 // @ts-ignore - plain .mjs classifier, unit-tested directly
 import { buildClassifierPrompt, parseClassification, fallbackClassify, clarifyingQuestion, greetingAnswer, CLARIFY_BELOW } from "@/lib/ai/classify.mjs";
 // @ts-ignore - plain .mjs limiter, unit-tested directly
-import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+import { rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+// @ts-ignore - plain .mjs shared limiter
+import { checkRateLimitAuto } from "@/lib/rate-limit-db.mjs";
 
 // AI Campus Assistant. Order of answering:
 // 1. Personal-record questions are computed from the DB for the signed-in
@@ -41,7 +43,7 @@ export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { limit, windowMs } = LIMITS.aiAsk();
-  const rl = checkRateLimit(`ai-ask:${user.id}:${clientIp(req)}`, limit, windowMs);
+  const rl = await checkRateLimitAuto(`ai-ask:${user.id}:${clientIp(req)}`, limit, windowMs);
   if (!rl.ok)
     return NextResponse.json(
       { error: `Too many assistant questions. Please wait ${rl.retryAfterSec} seconds and try again.` },

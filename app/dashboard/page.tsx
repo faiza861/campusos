@@ -318,7 +318,7 @@ export default async function Dashboard() {
   };
   const history = await prisma.weeklyWorkload.findMany({ orderBy: { weekIndex: "asc" } });
   const fc = forecastNext(history.map((h) => h.applications), 4);
-  const recentAudit = await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 });
+  const recentAudit = await prisma.auditLog.findMany({ where: { action: { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] } }, orderBy: { createdAt: "desc" }, take: 6 });
   const allBookings = await prisma.booking.count({ where: { status: "CONFIRMED" } });
   return (
     <div className="space-y-5">

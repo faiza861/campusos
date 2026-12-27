@@ -35,6 +35,8 @@ export default async function Audit({
   const filtering = Boolean(q || actor || action || entity || from || to);
 
   const where = {
+    // Stage 3: internal rate-limit counter rows are not audit events.
+    action: action ? action : { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] },
     ...(q
       ? {
           OR: [
@@ -46,7 +48,6 @@ export default async function Audit({
         }
       : {}),
     ...(actor ? { actorName: actor } : {}),
-    ...(action ? { action } : {}),
     ...(entity ? { entity } : {}),
     ...(from || to
       ? {
