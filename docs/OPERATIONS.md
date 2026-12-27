@@ -267,11 +267,61 @@ Full review: `docs/security-review-stage3.md`. Environment switches
 | `SESSION_COOKIE_SECURE=true` | Adds the `Secure` flag to the session cookie. Set on the HTTPS deployment only. |
 | `SECURITY_HSTS=true` | Sends `Strict-Transport-Security` (1 year, includeSubDomains). Set only once the domain is permanently HTTPS. |
 
+Two headers are **on by default** (no variable needed, set in
+`next.config.mjs`): `Cross-Origin-Opener-Policy: same-origin` (COOP)
+and `Cross-Origin-Resource-Policy: same-origin` (CORP). They stop
+other sites from opening/embedding CampusOS windows and resources;
+they do not affect normal visitors. HSTS and the cookie `Secure`
+flag remain opt-in via the variables above.
+
+`RATE_LIMIT_STORE=db` is **opt-in and OFF by default** — leave it
+unset for the public demo. It is a stopgap that reuses `AuditLog`
+rows as shared counters; that is **not** the production
+recommendation. For a real deployment use a dedicated rate-limit
+table (with an index and a retention job) or Redis/Upstash, so
+counters do not pollute the audit log or add a write to the audit
+table per request. Only enable `db` mode if per-instance memory
+limits are being abused before that store exists.
+
 Suggested order on Vercel: `SESSION_COOKIE_SECURE=true` and
-`SECURITY_HSTS=true` first (verify login still works), then
-`RATE_LIMIT_STORE=db` (verify login + assistant still work; the
-Admin audit page hides the internal counter rows). Retention: delete
-`AuditLog` rows with action `RATE_LIMIT` older than a day (and stale
-`LOGIN_FAILURE` rows) in a scheduled job; they are counters, not
-audit history. Scale-up beyond demo traffic needs a dedicated
-rate-limit table or Redis — see the Stage 3 review proposal.
+`SECURITY_HSTS=true` first (verify login still works), then — only
+if needed — `RATE_LIMIT_STORE=db` (verify login + assistant still
+work; the Admin audit page and its filter dropdowns hide the
+internal `RATE_LIMIT` / `LOGIN_FAILURE` counter rows). Retention if
+`db` mode is ever on: delete `AuditLog` rows with action
+`RATE_LIMIT` older than a day (and stale `LOGIN_FAILURE` rows) in a
+scheduled job; they are counters, not audit history.
+
+
+## Continuous checks (Stage 4)
+
+`.github/workflows/ci.yml` runs on every push and pull request with
+**no production access and no real secrets** (dummy secrets are
+generated inside the workflow and die with the runner):
+
+1. **SQLite job** — install, generate the Prisma client, build, seed,
+   then run every test script (re-seeding before each suite, because
+   some suites pay fees / revoke the local seeded demo document).
+   `npm audit` runs as an informational step: it prints its result
+   and never fails the build.
+2. **Postgres job** — a throwaway Postgres service container on the
+   runner; `prisma/schema.production.prisma` is pushed to it, seeded,
+   and `scripts/test-postgres-concurrency.mjs` runs the clearance
+   double-submit, booking-conflict, payment and revocation races
+   against real Postgres. That script **refuses to run unless the
+   database host is `localhost` or `127.0.0.1`** — it can never be
+   pointed at Neon or any hosted database.
+
+`npm audit` result: it could not be run in the Stage 4 authoring
+environment (the package registry audit endpoint is blocked there,
+`403 policy_denied`, as recorded in earlier stages), so no local
+audit numbers are claimed here. The CI informational step is where
+the current result is printed on every run; check the workflow log.
+Known from the installed tree (Stage: Next 15 upgrade): Next
+15.5.31 bundles `postcss@8.4.31`, which public advisories flag; the
+project's own postcss is newer. Do not run `npm audit fix --force`.
+
+What CI does **not** prove: production Neon behaviour/capacity,
+Vercel env-var effects, real phones, screen readers, Firefox/WebKit
+rendering (Playwright browsers are not installed in CI, so
+`test-browser-a11y.mjs` skips there), or live Gemini wording.

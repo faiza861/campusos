@@ -35,8 +35,12 @@ export default async function Audit({
   const filtering = Boolean(q || actor || action || entity || from || to);
 
   const where = {
-    // Stage 3: internal rate-limit counter rows are not audit events.
-    action: action ? action : { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] },
+    // Stage 3/4: internal rate-limit counter rows are not audit events;
+    // they stay hidden even if requested explicitly via ?action=.
+    AND: [
+      { action: { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] } },
+      ...(action ? [{ action }] : []),
+    ],
     ...(q
       ? {
           OR: [
@@ -63,9 +67,11 @@ export default async function Audit({
   const [logs, totalMatching, actorRows, actionRows, entityRows] = await Promise.all([
     prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, take: PAGE_SIZE }),
     prisma.auditLog.count({ where }),
-    prisma.auditLog.findMany({ distinct: ["actorName"], select: { actorName: true }, orderBy: { actorName: "asc" } }),
-    prisma.auditLog.findMany({ distinct: ["action"], select: { action: true }, orderBy: { action: "asc" } }),
-    prisma.auditLog.findMany({ distinct: ["entity"], select: { entity: true }, orderBy: { entity: "asc" } }),
+    // Stage 4: filter dropdowns must not offer the internal
+    // RATE_LIMIT / LOGIN_FAILURE counter values (or their actor/entity).
+    prisma.auditLog.findMany({ where: { action: { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] } }, distinct: ["actorName"], select: { actorName: true }, orderBy: { actorName: "asc" } }),
+    prisma.auditLog.findMany({ where: { action: { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] } }, distinct: ["action"], select: { action: true }, orderBy: { action: "asc" } }),
+    prisma.auditLog.findMany({ where: { action: { notIn: ["RATE_LIMIT", "LOGIN_FAILURE"] } }, distinct: ["entity"], select: { entity: true }, orderBy: { entity: "asc" } }),
   ]);
 
   const selectClass = "input";
