@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, audit } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { auditTx, withTransaction } from "@/lib/concurrency";
 import { summariseNotice, summaryLabel } from "@/lib/ai/summarise";
 
 export async function GET() {
@@ -44,8 +45,11 @@ export async function POST(req: Request) {
     summaryMode = generated.summaryMode;
   }
 
-  const notice = await prisma.notice.create({ data: { title, body, category, aiSummary, summaryMode } });
-  await audit(user.id, user.name, "PUBLISH_NOTICE", "Notice", notice.id, title);
+  const notice = await withTransaction(async (tx) => {
+    const n = await tx.notice.create({ data: { title, body, category, aiSummary, summaryMode } });
+    await auditTx(tx, user.id, user.name, "PUBLISH_NOTICE", "Notice", n.id, title);
+    return n;
+  });
   return NextResponse.json(
     {
       ok: true,

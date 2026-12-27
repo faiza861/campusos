@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, setSessionCookie } from "@/lib/auth";
 // @ts-ignore - plain .mjs limiter
-import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+import { rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+// @ts-ignore - plain .mjs shared limiter (Stage 3: RATE_LIMIT_STORE=db)
+import { checkRateLimitAuto, rateLimitStoreIsDb, loginThrottledDb, recordLoginFailureDb, clearLoginFailuresDb } from "@/lib/rate-limit-db.mjs";
 
 // Students sign in with their unique registration number (e.g.
 // SP25-BCS-004) + password. Faculty/Admin sign in with their campus email.
@@ -34,15 +36,22 @@ export async function POST(req: Request) {
   const password = String(body.password ?? "");
   if (!identifier || !password)
     return NextResponse.json({ error: "Registration number / email and password required" }, { status: 400 });
+  // Stage 3: bound credential sizes before scrypt verification so a
+  // near-1 MB "password" cannot be used as a hashing-cost amplifier.
+  if (identifier.length > 254 || password.length > 256)
+    return NextResponse.json({ error: "Invalid registration number / email or password" }, { status: 401 });
   const key = identifier.toLowerCase();
   const { limit, windowMs } = LIMITS.login();
-  const rl = checkRateLimit(`login:${clientIp(req)}:${key}`, limit, windowMs);
+  const rl = await checkRateLimitAuto(`login:${clientIp(req)}:${key}`, limit, windowMs);
   if (!rl.ok)
     return NextResponse.json(
       { error: `Too many sign-in attempts. Please wait ${rl.retryAfterSec} seconds and try again.` },
       { status: 429, headers: rateLimitHeaders(rl) },
     );
-  if (throttled(key))
+  const locked = rateLimitStoreIsDb()
+    ? await loginThrottledDb(key).catch(() => throttled(key))
+    : throttled(key);
+  if (locked)
     return NextResponse.json({ error: "Too many failed sign-in attempts. Please wait a few minutes and try again." }, { status: 429 });
 
   let user = null;
@@ -56,11 +65,22 @@ export async function POST(req: Request) {
       where: { studentId: identifier.toUpperCase(), role: "STUDENT" },
     });
   }
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    recordFailure(key);
+  // Stage 3: run scrypt even for an unknown identifier (against a
+  // fixed dummy hash) so response timing does not reveal whether the
+  // account exists.
+  const passwordOk = verifyPassword(
+    password,
+    user?.passwordHash ??
+      "scrypt:00000000000000000000000000000000:" +
+        "0".repeat(128),
+  );
+  if (!user || !passwordOk) {
+    if (rateLimitStoreIsDb()) await recordLoginFailureDb(key).catch(() => recordFailure(key));
+    else recordFailure(key);
     return NextResponse.json({ error: "Invalid registration number / email or password" }, { status: 401 });
   }
   attempts.delete(key);
+  if (rateLimitStoreIsDb()) await clearLoginFailuresDb(key).catch(() => {});
   await setSessionCookie(user.id);
   return NextResponse.json({ ok: true, role: user.role, name: user.name }, { headers: rateLimitHeaders(rl) });
 }

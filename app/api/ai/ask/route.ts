@@ -10,6 +10,7 @@ import { personalForIntent, personalAnswer } from "@/lib/ai/personal";
 import { isStaffWorkQuestion, isBookLabQuestion, bookLabSteps, STAFF_HOWTO_ARTICLES } from "@/lib/ai/work-question.mjs";
 // @ts-ignore - plain .mjs how-to steps
 import { howToAnswer } from "@/lib/ai/how-to.mjs";
+import { isDemoMode } from "@/lib/demo-mode";
 // @ts-ignore - plain .mjs suggestions config
 import { ASSISTANT_SUGGESTIONS } from "@/lib/navigation.mjs";
 import { policySourceLabel } from "@/lib/policy-sources";
@@ -23,7 +24,9 @@ import { detectActionRequest } from "@/lib/ai/action-request.mjs";
 // @ts-ignore - plain .mjs classifier, unit-tested directly
 import { buildClassifierPrompt, parseClassification, fallbackClassify, clarifyingQuestion, greetingAnswer, CLARIFY_BELOW } from "@/lib/ai/classify.mjs";
 // @ts-ignore - plain .mjs limiter, unit-tested directly
-import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+import { rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+// @ts-ignore - plain .mjs shared limiter
+import { checkRateLimitAuto } from "@/lib/rate-limit-db.mjs";
 
 // AI Campus Assistant. Order of answering:
 // 1. Personal-record questions are computed from the DB for the signed-in
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { limit, windowMs } = LIMITS.aiAsk();
-  const rl = checkRateLimit(`ai-ask:${user.id}:${clientIp(req)}`, limit, windowMs);
+  const rl = await checkRateLimitAuto(`ai-ask:${user.id}:${clientIp(req)}`, limit, windowMs);
   if (!rl.ok)
     return NextResponse.json(
       { error: `Too many assistant questions. Please wait ${rl.retryAfterSec} seconds and try again.` },
@@ -171,7 +174,7 @@ export async function POST(req: Request) {
       [{ title: overview.title, source: overview.source, passage: overview.body, score: null, similarity: null }]);
   }
   // "How do I...?" — numbered steps for this role + link to the screen.
-  const howTo = howToAnswer(user.role, q);
+  const howTo = howToAnswer(user.role, q, isDemoMode());
   if (howTo) return deterministic(howTo.text, "how-to", "High", "how_to_use", [howTo.source]);
   // Certificate tracking for students, any phrasing ("when will I get
   // it?", "meri certificate kahan hai?"): real stage, waiting-with and

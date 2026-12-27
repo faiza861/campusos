@@ -8,25 +8,29 @@ import { tr } from "@/lib/i18n.mjs";
 // Students sign in with their unique registration number; Faculty, the
 // Library/Hostel/Accounts officers and Admin with their campus email. The whole panel follows the chosen theme:
 // elegant light panel in light theme, navy panel in dark theme.
+// Role tabs only. Demonstration account identifiers and the demo
+// password are NOT in this client bundle: the server passes them as
+// props only when DEMO_MODE is on (see lib/demo-mode.ts). With
+// DEMO_MODE=false nothing demo-related reaches the browser.
 const ROLES = [
-  { key: "STUDENT", label: "Student", identifier: "SP25-BCS-004", name: "Ayesha Khan · Computer Science", hint: "Registration No." },
-  { key: "FACULTY", label: "Faculty", identifier: "faculty@campusos.demo", name: "Dr. Bilal Ahmed · Computer Science", hint: "Campus email" },
-  { key: "OFFICER", label: "Officer", identifier: "library@campusos.demo", name: "Library Officer · clearance queue", hint: "Campus email" },
-  { key: "COUNSELLOR", label: "Counsellor", identifier: "counsellor@campusos.demo", name: "Ms. Fatima Noor · Student Support", hint: "Campus email" },
-  { key: "ADMIN", label: "Admin", identifier: "admin@campusos.demo", name: "Admin Office", hint: "Campus email" },
+  { key: "STUDENT", label: "Student" },
+  { key: "FACULTY", label: "Faculty" },
+  { key: "OFFICER", label: "Officer" },
+  { key: "COUNSELLOR", label: "Counsellor" },
+  { key: "ADMIN", label: "Admin" },
 ] as const;
 
-// The three clearance officers (each decides only their own office part).
-const OFFICERS = [
-  { label: "Library Officer", identifier: "library@campusos.demo", name: "Ms. Amina Tariq · Library" },
-  { label: "Hostel Officer", identifier: "hostel@campusos.demo", name: "Mr. Imran Sheikh · Hostel" },
-  { label: "Accounts Officer", identifier: "accounts@campusos.demo", name: "Ms. Nadia Aslam · Accounts (records fee payments)" },
-] as const;
+export interface DemoAccountProp { role: string; identifier: string; name: string }
 
-export default function LoginForm({ lang = "en" }: { lang?: string }) {
+export default function LoginForm({ lang = "en", demoAccounts = null, demoPassword = null, placeholders }: {
+  lang?: string;
+  demoAccounts?: DemoAccountProp[] | null;
+  demoPassword?: string | null;
+  placeholders?: { student: string; staff: string };
+}) {
   const t = (en: string) => tr(lang, en);
   const [role, setRole] = useState<(typeof ROLES)[number]["key"]>("STUDENT");
-  const [identifier, setIdentifier] = useState<string>("SP25-BCS-004");
+  const [identifier, setIdentifier] = useState<string>(demoAccounts?.[0]?.identifier ?? "");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
@@ -36,7 +40,9 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
 
   function pick(r: (typeof ROLES)[number]) {
     setRole(r.key);
-    setIdentifier(r.identifier);
+    // In demo mode a tab pre-fills that role's demonstration account;
+    // otherwise the field starts empty for the user's own identifier.
+    setIdentifier(demoAccounts?.find((a) => a.role === r.key)?.identifier ?? "");
     setErr("");
   }
 
@@ -125,7 +131,7 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
             autoComplete="username"
             autoCapitalize={isStudent ? "characters" : "none"}
             spellCheck={false}
-            placeholder={isStudent ? "e.g. SP25-BCS-004" : "name@campusos.demo"}
+            placeholder={isStudent ? placeholders?.student : placeholders?.staff}
             disabled={busy}
             aria-invalid={fieldErr.identifier ? true : undefined}
             aria-describedby={fieldErr.identifier ? "identifier-error" : undefined}
@@ -178,44 +184,34 @@ export default function LoginForm({ lang = "en" }: { lang?: string }) {
         </button>
       </form>
 
+      {demoAccounts && demoPassword && (
       <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
         <p dir="auto" className="font-semibold text-[var(--heading)]">{t("Demonstration accounts")}</p>
         <p dir="auto" className="mt-1 text-sm text-[var(--muted)]">
           {t("Tap an account to fill it, then enter the password:")}{" "}
-          <span className="font-mono font-semibold text-[var(--heading)]">demo1234</span>
+          <span className="font-mono font-semibold text-[var(--heading)]">{demoPassword}</span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {ROLES.map((r) => (
+          {demoAccounts.map((a) => (
             <button
-              key={r.key}
+              key={a.identifier}
               type="button"
-              aria-pressed={role === r.key && identifier === r.identifier}
-              onClick={() => pick(r)}
+              aria-pressed={role === a.role && identifier === a.identifier}
+              onClick={() => { setRole(a.role as (typeof ROLES)[number]["key"]); setIdentifier(a.identifier); setErr(""); }}
               className="chip"
-              title={`Fill the ${r.label} demonstration account (${r.identifier} — ${r.name})`}
+              title={`Fill the ${ROLES.find((r) => r.key === a.role)?.label ?? a.role} demonstration account (${a.identifier} — ${a.name})`}
             >
-              {t(r.label)}
-            </button>
-          ))}
-          {OFFICERS.filter((o) => o.identifier !== "library@campusos.demo").map((o) => (
-            <button
-              key={o.identifier}
-              type="button"
-              aria-pressed={role === "OFFICER" && identifier === o.identifier}
-              onClick={() => { setRole("OFFICER"); setIdentifier(o.identifier); setErr(""); }}
-              className="chip"
-              title={`Fill the ${o.label} demonstration account (${o.identifier} — ${o.name})`}
-            >
-              {t(o.label.replace(" Officer", ""))}
+              {t(a.role === "OFFICER" && a.name.includes("Hostel") ? "Hostel" : a.role === "OFFICER" && a.name.includes("Accounts") ? "Accounts" : ROLES.find((r) => r.key === a.role)?.label ?? a.role)}
             </button>
           ))}
         </div>
         <p dir="auto" className="mt-3 break-all text-sm text-[var(--muted)]" aria-live="polite">
           {t("Selected")}: <span className="font-mono font-semibold text-[var(--heading)]">{identifier}</span>
           {" — "}
-          {[...ROLES, ...OFFICERS].find((a) => a.identifier === identifier)?.name || t("your own account")}
+          {demoAccounts.find((a) => a.identifier === identifier)?.name || t("your own account")}
         </p>
       </div>
+      )}
 
       <p dir="auto" className="mt-6 text-center text-sm text-[var(--muted)]">
         {t("Employers and third parties can")}{" "}

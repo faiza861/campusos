@@ -1,0 +1,123 @@
+# CampusOS CI (Stage 4 hardening).
+#
+# No production access and no real secrets: dummy secrets are
+# generated inside each job and die with the runner. Nothing here
+# touches Neon, Vercel, or the live site.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite:
+    name: Build + all test suites (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: file:${{ github.workspace }}/prisma/dev.db
+      GEMINI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Generate dummy secrets (this runner only)
+        run: |
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "CERT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Install
+        run: npm ci
+      - name: npm audit (informational, never fails the build)
+        continue-on-error: true
+        run: npm audit || true
+      - name: Generate Prisma client (SQLite schema)
+        run: npx prisma generate
+      - name: Create SQLite database
+        run: npx prisma db push --skip-generate
+      - name: Build
+        run: npm run build
+      - name: Seed + run every test script (re-seed before each suite)
+        run: |
+          set -e
+          for suite in \
+            scripts/test.mjs \
+            scripts/test-permissions.mjs \
+            scripts/test-varied.mjs \
+            scripts/test-trends.mjs \
+            scripts/test-premium-back.mjs \
+            scripts/test-verify-back.mjs \
+            scripts/test-policy-format.mjs \
+            scripts/test-action-guardrail.mjs \
+            scripts/test-action-request-regression.mjs \
+            scripts/test-action-compound.mjs \
+            scripts/test-permissions-expert.mjs \
+            scripts/test-csrf-origin.mjs \
+            scripts/test-varied-expert.mjs \
+            scripts/test-demo-mode.mjs \
+            scripts/test-prod-guard.mjs \
+            scripts/test-cert-key-rotation.mjs \
+            scripts/test-abuse-hardening.mjs \
+            scripts/test-stage4-notes.mjs \
+            scripts/test-browser-a11y.mjs
+          do
+            echo "::group::$suite"
+            npm run seed
+            node "$suite"
+            echo "::endgroup::"
+          done
+      # test-browser-a11y.mjs skips cleanly when Playwright browsers are
+      # not installed (they are not, in this job) — browser rendering
+      # is therefore NOT verified by CI. See docs/OPERATIONS.md.
+
+  postgres:
+    name: Concurrency races (throwaway Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: campusos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway service container on this runner only. The test
+      # script itself refuses any non-localhost database host.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/campusos_test
+      GEMINI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Generate dummy secrets (this runner only)
+        run: |
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "CERT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Install
+        run: npm ci
+      - name: Generate Prisma client (production schema)
+        run: npx prisma generate --schema prisma/schema.production.prisma
+      - name: Push production schema to throwaway Postgres
+        # Direct prisma db push against the CI container only — never
+        # scripts/prod.mjs, never a hosted database.
+        run: npx prisma db push --schema prisma/schema.production.prisma --skip-generate
+      - name: Seed throwaway Postgres
+        run: npm run seed
+      - name: Build
+        run: npx next build
+      - name: Concurrency races on Postgres
+        run: node scripts/test-postgres-concurrency.mjs

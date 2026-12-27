@@ -5,7 +5,9 @@ import { PROMPT_VERSION } from "@/lib/ai/prompt";
 import { callGemini } from "@/lib/ai/gemini";
 import { computeAnalytics, inventedNumbers } from "@/lib/analytics";
 // @ts-ignore - plain .mjs limiter
-import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+import { rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+// @ts-ignore - plain .mjs shared limiter
+import { checkRateLimitAuto } from "@/lib/rate-limit-db.mjs";
 
 // Admin Office only. Pending-approval monitoring whose figures come from the
 // same computeAnalytics() source as /analytics and /api/analytics, so the
@@ -17,7 +19,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "The bottleneck report is available to the Admin Office only." }, { status: 403 });
   }
   const { limit, windowMs } = LIMITS.aiOther();
-  const rl = checkRateLimit(`ai-bottlenecks:${user.id}:${clientIp(req)}`, limit, windowMs);
+  const rl = await checkRateLimitAuto(`ai-bottlenecks:${user.id}:${clientIp(req)}`, limit, windowMs);
   if (!rl.ok)
     return NextResponse.json({ error: `Too many bottleneck requests. Please wait ${rl.retryAfterSec} seconds.` }, { status: 429, headers: rateLimitHeaders(rl) });
 

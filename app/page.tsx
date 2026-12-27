@@ -12,6 +12,7 @@ import { getLang } from "@/lib/lang";
 // @ts-ignore plain JS module
 import { tr } from "@/lib/i18n.mjs";
 import { BRANDING } from "@/lib/branding.mjs";
+import { isDemoMode, DEMO_ACCOUNTS, DEMO_PASSWORD, loginPlaceholders } from "@/lib/demo-mode";
 
 const BENEFITS = [
   {
@@ -139,7 +140,12 @@ export default async function Home() {
           <ThemeToggle />
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-start py-3 sm:justify-center sm:py-8 lg:py-0">
-          <LoginForm lang={lang} />
+          <LoginForm
+              lang={lang}
+              demoAccounts={isDemoMode() ? DEMO_ACCOUNTS : null}
+              demoPassword={isDemoMode() ? DEMO_PASSWORD : null}
+              placeholders={loginPlaceholders()}
+            />
           <footer className="mt-10 text-center text-xs text-[var(--faint)]">
             {BRANDING.disclaimer}
           </footer>

@@ -4,7 +4,9 @@ import { getSessionUser } from "@/lib/auth";
 import { PROMPT_VERSION } from "@/lib/ai/prompt";
 import { summariseNotice } from "@/lib/ai/summarise";
 // @ts-ignore - plain .mjs limiter
-import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+import { rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+// @ts-ignore - plain .mjs shared limiter
+import { checkRateLimitAuto } from "@/lib/rate-limit-db.mjs";
 
 /**
  * Summarise a notice.
@@ -19,7 +21,7 @@ export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { limit, windowMs } = LIMITS.aiOther();
-  const rl = checkRateLimit(`ai-summarise:${user.id}:${clientIp(req)}`, limit, windowMs);
+  const rl = await checkRateLimitAuto(`ai-summarise:${user.id}:${clientIp(req)}`, limit, windowMs);
   if (!rl.ok)
     return NextResponse.json({ error: `Too many summary requests. Please wait ${rl.retryAfterSec} seconds.` }, { status: 429, headers: rateLimitHeaders(rl) });
   const b = await req.json().catch(() => ({}));

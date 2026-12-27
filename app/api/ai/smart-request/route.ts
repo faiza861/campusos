@@ -7,7 +7,9 @@ import { PROCEDURE_META, type ProcedureType } from "@/lib/procedures";
 // @ts-ignore - plain .mjs logic, unit-tested directly by scripts/test.mjs
 import { offlineClassify, sanitiseSmartSuggestion, SMART_TYPES } from "@/lib/ai/smart-request.mjs";
 // @ts-ignore - plain .mjs limiter, unit-tested directly
-import { checkRateLimit, rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+import { rateLimitHeaders, clientIp, LIMITS } from "@/lib/rate-limit.mjs";
+// @ts-ignore - plain .mjs shared limiter
+import { checkRateLimitAuto } from "@/lib/rate-limit-db.mjs";
 
 // Smart Request: one sentence (English / Urdu / Roman Urdu) -> suggested
 // request type + filled form fields. The AI NEVER submits or approves:
@@ -20,7 +22,7 @@ export async function POST(req: Request) {
   if (user.role !== "STUDENT")
     return NextResponse.json({ error: "Smart Request is available to students only." }, { status: 403 });
   const { limit, windowMs } = LIMITS.aiSmart();
-  const rl = checkRateLimit(`ai-smart:${user.id}:${clientIp(req)}`, limit, windowMs);
+  const rl = await checkRateLimitAuto(`ai-smart:${user.id}:${clientIp(req)}`, limit, windowMs);
   if (!rl.ok)
     return NextResponse.json(
       { error: `Too many Smart Request attempts. Please wait ${rl.retryAfterSec} seconds and try again.` },

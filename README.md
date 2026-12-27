@@ -118,6 +118,51 @@ independent (non-team) review. Reproduce: production build,
 `scripts/test-csrf-origin.mjs`, `scripts/load-local.mjs` and
 `scripts/test-browser-a11y.mjs` (re-seed between suites).
 
+### Hardening (production-readiness branch, 2026-12-27)
+
+Branch `hardening/production-readiness` (not merged) hardens the live
+demo without changing default visitor behaviour; every behaviour
+change is an opt-in environment variable. Real local numbers
+(SQLite, re-seeded per suite, build + `tsc` clean): main 449,
+permissions 890, varied 17, trends 24, premium-back 16,
+verify-back 12, policy-format 23, action-guardrail 12,
+action-request-regression 60, action-compound 18,
+permissions-expert 753, csrf-origin 11, varied-expert 27,
+demo-mode 12, prod-guard 14, cert-key-rotation 7,
+abuse-hardening 18, stage4-notes 15 — all passing.
+Browser/a11y skipped locally and in CI (Playwright browsers not
+installed), so rendering is **not verified** by those runs.
+
+- **Demo mode:** `DEMO_MODE=false` hides demo accounts/password
+  everywhere (server-side); read-only
+  `scripts/prod-hardening-check.mjs` flags demo-password users.
+  Hiding the box alone does not stop demo logins — accounts must be
+  re-passworded/deleted first (order in `docs/OPERATIONS.md`).
+- **Dangerous scripts:** `scripts/prod.mjs` is dry-run by default;
+  real runs need flag + typed host + `PROD_DESTRUCTIVE_ALLOWED=yes`.
+  Certificate key rotation via `CERT_SECRET_PREVIOUS` keeps existing
+  certificates VALID during rotation.
+- **Abuse resistance:** rate limits are per-instance memory by
+  default; `RATE_LIMIT_STORE=db` is an opt-in stopgap (OFF by
+  default) — production recommendation is a dedicated table or
+  Redis/Upstash, not AuditLog. COOP/CORP `same-origin` headers are
+  on by default; Secure cookie/HSTS are opt-in.
+- **CI:** `.github/workflows/ci.yml` — SQLite job builds, seeds and
+  runs every suite (dummy secrets generated in-workflow, `npm audit`
+  informational only); Postgres job runs clearance/booking/payment/
+  revocation races against a throwaway service container using
+  `prisma/schema.production.prisma`, and the script refuses any
+  non-localhost database.
+
+**Limitations:** CI/Postgres job not yet observed green on GitHub
+(first run happens when the branch is pushed/PR opened);
+`npm audit` cannot run in the authoring environment (registry
+403 `policy_denied`) so CI prints the current result; production
+Neon behaviour/capacity, Vercel env effects, real phones, screen
+readers, Firefox/WebKit and live Gemini remain **not tested**.
+Validation is by the team, not independent, until blind-review
+sheets are filled by others.
+
 ## Folder map
 
 | Folder | What lives there |
