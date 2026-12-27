@@ -31,7 +31,8 @@ function code(): string {
 // document for every type (QR link code + HMAC-SHA256 signature over
 // the printed fields). Faculty review is
 // routed by department: only the student's own department faculty may decide.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const app = await prisma.application.findUnique({

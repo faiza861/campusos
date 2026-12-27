@@ -38,9 +38,9 @@ export function buildVerifyUrl(code: string, hdrs?: HeaderGetter | null): string
 }
 
 /** Verification URL for the current request (falls back to a relative path). */
-export function verifyUrlFor(code: string): string {
+export async function verifyUrlFor(code: string): Promise<string> {
   try {
-    return buildVerifyUrl(code, headers());
+    return buildVerifyUrl(code, await headers());
   } catch {
     return buildVerifyUrl(code, null);
   }
@@ -54,7 +54,7 @@ export function verifyUrlFor(code: string): string {
 export async function certificateQr(
   code: string,
 ): Promise<{ verifyUrl: string; qrDataUrl: string | null }> {
-  const verifyUrl = verifyUrlFor(code);
+  const verifyUrl = await verifyUrlFor(code);
   try {
     const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
       width: 320,

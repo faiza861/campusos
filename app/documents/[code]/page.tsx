@@ -18,7 +18,8 @@ import PremiumBackLink from "../../components/PremiumBackLink";
 // (e.g. a link shared with an employer).
 export const dynamic = "force-dynamic";
 
-export default async function DocPage({ params }: { params: { code: string } }) {
+export default async function DocPage({ params: paramsPromise }: { params: Promise<{ code: string }> }) {
+  const params = await paramsPromise;
   const code = normalizeVerificationCode(decodeURIComponent(params.code || ""));
   const doc = code
     ? await prisma.document.findUnique({

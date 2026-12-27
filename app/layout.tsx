@@ -75,7 +75,7 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem("campusos-theme")
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
-  const lang = getLang();
+  const lang = await getLang();
   const dir = lang === "ur" ? "rtl" : "ltr";
   // Logged-out pages (sign-in, public certificate verification) provide
   // their own full-screen framing; the theme script still applies.

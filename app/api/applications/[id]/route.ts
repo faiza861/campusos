@@ -10,7 +10,8 @@ import { PROCEDURE_META, isProcedureType } from "@/lib/procedures";
 // Hard delete: the row, its approval steps and any (unissued) documents are
 // removed, so it disappears from faculty/admin queues, counts and analytics.
 // The audit log keeps a content-free "deleted by student" entry.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const app = await prisma.application.findUnique({ where: { id: Number(params.id) } });

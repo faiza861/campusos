@@ -15,7 +15,8 @@ import {
 // owning student, only a RETURNED part; it goes back to that office's
 // queue as PENDING with a fresh deadline. The officer's comment stays
 // visible until the next decision replaces it.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;

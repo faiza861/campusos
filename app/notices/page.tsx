@@ -10,7 +10,8 @@ import NoticeForm from "./NoticeForm";
 import NoticeList from "./NoticeList";
 import { PageHeader, Tabs, EmptyState } from "../ui";
 
-export default async function Notices({ searchParams }: { searchParams?: { tab?: string } }) {
+export default async function Notices({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ tab?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const user = await getSessionUser();
   if (!user) redirect("/");
   // Notices are for students (and Admin publishing); other roles use

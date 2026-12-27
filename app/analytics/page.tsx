@@ -99,7 +99,7 @@ export default async function Analytics() {
           Demo-record requests and the simulated-history forecast — two panels, each with its own honest axis, never joined into one line.
         </p>
         <div className="mt-3">
-          <TrendsChart trends={a.trends} lang={getLang()} />
+          <TrendsChart trends={a.trends} lang={await getLang()} />
         </div>
         <p className="faint mt-2 text-xs">
           Simulated sample data. Application counts are demo records; the forecast is fitted to simulated history.

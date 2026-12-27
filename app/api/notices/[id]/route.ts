@@ -4,7 +4,8 @@ import { getSessionUser, audit } from "@/lib/auth";
 
 // Deleting a notice is an Admin Office function, like publishing one.
 // Students and faculty can read notices but can never remove them.
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (user.role !== "ADMIN") {

@@ -61,6 +61,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid registration number / email or password" }, { status: 401 });
   }
   attempts.delete(key);
-  setSessionCookie(user.id);
+  await setSessionCookie(user.id);
   return NextResponse.json({ ok: true, role: user.role, name: user.name }, { headers: rateLimitHeaders(rl) });
 }

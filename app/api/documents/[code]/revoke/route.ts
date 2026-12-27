@@ -8,7 +8,8 @@ import { isWellFormedCode, normalizeVerificationCode } from "@/lib/certificate";
 // still recomputes. Audit-logged with code + reason.
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request, { params }: { params: { code: string } }) {
+export async function POST(req: Request, { params: paramsPromise }: { params: Promise<{ code: string }> }) {
+  const params = await paramsPromise;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (user.role !== "ADMIN")
