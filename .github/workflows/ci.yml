@@ -21,7 +21,7 @@ jobs:
       DATABASE_URL: file:${{ github.workspace }}/prisma/dev.db
       GEMINI_API_KEY: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -98,7 +98,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/campusos_test
       GEMINI_API_KEY: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
