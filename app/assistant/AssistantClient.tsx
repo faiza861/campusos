@@ -5,7 +5,7 @@ import { Spinner } from "../ui";
 
 type Passage = { title: string; source: string; passage: string; score: number | null; similarity: number | null };
 type Msg = {
-  q: string; a: string; mode: string; sources: string[]; confidence?: string; language?: string;
+  q: string; a: string; mode: string; sources: string[]; confidence?: string; language?: string; offlineLabel?: string | null;
   explanation?: { passages: Passage[]; mode: string; answeredBy: string; retrievalMethod: string };
 };
 
@@ -17,8 +17,13 @@ function badgeLabel(m: Msg): string {
       ? ` · اعتماد: ${m.confidence === "High" ? "زیادہ" : m.confidence === "Medium" ? "درمیانہ" : "کم"}`
       : ` · Confidence: ${m.confidence}`
     : "";
+  // Deterministic policy answers carry their exact honesty label from the
+  // server (offline extractive vs Gemini rewrite); other modes keep the
+  // localised badge below.
   const label =
-    m.mode === "greeting" ? "Greeting"
+    m.offlineLabel && (m.offlineLabel.includes("(no AI model used)") || m.offlineLabel.startsWith("Answered by Gemini"))
+      ? m.offlineLabel
+    : m.mode === "greeting" ? "Greeting"
     : m.mode === "clarify" ? "Needs clarification"
     : m.mode === "action-refused" ? "I can answer questions, but I cannot make changes"
     : m.mode === "gemini" ? "Gemini, from sample policies"
@@ -72,6 +77,7 @@ export default function AssistantClient({ suggestions }: { suggestions: string[]
           sources: d.sources || [],
           confidence: d.confidence,
           language: d.language,
+          offlineLabel: d.offlineLabel,
           explanation: d.explanation,
         },
       ]);
