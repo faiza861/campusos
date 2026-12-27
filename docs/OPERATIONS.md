@@ -107,3 +107,150 @@ or commits.
    `CMP-LMKBUF` / demo-domain account is acceptable and expected).
 7. Only then share the hardened URL. Keep `DEMO_MODE` unset/`true` only
    on deployments that are intentionally public demos.
+
+## Dangerous scripts guard (Stage 2)
+
+`scripts/prod.mjs` (behind `npm run db:push:prod` and `npm run seed:prod`)
+is **dry-run by default**. Running either command with no extra flags only
+prints the target host, what would be erased/changed, and the exact
+command for a real run — nothing is executed. A real run requires ALL
+THREE, every time:
+
+1. the explicit flag `--execute-destructive`,
+2. the typed confirmation `--confirm-host=<database hostname>` matching
+   the host inside `DATABASE_URL`, and
+3. `PROD_DESTRUCTIVE_ALLOWED=yes` in the **shell** environment. Putting
+   it in `.env.production` does not count (the script ignores it there),
+   so permission can never be left saved in a file.
+
+```bash
+# Dry run (safe, prints the plan):
+npm run seed:prod
+
+# Real run (only after a backup, see below):
+PROD_DESTRUCTIVE_ALLOWED=yes npm run seed:prod -- \
+  --execute-destructive --confirm-host=<your-neon-host>
+```
+
+`seed:prod` deletes every row in every app table (users, applications,
+documents/certificates including `CMP-LMKBUF`, bookings, notices, audit
+log, support cases, …) and replaces them with demo data. `db:push:prod`
+syncs tables to `prisma/schema.production.prisma`; it never passes
+`--accept-data-loss`, so Prisma itself refuses a push that would drop
+data. The guard is covered by `scripts/test-prod-guard.mjs` (fake host,
+nothing destructive ever runs in tests).
+
+## Backup and restore (Neon)
+
+- **Point-in-time restore / branching (primary plan):** Neon keeps a
+  history of the database; from the Neon console you can create a branch
+  from an earlier point in time, or restore the branch to a timestamp
+  before a mistake. Before any destructive operation, note the current
+  time (Asia/Karachi) and create a named branch (e.g.
+  `backup-2026-12-27-before-seed`) so the pre-change state is pinned.
+  How far back restore reaches depends on the Neon plan's history
+  retention — check it in the console; do not assume it is unlimited.
+- **Manual export (secondary, portable):** with the production
+  `DATABASE_URL` in a local shell (never in chat or a commit):
+  `pg_dump "$DATABASE_URL" -Fc -f campusos-backup.dump` and restore with
+  `pg_restore --clean --if-exists -d "$DATABASE_URL" campusos-backup.dump`.
+  Store the dump somewhere private — it contains personal records and
+  password hashes. Take one before schema changes and before any seed.
+- **After an accidental reset/seed:** stop — do not seed again, do not
+  let users keep writing to the reset database if you can avoid it.
+  1. Note the exact time the destructive command ran.
+  2. In Neon, create a branch from just before that time and verify its
+     contents (user count, latest application, `CMP-LMKBUF` present).
+  3. Either restore the production branch to that point, or point
+     Vercel's `DATABASE_URL` at the recovered branch and redeploy.
+  4. Re-run `scripts/prod-hardening-check.mjs` and verify `CMP-LMKBUF`
+     on the public Verify page before announcing recovery.
+  5. Anything written after the restore point is lost; say so honestly
+     to affected users instead of silently continuing.
+- **Restore drill:** a backup that has never been restored is a hope,
+  not a plan. Once, restore a branch/export into a throwaway Neon
+  branch and run the hardening check against it. (Not yet done for this
+  deployment — recorded honestly.)
+
+## Migration policy
+
+- `db:push:prod` (guarded, above) is acceptable **only** while this is a
+  demo/single-operator deployment and the change is additive (new table,
+  new nullable column, new index). Always: backup branch first, dry-run
+  first, then the real guarded run, then redeploy code that matches.
+- Move to **Prisma migrations** (`prisma migrate dev` locally,
+  `prisma migrate deploy` in production) as soon as any of these become
+  true: real (non-demo) users depend on the data; a change renames or
+  drops a column/table; more than one person deploys; or a schema
+  change must be reviewed/rolled back. Migrations give a versioned,
+  reviewable history that `db push` does not.
+- Never edit `prisma/schema.prisma` and `prisma/schema.production.prisma`
+  out of sync: they differ only in datasource provider. A schema change
+  is not done until both files match and the tests pass on SQLite.
+
+## Incident checklist
+
+### Leaked secret (SESSION_SECRET, CERT_SECRET, DATABASE_URL, API key)
+1. Assume it is compromised from the moment it appeared in chat, a
+   screenshot, a commit or a log. Do not paste it anywhere to "check".
+2. Rotate it (procedure below for SESSION/CERT; for `DATABASE_URL`,
+   reset the Neon role password and update Vercel; for the Gemini key,
+   create a new key, update Vercel, redeploy, then delete the old key).
+3. Redeploy and confirm the app works; check the audit log for actions
+   you do not recognise around the leak window.
+
+### Wrongly revoked certificate
+1. Revocation is one-way in the UI; there is no un-revoke button.
+2. Check the audit log for who revoked it and the recorded reason.
+3. Recovery options, in order: (a) if the revocation was a mistake and
+   the document must be VALID again, restore the `Document` row from a
+   Neon branch/export taken before the revocation (clears
+   `revokedAt`/reason) — a database operation, so backup first and
+   record it in the audit trail manually; (b) otherwise issue a fresh
+   certificate through the normal approval flow and tell the holder the
+   old code stays REVOKED. Never edit printed fields to "fix" a
+   document — that makes it TAMPERED.
+
+### Unexplained admin action
+1. Read the audit log (Admin → Audit Log) for the action, actor and time.
+2. If the actor is a demo account, someone used the public demo login:
+   re-password/delete demo accounts and set `DEMO_MODE=false`
+   (Stage 1 procedure) immediately.
+3. If the actor is your real admin and you did not do it: rotate
+   `SESSION_SECRET` (ends every session), change the admin password,
+   and review recent notices/revocations/approvals for further damage.
+4. Preserve evidence (export the audit log / Neon branch) before
+   cleaning up.
+
+## Secret rotation
+
+### SESSION_SECRET
+Rotating it (new value in Vercel → redeploy) **ends every login session
+immediately**: existing cookies fail signature verification and every
+user must sign in again. Nothing else breaks; no data is affected. This
+is the correct first move after a suspected session/admin compromise.
+
+### CERT_SECRET (with key versioning — implemented, no schema change)
+Certificates are signed `HMAC-SHA256(CERT_SECRET, printed fields)` and
+the stored signature is bare hex with no key-id column, so rotation uses
+a two-key verification window instead of a schema change:
+
+1. Generate the new secret. In Vercel, in the **same** change set
+   `CERT_SECRET_PREVIOUS` = the current (old) value and `CERT_SECRET` =
+   the new value, then redeploy.
+2. Existing certificates keep verifying **VALID** (checked against the
+   previous key); every newly issued document is signed with the new
+   key. Nothing visible changes for visitors.
+3. Keep `CERT_SECRET_PREVIOUS` set until every document signed with the
+   old key has expired or been reissued. Then remove it and redeploy —
+   from that moment old-key documents report **TAMPERED**.
+4. If the old key leaked, step 3 is urgent: while it is set, anyone
+   holding it can forge a VALID-looking signature. Reissue live
+   documents under the new key, then remove the previous key.
+5. Rotating `CERT_SECRET` **without** setting `CERT_SECRET_PREVIOUS`
+   makes every existing certificate (including `CMP-LMKBUF`) verify as
+   TAMPERED immediately. Only do that deliberately.
+
+Covered by `scripts/test-cert-key-rotation.mjs`. A future schema change
+could store a key id per document for multi-key history; it is not
+needed for a single rotation window and was deliberately not done.
