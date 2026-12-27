@@ -14,6 +14,8 @@ import { howToAnswer } from "@/lib/ai/how-to.mjs";
 import { ASSISTANT_SUGGESTIONS } from "@/lib/navigation.mjs";
 import { policySourceLabel } from "@/lib/policy-sources";
 import { callGemini } from "@/lib/ai/gemini";
+// @ts-ignore - plain .mjs policy answer formatting, unit-tested directly
+import { formatPolicyAnswer } from "@/lib/ai/policy-format.mjs";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
 import { cleanGroundedAnswer } from "@/lib/ai/clean.mjs";
 // @ts-ignore - plain .mjs guardrail, unit-tested directly by scripts/test.mjs
@@ -123,17 +125,31 @@ export async function POST(req: Request) {
   // every suggested question are answered here from role-scoped data or the
   // exact sample-policy article, whatever Gemini would classify them as.
   const stripConfidence = (t: string) => t.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "").trimEnd();
-  const deterministic = async (answerText: string, modeName: string, conf: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = []) => {
+  const deterministic = async (answerText: string, modeName: string, conf: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = [], opts: { label?: string; model?: string; fallbackUsed?: boolean } = {}) => {
     const latencyMs = Date.now() - start;
-    await prisma.aiCallLog.create({ data: { model: modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: false, questionHash: sha256(q) } });
+    await prisma.aiCallLog.create({ data: { model: opts.model || modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: opts.fallbackUsed ?? false, questionHash: sha256(q) } });
     return NextResponse.json({
-      answer: injectionNote + stripConfidence(answerText), mode: modeName, model: modeName,
+      answer: injectionNote + stripConfidence(answerText), mode: modeName, model: opts.model || modeName,
       promptVersion: PROMPT_VERSION, sources: srcs, confidence: conf, language, coverage: null, latencyMs,
-      offlineLabel: modeName === "personal-records" ? "Answered from your record" : "Answered from sample policies",
+      offlineLabel: opts.label || (modeName === "personal-records" ? "Answered from your record" : "Answered from sample policies"),
       injectionFlagged: injection, retrievalMethod: "deterministic", intent: intentName,
       classification: { intent: intentName, confidence: 1, source: "deterministic" },
-      explanation: { passages, mode: modeName, answeredBy: modeName === "personal-records" ? "Your CAMPUSOS record" : "Sample policies (exact passage below)", retrievalMethod: "deterministic" },
+      explanation: { passages, mode: modeName, answeredBy: opts.label || (modeName === "personal-records" ? "Your CAMPUSOS record" : "Sample policies (exact passage below)"), retrievalMethod: "deterministic" },
     }, { headers: rateLimitHeaders(rl) });
+  };
+
+  // Deterministic policy-article answers (role overview, staff how-to
+  // article, student suggestion article): routing stays deterministic and
+  // role-scoped; only the presentation changes. Offline, the answer is a
+  // short bullet list split from the article's own sentences. Online,
+  // Gemini may rewrite that same article into bullets in the user's
+  // language, validated server-side against the article; any failure
+  // silently falls back to the offline format. The full exact passage
+  // stays in the "Why this answer" panel either way.
+  const deterministicPolicy = async (article: { title: string; body: string }, conf: string, passages: typeof explanationPassages) => {
+    const formatted = await formatPolicyAnswer(article, language, hasKey ? callGemini : null);
+    return deterministic(formatted.answer, formatted.online ? "gemini" : "kb-fallback", conf, "policy", [article.title], passages,
+      { label: formatted.label, model: formatted.online ? (formatted.model ?? "gemini") : "kb-fallback", fallbackUsed: !formatted.online });
   };
 
   // Role policy overview ("can you tell me about the policies related to
@@ -143,8 +159,7 @@ export async function POST(req: Request) {
   // language; the cited sample-policy passage itself stays as written.
   const overview = rolePolicyOverview(user.role, q);
   if (overview) {
-    const prefix = language === "urdu" ? "نمونہ پالیسیوں سے:" : language === "roman-urdu" ? "Sample policies se:" : "From sample policies:";
-    return deterministic(`${prefix}\n\n${overview.body}\n\nSource: ${overview.title}`, "kb-fallback", "High", "policy", [overview.title],
+    return deterministicPolicy(overview, "High",
       [{ title: overview.title, source: overview.source, passage: overview.body, score: null, similarity: null }]);
   }
   // "How do I...?" — numbered steps for this role + link to the screen.
@@ -192,7 +207,7 @@ export async function POST(req: Request) {
       if (howto.text) return deterministic(howto.text, "how-to", "High", "how_to_use", [howto.text.split("Source: ")[1]?.replace(/ \(sample policies\)$/, "") || "Sample policies"]);
       const article = await prisma.kbArticle.findFirst({ where: { title: howto.title } });
       if (article)
-        return deterministic(`From sample policies:\n\n${article.body}\n\nSource: ${article.title}`, "kb-fallback", "High", "policy", [article.title],
+        return deterministicPolicy(article, "High",
           [{ title: article.title, source: policySourceLabel(article.title, article.source), passage: article.body, score: null, similarity: null }]);
     }
     if (isStaffWorkQuestion(user.role, q) || isSuggestion) {
@@ -212,7 +227,7 @@ export async function POST(req: Request) {
     if (!retrieval.belowThreshold && retrieval.passages.length) {
       const fb = kbFallbackAnswer(q, retrieval);
       const used = retrieval.passages.filter((pp) => fb.sources.includes(pp.article.title));
-      return deterministic(fb.answer, "kb-fallback", fb.confidence, "policy", fb.sources,
+      return deterministicPolicy(retrieval.passages[0].article, fb.confidence,
         used.map((pp) => ({ title: pp.article.title, source: policySourceLabel(pp.article.title, pp.article.source), passage: pp.article.body, score: Math.round(pp.score * 100) / 100, similarity: pp.similarity ?? null })));
     }
   }
