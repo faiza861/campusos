@@ -1,134 +1,81 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1110" viewBox="0 0 1400 1110" role="img" aria-labelledby="title desc">
-<title id="title">CAMPUSOS — System Architecture</title>
-<desc id="desc">Layered architecture: users and roles, Next.js client, Next.js backend, grounded AI layer, Prisma data layer, and Vercel, GitHub Actions and Gemini delivery services.</desc>
-<defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141736"/><stop offset="1" stop-color="#1d1b4b"/></linearGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9a227"/><stop offset="1" stop-color="#e7c65a"/></linearGradient>
-<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c9a227"/></marker>
-</defs>
-<rect width="1400" height="1110" rx="24" fill="#171a3d"/>
-<path d="M70 38 l26 10 v24 c0 20 -12 32 -26 40 c-14 -8 -26 -20 -26 -40 v-24 z" fill="#23235f" stroke="#c9a227" stroke-width="3"/><path d="M58 72 l9 9 l18 -20" fill="none" stroke="#e7c65a" stroke-width="5" stroke-linecap="round"/>
-<text x="118" y="68" font-family="Georgia,serif" font-size="34" font-weight="700" fill="#ffffff">CAMPUSOS — System Architecture</text>
-<text x="118" y="94" font-family="Arial,sans-serif" font-size="15" fill="#c7c9e8">Paperless University Management · GenAI Mastermind 2026 Champion · campusos-mauve.vercel.app</text>
-<rect x="44" y="112" width="1312" height="3" fill="#c9a227" rx="2"/>
-<rect x="44" y="132" width="1312" height="138" rx="16" fill="#2b2f6e" opacity="0.92"/>
-<text x="68" y="160" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">1 · Users and role-based access</text>
-<rect x="68" y="174" width="199" height="84" rx="12" fill="#3b3f8f" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="168" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Student</text>
-<text x="168" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Requests · Progress ·</text>
-<text x="168" y="237" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Support</text>
-<rect x="281" y="174" width="199" height="84" rx="12" fill="#3b3f8f" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="380" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Faculty</text>
-<text x="380" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Review queue · Booking</text>
-<rect x="494" y="174" width="199" height="84" rx="12" fill="#3b3f8f" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="594" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Library · Hostel ·</text>
-<text x="594" y="219" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Accounts</text>
-<text x="594" y="240" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Own clearance part only</text>
-<rect x="707" y="174" width="199" height="84" rx="12" fill="#3b3f8f" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="806" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Counsellor</text>
-<text x="806" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Assigned cases only</text>
-<rect x="920" y="174" width="199" height="84" rx="12" fill="#3b3f8f" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1020" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Admin / Registrar</text>
-<text x="1020" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Final approval · Analytics</text>
-<rect x="1133" y="174" width="199" height="84" rx="12" fill="#3b3f8f" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1232" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Public verifier</text>
-<text x="1232" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">QR certificate check</text>
-<line x1="700" y1="272" x2="700" y2="286" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arrow)"/>
-<rect x="44" y="288" width="1312" height="138" rx="16" fill="#3b2a7a" opacity="0.92"/>
-<text x="68" y="316" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">2 · Client application — Next.js 15.5.31 + React 18.3.1 + TypeScript 5.9.3</text>
-<rect x="68" y="330" width="242" height="84" rx="12" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="189" y="356" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Role dashboards</text>
-<text x="189" y="377" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Mobile-first · Light / dark</text>
-<rect x="324" y="330" width="242" height="84" rx="12" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="444" y="356" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">English / Roman Urdu /</text>
-<text x="444" y="375" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Urdu</text>
-<text x="444" y="396" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">RTL interface</text>
-<rect x="579" y="330" width="242" height="84" rx="12" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="700" y="356" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Assistant UI</text>
-<text x="700" y="377" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Chips · Sources · Confidence</text>
-<rect x="835" y="330" width="242" height="84" rx="12" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="956" y="356" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Smart Request</text>
-<text x="956" y="377" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">One sentence → reviewed form</text>
-<rect x="1090" y="330" width="242" height="84" rx="12" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1211" y="356" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Documents</text>
-<text x="1211" y="377" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Print-clean A4 · QR verify</text>
-<line x1="700" y1="428" x2="700" y2="442" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arrow)"/>
-<rect x="44" y="444" width="1312" height="138" rx="16" fill="#23235f" opacity="0.92"/>
-<text x="68" y="472" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">3 · Backend — Next.js route handlers + middleware (Node.js 20)</text>
-<rect x="68" y="486" width="199" height="84" rx="12" fill="#3730a3" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="168" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Session + RBAC</text>
-<text x="168" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">scrypt · HMAC cookie</text>
-<rect x="281" y="486" width="199" height="84" rx="12" fill="#3730a3" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="380" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Workflows</text>
-<text x="380" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Approvals · Clearance ·</text>
-<text x="380" y="549" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Deadlines</text>
-<rect x="494" y="486" width="199" height="84" rx="12" fill="#3730a3" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="594" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Booking</text>
-<text x="594" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Conflict detection</text>
-<rect x="707" y="486" width="199" height="84" rx="12" fill="#3730a3" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="806" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Document signing</text>
-<text x="806" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">HMAC-SHA256 + QR code</text>
-<rect x="920" y="486" width="199" height="84" rx="12" fill="#3730a3" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1020" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Audit + analytics</text>
-<text x="1020" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">History · Trends ·</text>
-<text x="1020" y="549" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Bottlenecks</text>
-<rect x="1133" y="486" width="199" height="84" rx="12" fill="#3730a3" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1232" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Request guards</text>
-<text x="1232" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Origin · 1 MB cap · Rate</text>
-<text x="1232" y="549" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">limits</text>
-<line x1="700" y1="584" x2="700" y2="598" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arrow)"/>
-<rect x="44" y="600" width="1312" height="138" rx="16" fill="#14532d" opacity="0.92"/>
-<text x="68" y="628" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">4 · Grounded AI layer — advisory only, never approves</text>
-<rect x="68" y="642" width="242" height="84" rx="12" fill="#15803d" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="189" y="668" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Topic registry</text>
-<text x="189" y="689" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Routing · Fallback ·</text>
-<text x="189" y="705" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Did-you-mean</text>
-<rect x="324" y="642" width="242" height="84" rx="12" fill="#15803d" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="444" y="668" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Retrieval</text>
-<text x="444" y="689" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Labelled sample policies</text>
-<rect x="579" y="642" width="242" height="84" rx="12" fill="#15803d" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="700" y="668" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Validated Gemini rewrite</text>
-<text x="700" y="689" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Server-side only</text>
-<rect x="835" y="642" width="242" height="84" rx="12" fill="#15803d" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="956" y="668" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Offline fallback</text>
-<text x="956" y="689" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Labelled, never faked</text>
-<rect x="1090" y="642" width="242" height="84" rx="12" fill="#15803d" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1211" y="668" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Privacy guardrails</text>
-<text x="1211" y="689" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Hash-only question log</text>
-<line x1="700" y1="740" x2="700" y2="754" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arrow)"/>
-<rect x="44" y="756" width="1312" height="128" rx="16" fill="#134e4a" opacity="0.92"/>
-<text x="68" y="784" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">5 · Data — Prisma 5.22</text>
-<rect x="68" y="798" width="306" height="74" rx="12" fill="#0f766e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="221" y="824" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">SQLite</text>
-<text x="221" y="845" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Local development + tests</text>
-<rect x="388" y="798" width="306" height="74" rx="12" fill="#0f766e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="540" y="824" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">PostgreSQL on Neon</text>
-<text x="540" y="845" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Production records</text>
-<rect x="707" y="798" width="306" height="74" rx="12" fill="#0f766e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="860" y="824" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Transactions + advisory</text>
-<text x="860" y="843" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">locks</text>
-<text x="860" y="864" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Exactly one winner</text>
-<rect x="1026" y="798" width="306" height="74" rx="12" fill="#0f766e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1179" y="824" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Audit records</text>
-<text x="1179" y="845" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Searchable decision history</text>
-<line x1="700" y1="886" x2="700" y2="900" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arrow)"/>
-<rect x="44" y="902" width="1312" height="128" rx="16" fill="#713f12" opacity="0.92"/>
-<text x="68" y="930" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff">6 · Delivery and external services</text>
-<rect x="68" y="944" width="412" height="74" rx="12" fill="#92400e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="274" y="970" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Vercel</text>
-<text x="274" y="991" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Auto-deploys main · Live</text>
-<text x="274" y="1007" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">demo</text>
-<rect x="494" y="944" width="412" height="74" rx="12" fill="#92400e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="700" y="970" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">GitHub Actions CI</text>
-<text x="700" y="991" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">SQLite suites · Postgres</text>
-<text x="700" y="1007" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">races</text>
-<rect x="920" y="944" width="412" height="74" rx="12" fill="#92400e" stroke="#ffffff" stroke-opacity="0.18"/>
-<text x="1126" y="970" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff">Google Gemini API</text>
-<text x="1126" y="991" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5" fill="#e3e4f5">Only external AI service</text>
-<text x="716" y="283" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#b9bce0">HTTPS · signed session cookie</text>
-<text x="716" y="439" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#b9bce0">JSON APIs · server checks every role</text>
-<text x="716" y="595" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#b9bce0">Question + retrieved passages only</text>
-<text x="716" y="751" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#b9bce0">Prisma queries · transactions</text>
-<text x="716" y="897" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#b9bce0">Deploy + CI on every push / PR</text>
-<text x="700" y="1096" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#b9bce0">Human approval decides · The system signs · AI only explains from labelled sample policies</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2080" viewBox="0 0 1600 2080" role="img" aria-labelledby="title desc">
+<title id="title">CampusOS system architecture</title>
+<desc id="desc">Six clear layers: users, Next.js client, Next.js backend, grounded AI, Prisma data, and delivery through Vercel, GitHub Actions and Google Gemini.</desc>
+<style>text{font-family:Inter,Arial,Helvetica,sans-serif}.t{font-size:62px;font-weight:800;fill:#fff}.sub{font-size:30px;fill:#c7c7e8}.layer{font-size:36px;font-weight:800;fill:#fff}.box{font-size:35px;font-weight:800;fill:#fff}.small{font-size:28px;fill:#e6e6f5}.foot{font-size:29px;fill:#c7c7e8}</style>
+<rect width="1600" height="2080" rx="36" fill="#17173a"/>
+<path d="M70 42 L118 62 V112 C118 148 96 168 70 182 C44 168 22 148 22 112 V62 Z" fill="none" stroke="#c9a227" stroke-width="7"/><path d="M44 112 L64 132 L100 88" fill="none" stroke="#c9a227" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="105" class="t">CAMPUSOS — System Architecture</text>
+<text x="150" y="152" class="sub">Paperless University Management · GenAI Mastermind 2026 Champion</text>
+<rect x="48" y="205" width="1504" height="238" rx="28" fill="#2b2b6b"/>
+<text x="84" y="263" class="layer">1 · Users</text>
+<rect x="72" y="291" width="472" height="124" rx="22" fill="#3a3a8c" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="308.0" y="345" text-anchor="middle" class="box">Students &amp; Faculty</text>
+<text x="308.0" y="387" text-anchor="middle" class="small">Requests · Reviews</text>
+<rect x="568" y="291" width="472" height="124" rx="22" fill="#3a3a8c" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="804.0" y="345" text-anchor="middle" class="box">Officers &amp; Counsellor</text>
+<text x="804.0" y="387" text-anchor="middle" class="small">Clearance · Support</text>
+<rect x="1064" y="291" width="472" height="124" rx="22" fill="#3a3a8c" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="1300.0" y="345" text-anchor="middle" class="box">Admin &amp; Verifier</text>
+<text x="1300.0" y="387" text-anchor="middle" class="small">Approvals · QR check</text>
+<path d="M800 451 V485" stroke="#c9a227" stroke-width="8" stroke-linecap="round"/><path d="M782 477 L800 499 L818 477 Z" fill="#c9a227"/>
+<rect x="48" y="507" width="1504" height="238" rx="28" fill="#4c1d95"/>
+<text x="84" y="565" class="layer">2 · Client — Next.js + React + TypeScript</text>
+<rect x="72" y="593" width="472" height="124" rx="22" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="308.0" y="647" text-anchor="middle" class="box">Role dashboards</text>
+<text x="308.0" y="689" text-anchor="middle" class="small">Mobile-first · Light / dark</text>
+<rect x="568" y="593" width="472" height="124" rx="22" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="804.0" y="647" text-anchor="middle" class="box">EN · Roman Urdu · اردو</text>
+<text x="804.0" y="689" text-anchor="middle" class="small">RTL interface</text>
+<rect x="1064" y="593" width="472" height="124" rx="22" fill="#6d28d9" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="1300.0" y="647" text-anchor="middle" class="box">Assistant &amp; documents</text>
+<text x="1300.0" y="689" text-anchor="middle" class="small">Sources · Print-ready A4</text>
+<path d="M800 753 V787" stroke="#c9a227" stroke-width="8" stroke-linecap="round"/><path d="M782 779 L800 801 L818 779 Z" fill="#c9a227"/>
+<rect x="48" y="809" width="1504" height="238" rx="28" fill="#23235f"/>
+<text x="84" y="867" class="layer">3 · Backend — route handlers + middleware</text>
+<rect x="72" y="895" width="472" height="124" rx="22" fill="#35358f" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="308.0" y="949" text-anchor="middle" class="box">RBAC &amp; workflows</text>
+<text x="308.0" y="991" text-anchor="middle" class="small">Server-checked roles</text>
+<rect x="568" y="895" width="472" height="124" rx="22" fill="#35358f" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="804.0" y="949" text-anchor="middle" class="box">Booking &amp; documents</text>
+<text x="804.0" y="991" text-anchor="middle" class="small">Conflicts · HMAC + QR</text>
+<rect x="1064" y="895" width="472" height="124" rx="22" fill="#35358f" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="1300.0" y="949" text-anchor="middle" class="box">Audit &amp; guards</text>
+<text x="1300.0" y="991" text-anchor="middle" class="small">History · Rate limits</text>
+<path d="M800 1055 V1089" stroke="#c9a227" stroke-width="8" stroke-linecap="round"/><path d="M782 1081 L800 1103 L818 1081 Z" fill="#c9a227"/>
+<rect x="48" y="1111" width="1504" height="238" rx="28" fill="#14532d"/>
+<text x="84" y="1169" class="layer">4 · Grounded AI — advisory, never approves</text>
+<rect x="72" y="1197" width="472" height="124" rx="22" fill="#1d7a44" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="308.0" y="1251" text-anchor="middle" class="box">Retrieval</text>
+<text x="308.0" y="1293" text-anchor="middle" class="small">Labelled sample policies</text>
+<rect x="568" y="1197" width="472" height="124" rx="22" fill="#1d7a44" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="804.0" y="1251" text-anchor="middle" class="box">Gemini rewrite</text>
+<text x="804.0" y="1293" text-anchor="middle" class="small">Validated · Server-side</text>
+<rect x="1064" y="1197" width="472" height="124" rx="22" fill="#1d7a44" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="1300.0" y="1251" text-anchor="middle" class="box">Offline fallback</text>
+<text x="1300.0" y="1293" text-anchor="middle" class="small">Labelled · Never faked</text>
+<path d="M800 1357 V1391" stroke="#c9a227" stroke-width="8" stroke-linecap="round"/><path d="M782 1383 L800 1405 L818 1383 Z" fill="#c9a227"/>
+<rect x="48" y="1413" width="1504" height="238" rx="28" fill="#1e3a5f"/>
+<text x="84" y="1471" class="layer">5 · Data — Prisma</text>
+<rect x="72" y="1499" width="472" height="124" rx="22" fill="#2563eb" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="308.0" y="1553" text-anchor="middle" class="box">SQLite</text>
+<text x="308.0" y="1595" text-anchor="middle" class="small">Local + tests</text>
+<rect x="568" y="1499" width="472" height="124" rx="22" fill="#2563eb" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="804.0" y="1553" text-anchor="middle" class="box">PostgreSQL on Neon</text>
+<text x="804.0" y="1595" text-anchor="middle" class="small">Production records</text>
+<rect x="1064" y="1499" width="472" height="124" rx="22" fill="#2563eb" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="1300.0" y="1553" text-anchor="middle" class="box">Transactions &amp; audit</text>
+<text x="1300.0" y="1595" text-anchor="middle" class="small">Exactly one winner</text>
+<path d="M800 1659 V1693" stroke="#c9a227" stroke-width="8" stroke-linecap="round"/><path d="M782 1685 L800 1707 L818 1685 Z" fill="#c9a227"/>
+<rect x="48" y="1715" width="1504" height="238" rx="28" fill="#713f12"/>
+<text x="84" y="1773" class="layer">6 · Delivery &amp; external services</text>
+<rect x="72" y="1801" width="472" height="124" rx="22" fill="#b45309" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="308.0" y="1855" text-anchor="middle" class="box">Vercel</text>
+<text x="308.0" y="1897" text-anchor="middle" class="small">Live demo</text>
+<rect x="568" y="1801" width="472" height="124" rx="22" fill="#b45309" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="804.0" y="1855" text-anchor="middle" class="box">GitHub Actions CI</text>
+<text x="804.0" y="1897" text-anchor="middle" class="small">Tests on every PR</text>
+<rect x="1064" y="1801" width="472" height="124" rx="22" fill="#b45309" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+<text x="1300.0" y="1855" text-anchor="middle" class="box">Google Gemini API</text>
+<text x="1300.0" y="1897" text-anchor="middle" class="small">Only external AI</text>
+<text x="800" y="2015" text-anchor="middle" class="foot">Human approval decides · The system signs · AI only explains</text>
 </svg>
