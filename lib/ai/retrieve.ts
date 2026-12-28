@@ -403,10 +403,10 @@ export function notInRecordsAnswer(
         : `You can ask me about: ${topics}. For anything else, please contact ${contact}.`;
   const didYouMeanLine =
     language === "urdu"
-      ? `کیا آپ کا مطلب یہ تھا: ${didYouMean.map((d) => d.label).join("، ")}؟`
+      ? `کیا آپ کا مطلب یہ تھا: ${didYouMean.map((d: { label: string }) => d.label).join("، ")}؟`
       : language === "roman-urdu"
-        ? `Kya aap ka matlab ye tha: ${didYouMean.map((d) => d.label).join(", ")}?`
-        : `Did you mean: ${didYouMean.map((d) => d.label).join(", ")}?`;
+        ? `Kya aap ka matlab ye tha: ${didYouMean.map((d: { label: string }) => d.label).join(", ")}?`
+        : `Did you mean: ${didYouMean.map((d: { label: string }) => d.label).join(", ")}?`;
   return {
     answer: `${lead}\n\n${didYouMeanLine}\n\n${scope}\n\nConfidence: Low`,
     confidence: "Low",
