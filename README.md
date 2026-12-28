@@ -4,7 +4,7 @@
 [![Live demo](https://img.shields.io/badge/live%20demo-campusos--mauve.vercel.app-23235f)](https://campusos-mauve.vercel.app)
 
 **🏆 GenAI Mastermind 2026 Champion — 85.15/100**
-DATUM Society, Problem Set 04 · Solo entry by **Faiza Qayyum** (CS student, CUI Sahiwal)
+DATUM Society, Problem Set 04 · My solo entry — I am **Faiza Qayyum** (CS student, CUI Sahiwal)
 Cited for real-world AI architecture, functional completeness and the 3-minute demonstration.
 
 CAMPUSOS replaces paper forms and repeated office visits with one login. Students submit
@@ -198,7 +198,7 @@ keeps the dependency surface small (five runtime dependencies).
 | **Tooling** | `tsx` 4.23.15, TypeScript compiler, npm | Database seeding (`prisma/seed.ts`), type checking and script running; `npm run build` generates the Prisma client then builds Next.js |
 | **Testing** | Custom Node.js suites in `scripts/test-*.mjs` (no Jest/Vitest), optional Playwright/Chromium browser checks | 19 suites / 2,459 checks: permissions matrix, AI validation, concurrency races, failure injection, hardening guards; browser-a11y checks run locally and skip cleanly in CI, so CI does not verify rendering |
 | **CI** | GitHub Actions (`.github/workflows/ci.yml`, `actions/checkout@v6`, `actions/setup-node@v4`, `npm ci`, informational `npm audit`) | Two jobs on every push/PR: build + all suites on SQLite, and concurrency races against a throwaway Postgres 16 service container; dummy in-job secrets only, no production access |
-| **Deployment** | Vercel (framework preset `nextjs`, production Prisma schema at build), Neon PostgreSQL | Latest deployment <https://campusos-mauve.vercel.app/> auto-deploys the `main` branch; environment variables are set by the owner in Vercel, never committed |
+| **Deployment** | Vercel (framework preset `nextjs`, production Prisma schema at build), Neon PostgreSQL | Latest deployment <https://campusos-mauve.vercel.app/> auto-deploys the `main` branch; I set the environment variables in Vercel; they are never committed |
 
 Design detail: [ARCHITECTURE.md](ARCHITECTURE.md) ·
 [architecture diagram](docs/assets/campusos-architecture.svg). Booking and approval decisions run in
@@ -233,12 +233,12 @@ real runs, with failures kept in the linked docs.
   capacity). Detail: [docs/varied-expert.md](docs/varied-expert.md).
 - **Independent review:** a blind-review kit and a real-student user-testing kit are
   ready ([docs/USER_TESTING.md](docs/USER_TESTING.md)), but **no external reviewer or
-  student results exist yet** — validation so far is by the team, not independent.
+  student results exist yet** — validation so far is by me, not independent.
 
 ## Security and hardening
 
 Default behaviour is the public demo. Every hardening that changes what visitors see
-or can do is an opt-in environment variable, set by the owner in Vercel:
+or can do is an opt-in environment variable that I set in Vercel:
 
 - `DEMO_MODE=false` — demo accounts/password hints are not rendered anywhere
   (including login JS chunks). Re-password/delete demo accounts first; see
@@ -335,15 +335,15 @@ checklists: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## AI disclosure and credit
 
-Built for the DATUM Society GenAI Mastermind (Problem Set 04) as a solo entry by
-**Faiza Qayyum** — problem choice, direction, scope, quality/UX judgement, laptop
+I entered this in the DATUM Society GenAI Mastermind (Problem Set 04) as my solo
+entry. I led the problem choice, direction, scope, quality/UX judgement, laptop
 testing and presentation decisions.
 
-AI tools were used openly and are disclosed in full in [AI_USAGE.md](AI_USAGE.md) and
+I used AI tools openly and disclose them in full in [AI_USAGE.md](AI_USAGE.md) and
 the [prompt log](docs/PROMPT_LOG.md): **Muse (Meta), via the Muse agent**,
-generated the codebase, prompts and prompt log under Faiza's direction and review;
+generated the codebase, prompts and prompt log under my direction and review;
 **Claude (Anthropic)** was used for planning and code review; **Google Gemini** is the
-runtime model inside the product. The prompt log is not presented as Faiza's own
+runtime model inside the product. I do not present the prompt log as my own
 prompt engineering.
 
 ## Limitations
@@ -357,24 +357,24 @@ prompt engineering.
 - Not verified: physical phone, printer and screen reader; Firefox/WebKit rendering
   (browser checks run in Chromium and are skipped in CI); live Gemini wording in the
   latest test rounds (mocked); production Postgres capacity.
-- Demo accounts remain public until the owner completes the hardening order in
+- Demo accounts remain public until I complete the hardening order in
   [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## License
 
-No open-source license is granted for this repository. The IP declaration in
-[IP_DECLARATION.md](IP_DECLARATION.md) is an unsigned draft prepared for the author's
-review. Please contact the author before reusing the code or content.
+I do not grant an open-source license for this repository. The IP declaration in
+[IP_DECLARATION.md](IP_DECLARATION.md) is an unsigned draft prepared for my
+review. Please contact me before reusing the code or content.
 
 ## Author
 
-**Faiza Qayyum** — Computer Science student, COMSATS University Islamabad (CUI),
-Sahiwal Campus.
+**Faiza Qayyum** — I am a Computer Science student at COMSATS University
+Islamabad (CUI), Sahiwal Campus.
 
-CampusOS was Faiza's solo entry for the DATUM Society GenAI Mastermind 2026
-(Problem Set 04), where it was crowned champion with **85.15/100**. She led the
+CampusOS was my solo entry for the DATUM Society GenAI Mastermind 2026
+(Problem Set 04), where it was crowned champion with **85.15/100**. I led the
 problem choice, product direction, scope, quality and UX judgement, laptop
-testing and presentation decisions; AI tool use is disclosed honestly in
+testing and presentation decisions, and I disclose my AI tool use honestly in
 [AI disclosure and credit](#ai-disclosure-and-credit) above.
 
 - Live deployment: <https://campusos-mauve.vercel.app/>
