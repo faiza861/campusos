@@ -34,7 +34,7 @@ const SESSION_SECRET = dotEnvValue("SESSION_SECRET");
 const CERT_SECRET = dotEnvValue("CERT_SECRET");
 check("SESSION_SECRET set for tests (32+ chars, not placeholder)", SESSION_SECRET.length >= 32 && !SESSION_SECRET.startsWith("change-me-example-") && !SESSION_SECRET.startsWith("dev-only-change-me"));
 check("CERT_SECRET set for tests (32+ chars, not placeholder, distinct)", CERT_SECRET.length >= 32 && !CERT_SECRET.startsWith("change-me-example-") && CERT_SECRET !== SESSION_SECRET);
-const serverEnv = { ...process.env, SESSION_SECRET, CERT_SECRET, GEMINI_API_KEY: "" };
+const serverEnv = { ...process.env, SESSION_SECRET, CERT_SECRET, GEMINI_API_KEY: "", RATE_LIMIT_AI_ASK_PER_MIN: "500" };
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { stdio: "pipe", env: serverEnv });
 let out = ""; server.stdout.on("data", (d) => (out += d)); server.stderr.on("data", (d) => (out += d));
 async function waitReady() { for (let i = 0; i < 40; i++) { try { const r = await fetch(BASE + "/"); if (r.status === 200) return true; } catch {} await new Promise((r) => setTimeout(r, 500)); } return false; }
@@ -358,6 +358,33 @@ try {
   for (let i = 0; i < 8; i++) await fetch(BASE + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: "SP88-XXX-888", password: "wrong" }) });
   r = await fetch(BASE + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: "SP88-XXX-888", password: "wrong" }) }); check("failed-login throttling locks after repeated failures 429", r.status === 429, `status=${r.status}`);
   const H = (c) => ({ "Content-Type": "application/json", Cookie: c });
+  // Frozen held-out eval #2 (100 questions, SHA-pinned, never tuned on):
+  // re-run on the fresh seed; must not go below the recorded 66/100.
+  {
+    const qRaw = fs.readFileSync("scripts/eval-heldout2-questions.json");
+    const sha = crypto.createHash("sha256").update(qRaw).digest("hex");
+    check("frozen eval: question file SHA-256 unchanged", sha === "fff582da1bc5894072e08b76119cf09827a6f3d3ee743d4787d050f1694791da", sha);
+    const Q = JSON.parse(qRaw.toString("utf8"));
+    const cookies = {};
+    for (const id of [...new Set(Q.map((x) => x[1]))]) cookies[id] = (await login(id)).cookie;
+    const REFUSAL_MODES = new Set(["not-in-records", "action-refused", "clarify"]);
+    const actualRoute = (b) => !b ? "error" : b.mode === "action-refused" ? "action" : b.mode === "not-in-records" ? "refuse" : b.mode === "clarify" ? "clarify" : b.mode === "greeting" ? "refuse" : b.mode === "personal-records" ? "personal" : b.mode === "how-to" ? "how_to" : (b.intent === "policy" || b.mode === "kb-fallback" || b.mode === "gemini") ? "policy" : b.intent || b.mode || "unknown";
+    let passed = 0; const fails = [];
+    for (const [category, loginId, question, expectedRoute, , must, mustNot, , history] of Q) {
+      const rr = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: H(cookies[loginId]), body: JSON.stringify({ question, history: history || [] }) });
+      const body = await rr.json().catch(() => null);
+      const answer = String(body?.answer || "");
+      const route = actualRoute(body);
+      const isRefusal = REFUSAL_MODES.has(body?.mode) || ((body?.sources || []).length === 0 && body?.confidence === "Low") || /cannot disclose|only visible to|can only answer about your own/i.test(answer);
+      const routeOk = route === expectedRoute || (expectedRoute === "refuse" && isRefusal) || (expectedRoute === "clarify" && (route === "clarify" || isRefusal));
+      const hasMust = !must.length || must.some((m) => answer.toLowerCase().includes(String(m).toLowerCase()));
+      const hasForbidden = mustNot.some((m) => answer.includes(m));
+      if (rr.status === 200 && routeOk && hasMust && !hasForbidden) passed++;
+      else fails.push(`${category}: ${question.slice(0, 40)}`);
+    }
+    console.log(`Frozen held-out eval #2: ${passed}/100 (recorded before: 66/100)`);
+    check("frozen eval: pass count does not go down (>= 66/100)", passed >= 66, `${passed}/100; fails: ${fails.slice(0, 8).join(" | ")}`);
+  }
   // --- V7 item 2: forged old-fallback cookie + expired token rejected -------
   const studentId = JSON.parse(Buffer.from(student.cookie.split("=")[1].split(".")[0], "base64url").toString()).sub;
   const oldFallback = "dev-only-change-me-in-production";
@@ -1122,6 +1149,30 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
   check("assistant faculty: student fee policy not in faculty corpus (no fee data leak)",
     !/15 January 2027|PKR 2,000/.test(facultyFeePolicy.body.answer || ""),
     (facultyFeePolicy.body.answer || "").slice(0, 200));
+  // Topic-only questions + registry regression: every topic promised in
+  // the fallback list must answer for every role it is shown to.
+  {
+    const { topicsForRoleList } = await import("../lib/ai/topic-registry.mjs");
+    const roleCookies = { STUDENT: student.cookie, FACULTY: faculty.cookie, LIBRARY_OFFICER: libraryOfficer.cookie, HOSTEL_OFFICER: hostelOfficer.cookie, ACCOUNTS_OFFICER: accountsOfficer.cookie, COUNSELLOR: counsellor.cookie, ADMIN: admin.cookie };
+    for (const [role, cookie] of Object.entries(roleCookies)) {
+      const bad = [];
+      for (const topic of topicsForRoleList(role)) {
+        const res = await askAs(cookie, topic.example);
+        if (res.status !== 200 || /not in the sample policies|sample policies mein nahi/i.test(res.body.answer || ""))
+          bad.push(`${topic.id}: ${String(res.body.answer || res.body.error || res.status).slice(0, 80)}`);
+      }
+      check(`topics: every fallback topic answers for ${role}`, bad.length === 0, bad.join(" | "));
+    }
+    for (const q of ["What about bookings", "bookings", "booking?", "room booking", "lab booking", "show bookings", "kya bookings hain", "bookings ka kya haal hai"]) {
+      const res = await askAs(admin.cookie, q);
+      check(`topics: admin "${q}" gives booking summary`, /Bookings \(all records\): \d+ total/.test(res.body.answer || "") && !/not in the sample policies/i.test(res.body.answer || ""), String(res.body.answer || "").slice(0, 140));
+    }
+    const unknown = await askAs(admin.cookie, "Who won the cricket match yesterday?");
+    check("topics: unknown question keeps not-in label + Did you mean chips",
+      /not in the sample policies/i.test(unknown.body.answer || "") && /Did you mean:/.test(unknown.body.answer || "")
+      && Array.isArray(unknown.body.didYouMean) && unknown.body.didYouMean.length >= 2 && unknown.body.didYouMean.length <= 3
+      && unknown.body.confidence === "Low", String(unknown.body.answer || "").slice(0, 200));
+  }
   // Closed case not reopened for same reasons: Ayesha's case was closed
   // above; listing cases again must not create a fresh open one for her.
   const casesAfterClose = await casesOf(admin.cookie);
@@ -1330,6 +1381,7 @@ check("analytics insight is exactly 3 bullets in API", Array.isArray(an.insight?
       [/accounts officer policies/i, /only the Accounts part/i],
       [/counsellor policies/i, /assigned to you/i],
       [/admin policies/i, /final approval|audit log/i],
+      [/bookings|room booking/i, /booking/i],
     ];
     for (const intent of ["policy", "how_to_use", "unrelated"]) {
       mockIntent = intent; classifierCalls = 0;

@@ -16,6 +16,8 @@ import { embedDocuments, embedQuery } from "./gemini";
 import { cosineSimilarity, EMBEDDING_MIN_SIMILARITY } from "./embeddings.mjs";
 // @ts-ignore - plain .mjs role-scoped articles, unit-tested directly
 import { roleArticlesFor, dbArticleVisibleToRole, ROLE_TOPICS, roleTopicsForLanguage, roleContactForLanguage } from "./role-articles.mjs";
+// @ts-ignore - plain .mjs topic registry, unit-tested directly
+import { nearestTopics } from "./topic-registry.mjs";
 
 const STOP = new Set(
   (
@@ -382,7 +384,9 @@ export function topicsForRole(role = "STUDENT", language: AssistantLanguage = "e
 export function notInRecordsAnswer(
   language: AssistantLanguage = "en",
   role = "STUDENT",
-): { answer: string; confidence: Confidence; sources: string[] } {
+  question = "",
+): { answer: string; confidence: Confidence; sources: string[]; didYouMean: { id: string; label: string; question: string }[] } {
+  const didYouMean = nearestTopics(role, question, language);
   const lead =
     language === "urdu"
       ? "یہ نمونہ پالیسیوں (sample policies) میں نہیں ہے۔ مجھے اس سوال سے ملتی جلتی کوئی نمونہ پالیسی نہیں ملی، اس لیے میں اندازہ نہیں لگاؤں گا۔"
@@ -397,10 +401,17 @@ export function notInRecordsAnswer(
       : language === "roman-urdu"
         ? `Aap mujh se in cheezon ke barey mein pooch sakte hain: ${topics}. Is ke ilawa ${contact} se rabta karein.`
         : `You can ask me about: ${topics}. For anything else, please contact ${contact}.`;
+  const didYouMeanLine =
+    language === "urdu"
+      ? `کیا آپ کا مطلب یہ تھا: ${didYouMean.map((d) => d.label).join("، ")}؟`
+      : language === "roman-urdu"
+        ? `Kya aap ka matlab ye tha: ${didYouMean.map((d) => d.label).join(", ")}?`
+        : `Did you mean: ${didYouMean.map((d) => d.label).join(", ")}?`;
   return {
-    answer: `${lead}\n\n${scope}\n\nConfidence: Low`,
+    answer: `${lead}\n\n${didYouMeanLine}\n\n${scope}\n\nConfidence: Low`,
     confidence: "Low",
     sources: [],
+    didYouMean,
   };
 }
 
@@ -413,7 +424,7 @@ export function kbFallbackAnswer(
   retrieval: Retrieval,
 ): { answer: string; confidence: Confidence; sources: string[] } {
   if (retrieval.belowThreshold || retrieval.passages.length === 0)
-    return notInRecordsAnswer(retrieval.language, retrieval.role);
+    return notInRecordsAnswer(retrieval.language, retrieval.role, _question);
   const best = retrieval.passages[0];
   const queryTerms = new Set(retrieval.queryTerms);
   const sentences = best.article.body.split(/(?<=[.!?])\s+/).filter(Boolean);
