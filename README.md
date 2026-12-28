@@ -1,7 +1,7 @@
 # CAMPUSOS — AI-Powered Smart Campus & Paperless University Management System
 
 [![CI](https://github.com/faiza861/campusos/actions/workflows/ci.yml/badge.svg)](https://github.com/faiza861/campusos/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live%20demo-campusos--xoxh.vercel.app-23235f)](https://campusos-xoxh.vercel.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-campusos--mauve.vercel.app-23235f)](https://campusos-mauve.vercel.app)
 
 **🏆 GenAI Mastermind 2026 Champion — 85.15/100**
 DATUM Society, Problem Set 04 · Solo entry by **Faiza Qayyum** (CS student, CUI Sahiwal)
@@ -19,8 +19,8 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 > university system."* and every certificate carries a **SAMPLE, NOT VALID** watermark.
 > This project is not affiliated with any real university.
 
-**Live demo:** <https://campusos-xoxh.vercel.app> ·
-**Verify a certificate:** <https://campusos-xoxh.vercel.app/verify> (try `CMP-LMKBUF`) ·
+**Live demo:** <https://campusos-mauve.vercel.app> ·
+**Verify a certificate:** <https://campusos-mauve.vercel.app/verify> (try `CMP-LMKBUF`) ·
 **Evaluator walkthrough:** [docs/evaluator-instructions.md](docs/evaluator-instructions.md)
 
 ---
@@ -43,6 +43,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 - [AI disclosure and credit](#ai-disclosure-and-credit)
 - [Limitations](#limitations)
 - [License](#license)
+- [Author](#author)
 
 ---
 
@@ -167,15 +168,10 @@ as TAMPERED (rotation procedure in [docs/OPERATIONS.md](docs/OPERATIONS.md)).
 
 ## Architecture and stack
 
-```text
-Browser (mobile-first, English/اردو, light/dark)
-   │
-Next.js 15 App Router ── pages + API route handlers (server-enforced RBAC)
-   │                └── AI layer: retrieval over sample policies,
-   │                    Gemini server-side only, validated rewrites
-Prisma 5 ── SQLite locally · Postgres (Neon) in production
-Deployment: Vercel (auto-deploys main) · CI: GitHub Actions
-```
+![CampusOS architecture: a mobile-first browser client in English, Roman Urdu and Urdu with light and dark themes connects over HTTPS to a Next.js 15 App Router application with server-enforced role-based access control. The application uses a grounded AI assistant with retrieval over sample policies and validated, server-side-only Gemini rewrites, and Prisma 5 with SQLite locally and Postgres on Neon in production. Vercel auto-deploys the main branch and GitHub Actions runs the SQLite test suites and Postgres concurrency races.](docs/assets/campusos-architecture.svg)
+
+*Latest deployment: <https://campusos-mauve.vercel.app/> — Vercel auto-deploys the
+`main` branch; GitHub Actions runs CI on every push and pull request.*
 
 | Layer | Technology |
 |---|---|
@@ -188,7 +184,7 @@ Deployment: Vercel (auto-deploys main) · CI: GitHub Actions
 | CI | GitHub Actions — SQLite all-suites job + throwaway-Postgres concurrency job |
 
 Design detail: [ARCHITECTURE.md](ARCHITECTURE.md) ·
-[architecture diagram](architecture.svg). Booking and approval decisions run in
+[architecture diagram](docs/assets/campusos-architecture.svg). Booking and approval decisions run in
 transactions (serializable isolation and advisory locks on Postgres), so simultaneous
 requests for the same slot or decision produce exactly one winner.
 
@@ -352,3 +348,17 @@ prompt engineering.
 No open-source license is granted for this repository. The IP declaration in
 [IP_DECLARATION.md](IP_DECLARATION.md) is an unsigned draft prepared for the author's
 review. Please contact the author before reusing the code or content.
+
+## Author
+
+**Faiza Qayyum** — Computer Science student, COMSATS University Islamabad (CUI),
+Sahiwal Campus.
+
+CampusOS was Faiza's solo entry for the DATUM Society GenAI Mastermind 2026
+(Problem Set 04), where it was crowned champion with **85.15/100**. She led the
+problem choice, product direction, scope, quality and UX judgement, laptop
+testing and presentation decisions; AI tool use is disclosed honestly in
+[AI disclosure and credit](#ai-disclosure-and-credit) above.
+
+- Live deployment: <https://campusos-mauve.vercel.app/>
+- GitHub: [@faiza861](https://github.com/faiza861)
