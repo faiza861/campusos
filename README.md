@@ -1,25 +1,50 @@
 # CAMPUSOS — AI-Powered Smart Campus & Paperless University Management System
 
+<div align="center">
+
+**Turning paper forms and repeated office visits into one transparent, role-based digital workflow.**
+
+*My solo, award-winning smart-campus prototype — built around real student, faculty and Registrar journeys in Pakistan.*
+
 [![CI](https://github.com/faiza861/campusos/actions/workflows/ci.yml/badge.svg)](https://github.com/faiza861/campusos/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live%20demo-campusos--mauve.vercel.app-23235f)](https://campusos-mauve.vercel.app)
+[![Live demo](https://img.shields.io/badge/Live%20demo-campusos--mauve.vercel.app-23235f)](https://campusos-mauve.vercel.app/)
+[![Champion](https://img.shields.io/badge/GenAI%20Mastermind%202026-Champion%2085.15%2F100-c9a227)](https://campusos-mauve.vercel.app/)
+[![Frontend](https://img.shields.io/badge/Frontend-Next.js%2015.5.31%20%2B%20React%2018.3.1-6d28d9)](#technology-stack)
+[![Backend](https://img.shields.io/badge/Backend-Next.js%20Route%20Handlers-23235f)](#technology-stack)
+[![AI](https://img.shields.io/badge/AI-Gemini%20%7C%20Grounded%20%26%20Advisory-0e7c86)](#ai-assistant)
+[![Database](https://img.shields.io/badge/Database-PostgreSQL%20%2B%20Prisma%205.22-336791)](#technology-stack)
+[![Deployment](https://img.shields.io/badge/Deployment-Vercel-000000)](https://campusos-mauve.vercel.app/)
 
-**🏆 GenAI Mastermind 2026 Champion — 85.15/100**
-DATUM Society, Problem Set 04 · My solo entry — I am **Faiza Qayyum** (CS student, CUI Sahiwal)
-Cited for real-world AI architecture, functional completeness and the 3-minute demonstration.
+</div>
 
-CAMPUSOS replaces paper forms and repeated office visits with one login. Students submit
-university applications online, department faculty and the Registrar approve them in
-sequence, and the system automatically issues a digitally signed, QR-verifiable
-certificate. An AI Campus Assistant answers policy questions in English, Roman Urdu and
-Urdu — only from labelled **sample policies**, with sources and confidence shown.
+## Overview
 
-> **Demo data notice.** The university in the app, **CampusOS Demo University**, is
-> fictional, and all records are sample/simulated data — not real university records.
-> The login page carries the disclaimer *"Student competition project. Not an official
-> university system."* and every certificate carries a **SAMPLE, NOT VALID** watermark.
-> This project is not affiliated with any real university.
+**CAMPUSOS** is my paperless university-management system for the everyday journeys
+students usually complete through paper forms, queues and repeated office visits.
+I designed it so a student can submit an application once, follow exactly where it
+is, and receive a digitally signed, QR-verifiable document after the named staff
+and Registrar approvals are complete. Department faculty, Library, Hostel and
+Accounts officers, a counsellor and the Admin/Registrar each work from a short,
+role-specific dashboard, while my grounded AI Campus Assistant answers policy and
+personal-record questions in **English, Roman Urdu and Urdu** — only from labelled
+**sample policies** and the signed-in user's own records, with sources and
+confidence shown.
 
-**Live demo:** <https://campusos-mauve.vercel.app> ·
+**🏆 GenAI Mastermind 2026 Champion — 85.15/100.** I entered CAMPUSOS as my solo
+entry for the DATUM Society competition (Problem Set 04). I am **Faiza Qayyum**, a
+Computer Science student at CUI Sahiwal, and the project was cited for real-world
+AI architecture, functional completeness and the 3-minute demonstration.
+
+> **Project status and scope.** CAMPUSOS is a student competition project and a
+> working prototype, not an official university system. The university in the app,
+> **CampusOS Demo University**, is fictional; every record and policy is
+> sample/simulated data, and every certificate carries a **SAMPLE, NOT VALID**
+> watermark. The login page carries the disclaimer *"Student competition project.
+> Not an official university system."* This project is not affiliated with any
+> real university, and a real deployment would need that institution's own records,
+> approved policies and single sign-on.
+
+**Live demo:** <https://campusos-mauve.vercel.app/> ·
 **Verify a certificate:** <https://campusos-mauve.vercel.app/verify> (try `CMP-LMKBUF`) ·
 **Evaluator walkthrough:** [docs/evaluator-instructions.md](docs/evaluator-instructions.md)
 
@@ -27,6 +52,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 
 ## Contents
 
+- [Overview](#overview)
 - [What it does](#what-it-does)
 - [Screenshots](#screenshots)
 - [Demo accounts](#demo-accounts)
@@ -35,6 +61,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 - [Certificate verification](#certificate-verification)
 - [Architecture and stack](#architecture-and-stack)
   - [Technology stack](#technology-stack)
+  - [Security design principles](#security-design-principles)
 - [Validation and testing](#validation-and-testing)
 - [Security and hardening](#security-and-hardening)
 - [Run it locally](#run-it-locally)
@@ -169,10 +196,15 @@ as TAMPERED (rotation procedure in [docs/OPERATIONS.md](docs/OPERATIONS.md)).
 
 ## Architecture and stack
 
-![CampusOS architecture: a mobile-first browser client in English, Roman Urdu and Urdu with light and dark themes connects over HTTPS to a Next.js 15 App Router application with server-enforced role-based access control. The application uses a grounded AI assistant with retrieval over sample policies and validated, server-side-only Gemini rewrites, and Prisma 5 with SQLite locally and Postgres on Neon in production. Vercel auto-deploys the main branch and GitHub Actions runs the SQLite test suites and Postgres concurrency races.](docs/assets/campusos-architecture.svg)
+![CAMPUSOS system architecture. Six layers: users and role-based access for students, faculty, Library, Hostel and Accounts officers, counsellor, Admin/Registrar and public certificate verifiers; a mobile-first Next.js 15 and React client with English, Roman Urdu and Urdu RTL interfaces; a Next.js backend with server-enforced role-based access control, approval workflows, clearance offices, booking conflict detection, HMAC-signed QR documents, audit and analytics; a grounded AI layer with a topic registry, retrieval over labelled sample policies, server-side-only validated Gemini rewrites, labelled offline fallback and privacy guardrails; Prisma 5 data access with SQLite locally and PostgreSQL on Neon in production; and delivery through Vercel and GitHub Actions CI, with Google Gemini as the only external AI service.](docs/assets/campusos-architecture.svg)
 
 *Latest deployment: <https://campusos-mauve.vercel.app/> — Vercel auto-deploys the
 `main` branch; GitHub Actions runs CI on every push and pull request.*
+
+### Separate architecture files
+
+- [Architecture diagram (SVG)](docs/assets/campusos-architecture.svg) — open or download the visual diagram.
+- [Architecture notes and editable Mermaid source](docs/architecture-notes.md) — component responsibilities, data flow, trust boundaries, and workflow diagram.
 
 ### Technology stack
 
@@ -201,9 +233,33 @@ keeps the dependency surface small (five runtime dependencies).
 | **Deployment** | Vercel (framework preset `nextjs`, production Prisma schema at build), Neon PostgreSQL | Latest deployment <https://campusos-mauve.vercel.app/> auto-deploys the `main` branch; I set the environment variables in Vercel; they are never committed |
 
 Design detail: [ARCHITECTURE.md](ARCHITECTURE.md) ·
-[architecture diagram](docs/assets/campusos-architecture.svg). Booking and approval decisions run in
+[architecture notes and Mermaid source](docs/architecture-notes.md) ·
+[architecture diagram (SVG)](docs/assets/campusos-architecture.svg). Booking and approval decisions run in
 transactions (serializable isolation and advisory locks on Postgres), so simultaneous
 requests for the same slot or decision produce exactly one winner.
+
+### Security design principles
+
+- I keep every secret server-side: the Gemini key, session secret and certificate
+  signing secret never reach browser code, and production refuses missing, short
+  or example secrets.
+- I enforce authorisation on the server for every page and API route — hiding a
+  menu item is never the protection. Fee records reach only the student, Accounts
+  and Admin, and private counselling notes are visible only to their case owner.
+- I treat AI output as advisory and grounded: the assistant answers only from
+  labelled sample policies or the signed-in user's own records, cites its source,
+  and never approves, changes or deletes anything. Final approvals are human
+  decisions, and the **system** — not the AI — generates and signs the document.
+- I do not store chat text on the server: each question leaves only a one-way hash
+  with model, latency and fallback flag (see
+  [docs/PRIVACY_NOTE.md](docs/PRIVACY_NOTE.md)).
+- I keep demo and sample data clearly identified, and I never present simulated
+  figures as real university records. The workload forecast is labelled simulated
+  history, and early-warning detection is rule-based, not AI prediction.
+- I make destructive production actions hard to run by accident: the production
+  script is dry-run by default and refuses without an explicit flag, typed host
+  confirmation and an environment opt-in.
+
 
 ## Validation and testing
 
@@ -320,6 +376,8 @@ checklists: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system design and data flow
+- [docs/architecture-notes.md](docs/architecture-notes.md) — layered architecture, trust boundaries and editable Mermaid source
+- [docs/assets/campusos-architecture.svg](docs/assets/campusos-architecture.svg) — system architecture diagram
 - [TESTING.md](TESTING.md) — suites, counts and honest limits
 - [docs/evaluator-instructions.md](docs/evaluator-instructions.md) — evaluator walkthrough
 - [docs/ai-validation.md](docs/ai-validation.md) — held-out evaluation, incl. "What the 66% means"
