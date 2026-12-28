@@ -196,14 +196,32 @@ as TAMPERED (rotation procedure in [docs/OPERATIONS.md](docs/OPERATIONS.md)).
 
 ## Architecture and stack
 
+I use two diagrams together for a clear and complete understanding of the
+project: the **overview diagram** shows the whole project at a glance, and the
+**layered diagram** below it shows the detailed system architecture, layer by
+layer.
+
+### Project overview — the whole project at a glance
+
+![CAMPUSOS project overview diagram. A mobile-first browser client in English, Roman Urdu and Urdu with light and dark themes connects over HTTPS to a Next.js 15 App Router application with server-enforced role-based access control, approval workflows and HMAC-signed QR documents. A grounded AI layer retrieves from labelled sample policies and uses Google Gemini server-side only with validated rewrites and a labelled offline fallback. Prisma 5 connects to SQLite locally and PostgreSQL on Neon in production. Vercel auto-deploys the main branch and GitHub Actions runs CI.](docs/assets/campusos-overview-architecture.svg)
+
+*Overview: how the browser, the Next.js application, the grounded AI layer,
+the database and deployment fit together.*
+
+### Detailed system architecture — layer by layer
+
 ![CAMPUSOS system architecture. Six layers: users and role-based access for students, faculty, Library, Hostel and Accounts officers, counsellor, Admin/Registrar and public certificate verifiers; a mobile-first Next.js 15 and React client with English, Roman Urdu and Urdu RTL interfaces; a Next.js backend with server-enforced role-based access control, approval workflows, clearance offices, booking conflict detection, HMAC-signed QR documents, audit and analytics; a grounded AI layer with a topic registry, retrieval over labelled sample policies, server-side-only validated Gemini rewrites, labelled offline fallback and privacy guardrails; Prisma 5 data access with SQLite locally and PostgreSQL on Neon in production; and delivery through Vercel and GitHub Actions CI, with Google Gemini as the only external AI service.](docs/assets/campusos-architecture.svg)
+
+*Detailed view: the same system split into its six layers — users, client,
+backend, grounded AI, data, and delivery & external services.*
 
 *Latest deployment: <https://campusos-mauve.vercel.app/> — Vercel auto-deploys the
 `main` branch; GitHub Actions runs CI on every push and pull request.*
 
 ### Separate architecture files
 
-- [Architecture diagram (SVG)](docs/assets/campusos-architecture.svg) — open or download the visual diagram.
+- [Project overview diagram (SVG)](docs/assets/campusos-overview-architecture.svg) — the whole project at a glance.
+- [Detailed system architecture diagram (SVG)](docs/assets/campusos-architecture.svg) — the layered, layer-by-layer view.
 - [Architecture notes and editable Mermaid source](docs/architecture-notes.md) — component responsibilities, data flow, trust boundaries, and workflow diagram.
 
 ### Technology stack
@@ -377,7 +395,8 @@ checklists: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system design and data flow
 - [docs/architecture-notes.md](docs/architecture-notes.md) — layered architecture, trust boundaries and editable Mermaid source
-- [docs/assets/campusos-architecture.svg](docs/assets/campusos-architecture.svg) — system architecture diagram
+- [docs/assets/campusos-overview-architecture.svg](docs/assets/campusos-overview-architecture.svg) — project overview diagram (whole project at a glance)
+- [docs/assets/campusos-architecture.svg](docs/assets/campusos-architecture.svg) — detailed layered system architecture diagram
 - [TESTING.md](TESTING.md) — suites, counts and honest limits
 - [docs/evaluator-instructions.md](docs/evaluator-instructions.md) — evaluator walkthrough
 - [docs/ai-validation.md](docs/ai-validation.md) — held-out evaluation, incl. "What the 66% means"
