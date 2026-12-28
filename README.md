@@ -1,7 +1,7 @@
 # CAMPUSOS — AI-Powered Smart Campus & Paperless University Management System
 
 [![CI](https://github.com/faiza861/campusos/actions/workflows/ci.yml/badge.svg)](https://github.com/faiza861/campusos/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live%20demo-campusos--xoxh.vercel.app-23235f)](https://campusos-xoxh.vercel.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-campusos--mauve.vercel.app-23235f)](https://campusos-mauve.vercel.app)
 
 **🏆 GenAI Mastermind 2026 Champion — 85.15/100**
 DATUM Society, Problem Set 04 · Solo entry by **Faiza Qayyum** (CS student, CUI Sahiwal)
@@ -19,8 +19,8 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 > university system."* and every certificate carries a **SAMPLE, NOT VALID** watermark.
 > This project is not affiliated with any real university.
 
-**Live demo:** <https://campusos-xoxh.vercel.app> ·
-**Verify a certificate:** <https://campusos-xoxh.vercel.app/verify> (try `CMP-LMKBUF`) ·
+**Live demo:** <https://campusos-mauve.vercel.app> ·
+**Verify a certificate:** <https://campusos-mauve.vercel.app/verify> (try `CMP-LMKBUF`) ·
 **Evaluator walkthrough:** [docs/evaluator-instructions.md](docs/evaluator-instructions.md)
 
 ---
@@ -34,6 +34,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 - [AI assistant](#ai-assistant)
 - [Certificate verification](#certificate-verification)
 - [Architecture and stack](#architecture-and-stack)
+  - [Technology stack](#technology-stack)
 - [Validation and testing](#validation-and-testing)
 - [Security and hardening](#security-and-hardening)
 - [Run it locally](#run-it-locally)
@@ -43,6 +44,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 - [AI disclosure and credit](#ai-disclosure-and-credit)
 - [Limitations](#limitations)
 - [License](#license)
+- [Author](#author)
 
 ---
 
@@ -167,28 +169,39 @@ as TAMPERED (rotation procedure in [docs/OPERATIONS.md](docs/OPERATIONS.md)).
 
 ## Architecture and stack
 
-```text
-Browser (mobile-first, English/اردو, light/dark)
-   │
-Next.js 15 App Router ── pages + API route handlers (server-enforced RBAC)
-   │                └── AI layer: retrieval over sample policies,
-   │                    Gemini server-side only, validated rewrites
-Prisma 5 ── SQLite locally · Postgres (Neon) in production
-Deployment: Vercel (auto-deploys main) · CI: GitHub Actions
-```
+![CampusOS architecture: a mobile-first browser client in English, Roman Urdu and Urdu with light and dark themes connects over HTTPS to a Next.js 15 App Router application with server-enforced role-based access control. The application uses a grounded AI assistant with retrieval over sample policies and validated, server-side-only Gemini rewrites, and Prisma 5 with SQLite locally and Postgres on Neon in production. Vercel auto-deploys the main branch and GitHub Actions runs the SQLite test suites and Postgres concurrency races.](docs/assets/campusos-architecture.svg)
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 15.5.31 (App Router), React 18, TypeScript |
-| Styling | Tailwind CSS 3, Source Serif 4 / Inter / Noto Nastaliq Urdu |
-| Database | Prisma 5 — SQLite locally, Postgres (Neon) in production |
-| Auth | scrypt password hashing, HMAC-signed httpOnly session cookie (8-hour expiry) |
-| AI | Google Gemini API (server-side), embeddings + keyword retrieval |
-| Documents | HMAC-SHA256 signing, QR codes, print-clean A4 layout |
-| CI | GitHub Actions — SQLite all-suites job + throwaway-Postgres concurrency job |
+*Latest deployment: <https://campusos-mauve.vercel.app/> — Vercel auto-deploys the
+`main` branch; GitHub Actions runs CI on every push and pull request.*
+
+### Technology stack
+
+Versions below are the ones actually resolved in `package.json` /
+`package-lock.json` (Node 20 from `.nvmrc`) — nothing here is aspirational.
+There is deliberately no separate frontend/backend repository, no auth
+library, no chart library and no test framework: the Next.js application,
+hand-written SVG/CSS and custom Node test suites cover those layers, which
+keeps the dependency surface small (five runtime dependencies).
+
+| Layer | Technology (verified version) | Purpose in CampusOS |
+|---|---|---|
+| **Frontend** | Next.js 15.5.31 App Router, React 18.3.1, React DOM 18.3.1, TypeScript 5.9.3 | Server-rendered pages plus interactive client components for every role dashboard; one codebase serves UI and API |
+| **Frontend styling** | Tailwind CSS 3.4.19, PostCSS 8.5.34, Autoprefixer 10.7.1, hand-written CSS/SVG | Mobile-first responsive design, light/dark themes, English/اردو RTL layouts, premium back buttons, step trackers and the admin trends chart (no chart library) |
+| **Frontend typography** | `next/font` — Inter, Source Serif 4, Noto Nastaliq Urdu | Self-hosted fonts with `display: swap`: Inter for UI text, Source Serif 4 for headings/certificates, Noto Nastaliq Urdu for Urdu script |
+| **Backend** | Node.js 20, Next.js route handlers (`app/api/**`), middleware | JSON APIs, server-enforced role-based access control, transactional approval/booking decisions, rate limiting and request guards (origin, content-type, 1 MB body cap) |
+| **AI / GenAI** | Google Gemini API, server-side only — `gemini-3.5-flash-lite` (primary), `gemini-flash-latest` (fallback); `gemini-embedding-001` embeddings with `text-embedding-004` fallback | Grounded assistant answers from labelled sample policies, Smart Request classification and validated answer rewrites; every Gemini failure falls back to a labelled offline answer, never a faked one |
+| **AI retrieval & safety** | Hybrid keyword + embedding retrieval with cosine similarity, deterministic routing and action-request guardrails (hand-written, in `lib/ai/`) | Role-scoped sources and confidence on every answer, refusal of action/injection/other-student requests, hash-only question logging (see [docs/PRIVACY_NOTE.md](docs/PRIVACY_NOTE.md)) |
+| **Database** | Prisma ORM 5.22.0 (`@prisma/client` + `prisma`), SQLite locally, PostgreSQL on Neon in production | One data model with two synced schemas (`prisma/schema.prisma`, `prisma/schema.production.prisma`); serializable transactions and advisory locks on Postgres so simultaneous decisions produce exactly one winner |
+| **Authentication** | Node `crypto` — scrypt password hashing, HMAC-signed session cookie | No auth library: `httpOnly`, `SameSite=Lax` cookie with 8-hour expiry inside the signed payload; production refuses missing/short/example secrets |
+| **Security** | Middleware + security headers (CSP, `X-Frame-Options: DENY`, COOP/CORP `same-origin`, opt-in HSTS/Secure cookie) | CSRF origin checks, login/AI rate limits, audit logging and the opt-in hardening switches in [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| **Documents** | HMAC-SHA256 signing (Node `crypto`), `qrcode` 1.5.4, print CSS | Digitally signed certificates/letters with QR verification (VALID / TAMPERED / REVOKED / NOT FOUND) and a print-clean full-A4 layout |
+| **Tooling** | `tsx` 4.23.15, TypeScript compiler, npm | Database seeding (`prisma/seed.ts`), type checking and script running; `npm run build` generates the Prisma client then builds Next.js |
+| **Testing** | Custom Node.js suites in `scripts/test-*.mjs` (no Jest/Vitest), optional Playwright/Chromium browser checks | 19 suites / 2,459 checks: permissions matrix, AI validation, concurrency races, failure injection, hardening guards; browser-a11y checks run locally and skip cleanly in CI, so CI does not verify rendering |
+| **CI** | GitHub Actions (`.github/workflows/ci.yml`, `actions/checkout@v6`, `actions/setup-node@v4`, `npm ci`, informational `npm audit`) | Two jobs on every push/PR: build + all suites on SQLite, and concurrency races against a throwaway Postgres 16 service container; dummy in-job secrets only, no production access |
+| **Deployment** | Vercel (framework preset `nextjs`, production Prisma schema at build), Neon PostgreSQL | Latest deployment <https://campusos-mauve.vercel.app/> auto-deploys the `main` branch; environment variables are set by the owner in Vercel, never committed |
 
 Design detail: [ARCHITECTURE.md](ARCHITECTURE.md) ·
-[architecture diagram](architecture.svg). Booking and approval decisions run in
+[architecture diagram](docs/assets/campusos-architecture.svg). Booking and approval decisions run in
 transactions (serializable isolation and advisory locks on Postgres), so simultaneous
 requests for the same slot or decision produce exactly one winner.
 
@@ -352,3 +365,17 @@ prompt engineering.
 No open-source license is granted for this repository. The IP declaration in
 [IP_DECLARATION.md](IP_DECLARATION.md) is an unsigned draft prepared for the author's
 review. Please contact the author before reusing the code or content.
+
+## Author
+
+**Faiza Qayyum** — Computer Science student, COMSATS University Islamabad (CUI),
+Sahiwal Campus.
+
+CampusOS was Faiza's solo entry for the DATUM Society GenAI Mastermind 2026
+(Problem Set 04), where it was crowned champion with **85.15/100**. She led the
+problem choice, product direction, scope, quality and UX judgement, laptop
+testing and presentation decisions; AI tool use is disclosed honestly in
+[AI disclosure and credit](#ai-disclosure-and-credit) above.
+
+- Live deployment: <https://campusos-mauve.vercel.app/>
+- GitHub: [@faiza861](https://github.com/faiza861)
