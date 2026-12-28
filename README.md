@@ -412,12 +412,6 @@ runtime model inside the product.
 - Demo accounts remain public until I complete the hardening order in
   [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-## License
-
-I do not grant an open-source license for this repository. The IP declaration in
-[IP_DECLARATION.md](IP_DECLARATION.md) is an unsigned draft prepared for my
-review. Please contact me before reusing the code or content.
-
 ## Author
 
 **Faiza Qayyum** — I am a Computer Science student at COMSATS University
@@ -431,3 +425,7 @@ development and vibe coding under my direction.
 
 - Live deployment: <https://campusos-mauve.vercel.app/>
 - GitHub: [@faiza861](https://github.com/faiza861)
+
+---
+
+<p align="center"><sub><em>I built this independent student prototype to explore AI-assisted, paperless university management for Pakistan.</em></sub></p>
