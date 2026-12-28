@@ -10,8 +10,8 @@ I, Faiza Qayyum, declare that:
    Mastermind competition, is my original work, built solo from scratch
    during the competition period. No pre-existing project, template or
    team contribution has been used.
-2. Generative AI tools were used as disclosed in `AI_USAGE.md` and
-   `docs/PROMPT_LOG.md`. The architecture, design decisions and
+2. I built CampusOS through AI-assisted development and vibe coding under
+   my direction. The architecture, design decisions and
    understanding of the system are my own, and I can explain every part
    of the submitted code.
 3. The application presents a fictional institution, "CampusOS Demo

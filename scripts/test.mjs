@@ -301,8 +301,8 @@ check("sample dates: Spring 2027 fees/notices/exams/timetable, no stale Spring 2
 check("fee instalment article excludes transport fees", /transport fees cannot be paid in instalments and no transport fee waiver is allowed/.test(seedSrc));
 // --- V7 item 9: honest docs (grep checks) -----------------------------------
 const readDoc = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
-const aiUsage = readDoc("AI_USAGE.md");
-check("AI_USAGE keeps Muse entry and exact Claude (Anthropic) line", /Muse \(Meta\)/.test(aiUsage) && aiUsage.includes("Claude (Anthropic): project planning, code review, and writing the improvement prompt."));
+const readmeDoc = readDoc("README.md");
+check("README keeps short honest build note", readmeDoc.includes("AI-assisted development and vibe coding under my") && readmeDoc.includes("85.15/100"));
 const demoScriptDoc = readDoc("docs/demo-script.md");
 const evaluatorDoc = readDoc("docs/evaluator-instructions.md");
 check("docs use sample policies wording (README/evaluator/demo)", /sample policies/i.test(readDoc("README.md")) && /sample policies/i.test(evaluatorDoc) && /sample policies/i.test(demoScriptDoc));
