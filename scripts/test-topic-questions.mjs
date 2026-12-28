@@ -86,6 +86,7 @@ check("did-you-mean unknown still offers faculty topics", dymUnknown.length === 
 check("action still refused: approve my application", !!detectActionRequest("approve my application", "STUDENT", "en"));
 check("action still refused: book a room for me", !!detectActionRequest("book a room for me", "FACULTY", "en"));
 check("privacy still detected", isPrivacyQuestion("where is my chat history stored"));
+check("privacy does not capture audit history", !isPrivacyQuestion("Audit history kahan dekh sakta hoon?"));
 
 // Mobile chips wrap (CSS contract).
 const css = fs.readFileSync(new URL("../app/assistant/assistant.module.css", import.meta.url), "utf8");

@@ -229,7 +229,7 @@ export async function POST(req: Request) {
   // topic answers. Data topics use the existing role-scoped records;
   // policy topics answer from the exact sample-policy article (Gemini
   // may only rewrite that article, validated, as in deterministicPolicy).
-  const topic = detectTopicQuestion(user.role, q);
+  const topic: any = detectTopicQuestion(user.role, q);
   if (topic) {
     if (topic.kind === "bookings" && user.role === "STUDENT") {
       const article = await prisma.kbArticle.findFirst({ where: { title: topic.article } });
