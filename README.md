@@ -34,6 +34,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 - [AI assistant](#ai-assistant)
 - [Certificate verification](#certificate-verification)
 - [Architecture and stack](#architecture-and-stack)
+  - [Technology stack](#technology-stack)
 - [Validation and testing](#validation-and-testing)
 - [Security and hardening](#security-and-hardening)
 - [Run it locally](#run-it-locally)
@@ -173,15 +174,31 @@ as TAMPERED (rotation procedure in [docs/OPERATIONS.md](docs/OPERATIONS.md)).
 *Latest deployment: <https://campusos-mauve.vercel.app/> — Vercel auto-deploys the
 `main` branch; GitHub Actions runs CI on every push and pull request.*
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 15.5.31 (App Router), React 18, TypeScript |
-| Styling | Tailwind CSS 3, Source Serif 4 / Inter / Noto Nastaliq Urdu |
-| Database | Prisma 5 — SQLite locally, Postgres (Neon) in production |
-| Auth | scrypt password hashing, HMAC-signed httpOnly session cookie (8-hour expiry) |
-| AI | Google Gemini API (server-side), embeddings + keyword retrieval |
-| Documents | HMAC-SHA256 signing, QR codes, print-clean A4 layout |
-| CI | GitHub Actions — SQLite all-suites job + throwaway-Postgres concurrency job |
+### Technology stack
+
+Versions below are the ones actually resolved in `package.json` /
+`package-lock.json` (Node 20 from `.nvmrc`) — nothing here is aspirational.
+There is deliberately no separate frontend/backend repository, no auth
+library, no chart library and no test framework: the Next.js application,
+hand-written SVG/CSS and custom Node test suites cover those layers, which
+keeps the dependency surface small (five runtime dependencies).
+
+| Layer | Technology (verified version) | Purpose in CampusOS |
+|---|---|---|
+| **Frontend** | Next.js 15.5.31 App Router, React 18.3.1, React DOM 18.3.1, TypeScript 5.9.3 | Server-rendered pages plus interactive client components for every role dashboard; one codebase serves UI and API |
+| **Frontend styling** | Tailwind CSS 3.4.19, PostCSS 8.5.34, Autoprefixer 10.7.1, hand-written CSS/SVG | Mobile-first responsive design, light/dark themes, English/اردو RTL layouts, premium back buttons, step trackers and the admin trends chart (no chart library) |
+| **Frontend typography** | `next/font` — Inter, Source Serif 4, Noto Nastaliq Urdu | Self-hosted fonts with `display: swap`: Inter for UI text, Source Serif 4 for headings/certificates, Noto Nastaliq Urdu for Urdu script |
+| **Backend** | Node.js 20, Next.js route handlers (`app/api/**`), middleware | JSON APIs, server-enforced role-based access control, transactional approval/booking decisions, rate limiting and request guards (origin, content-type, 1 MB body cap) |
+| **AI / GenAI** | Google Gemini API, server-side only — `gemini-3.5-flash-lite` (primary), `gemini-flash-latest` (fallback); `gemini-embedding-001` embeddings with `text-embedding-004` fallback | Grounded assistant answers from labelled sample policies, Smart Request classification and validated answer rewrites; every Gemini failure falls back to a labelled offline answer, never a faked one |
+| **AI retrieval & safety** | Hybrid keyword + embedding retrieval with cosine similarity, deterministic routing and action-request guardrails (hand-written, in `lib/ai/`) | Role-scoped sources and confidence on every answer, refusal of action/injection/other-student requests, hash-only question logging (see [docs/PRIVACY_NOTE.md](docs/PRIVACY_NOTE.md)) |
+| **Database** | Prisma ORM 5.22.0 (`@prisma/client` + `prisma`), SQLite locally, PostgreSQL on Neon in production | One data model with two synced schemas (`prisma/schema.prisma`, `prisma/schema.production.prisma`); serializable transactions and advisory locks on Postgres so simultaneous decisions produce exactly one winner |
+| **Authentication** | Node `crypto` — scrypt password hashing, HMAC-signed session cookie | No auth library: `httpOnly`, `SameSite=Lax` cookie with 8-hour expiry inside the signed payload; production refuses missing/short/example secrets |
+| **Security** | Middleware + security headers (CSP, `X-Frame-Options: DENY`, COOP/CORP `same-origin`, opt-in HSTS/Secure cookie) | CSRF origin checks, login/AI rate limits, audit logging and the opt-in hardening switches in [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| **Documents** | HMAC-SHA256 signing (Node `crypto`), `qrcode` 1.5.4, print CSS | Digitally signed certificates/letters with QR verification (VALID / TAMPERED / REVOKED / NOT FOUND) and a print-clean full-A4 layout |
+| **Tooling** | `tsx` 4.23.15, TypeScript compiler, npm | Database seeding (`prisma/seed.ts`), type checking and script running; `npm run build` generates the Prisma client then builds Next.js |
+| **Testing** | Custom Node.js suites in `scripts/test-*.mjs` (no Jest/Vitest), optional Playwright/Chromium browser checks | 19 suites / 2,459 checks: permissions matrix, AI validation, concurrency races, failure injection, hardening guards; browser-a11y checks run locally and skip cleanly in CI, so CI does not verify rendering |
+| **CI** | GitHub Actions (`.github/workflows/ci.yml`, `actions/checkout@v6`, `actions/setup-node@v4`, `npm ci`, informational `npm audit`) | Two jobs on every push/PR: build + all suites on SQLite, and concurrency races against a throwaway Postgres 16 service container; dummy in-job secrets only, no production access |
+| **Deployment** | Vercel (framework preset `nextjs`, production Prisma schema at build), Neon PostgreSQL | Latest deployment <https://campusos-mauve.vercel.app/> auto-deploys the `main` branch; environment variables are set by the owner in Vercel, never committed |
 
 Design detail: [ARCHITECTURE.md](ARCHITECTURE.md) ·
 [architecture diagram](docs/assets/campusos-architecture.svg). Booking and approval decisions run in
