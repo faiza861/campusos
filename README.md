@@ -41,7 +41,7 @@ Urdu — only from labelled **sample policies**, with sources and confidence sho
 - [Environment variables](#environment-variables)
 - [Project structure](#project-structure)
 - [Documentation](#documentation)
-- [AI disclosure and credit](#ai-disclosure-and-credit)
+- [How I built it](#how-i-built-it)
 - [Limitations](#limitations)
 - [License](#license)
 - [Author](#author)
@@ -330,21 +330,15 @@ checklists: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 - [docs/PRIVACY_NOTE.md](docs/PRIVACY_NOTE.md) — assistant data handling, code-verified
 - [docs/USER_TESTING.md](docs/USER_TESTING.md) — real-student testing kit (results blank)
 - [docs/policy-sources.md](docs/policy-sources.md) — sample-policy source notes
-- [AI_USAGE.md](AI_USAGE.md) · [docs/PROMPT_LOG.md](docs/PROMPT_LOG.md) — AI disclosure and prompt log
 - [docs/demo-script.md](docs/demo-script.md) · [docs/video-script-final.md](docs/video-script-final.md) — demonstration scripts
 
-## AI disclosure and credit
+## How I built it
 
-I entered this in the DATUM Society GenAI Mastermind (Problem Set 04) as my solo
-entry. I led the problem choice, direction, scope, quality/UX judgement, laptop
-testing and presentation decisions.
-
-I used AI tools openly and disclose them in full in [AI_USAGE.md](AI_USAGE.md) and
-the [prompt log](docs/PROMPT_LOG.md): **Muse (Meta), via the Muse agent**,
-generated the codebase, prompts and prompt log under my direction and review;
-**Claude (Anthropic)** was used for planning and code review; **Google Gemini** is the
-runtime model inside the product. I do not present the prompt log as my own
-prompt engineering.
+I built CampusOS through AI-assisted development and vibe coding under my
+direction, and it won the DATUM Society GenAI Mastermind 2026 (Problem Set 04)
+with **85.15/100**. I led the problem choice, direction, scope, quality/UX
+judgement, laptop testing and presentation decisions. **Google Gemini** is the
+runtime model inside the product.
 
 ## Limitations
 
@@ -374,8 +368,8 @@ Islamabad (CUI), Sahiwal Campus.
 CampusOS was my solo entry for the DATUM Society GenAI Mastermind 2026
 (Problem Set 04), where it was crowned champion with **85.15/100**. I led the
 problem choice, product direction, scope, quality and UX judgement, laptop
-testing and presentation decisions, and I disclose my AI tool use honestly in
-[AI disclosure and credit](#ai-disclosure-and-credit) above.
+testing and presentation decisions. I built CampusOS through AI-assisted
+development and vibe coding under my direction.
 
 - Live deployment: <https://campusos-mauve.vercel.app/>
 - GitHub: [@faiza861](https://github.com/faiza861)

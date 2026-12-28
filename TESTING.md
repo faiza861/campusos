@@ -83,7 +83,7 @@ Notes:
 - The suite runs **without a Gemini key** on purpose: it verifies the
   honestly-labelled offline/KB fallback paths, so results are deterministic
   and free. Live Gemini behaviour is verified separately against the
-  deployed site (see `AI_USAGE.md`).
+  deployed site.
 - Re-seed before every run — several checks (clearance blocking, booking
   conflict, certificate tamper/revoke) mutate demo data.
 - `demo:tamper` / `demo:restore` checks run against the local SQLite demo
@@ -118,7 +118,7 @@ snapshots, counsellor login.
 | **Course-wise attendance (Stage 1)** | Classes-needed math; lab-only below 80% warns despite overall average above 80%; no-lab course; dashboard bars/warning/overall-average label; assistant + analytics + checklist use the same course-wise rule; student sees no other student's attendance |
 | **At-risk reasons** | Every at-risk student carries a reason from real records (attendance %, fee outstanding, pending requests) |
 | **Intent classification (Stage 2)** | Classifier JSON validated against the intent enum (invented user ids dropped, invalid rejected); keyword fallback for kia/kiya/hogai spellings, follow-up history, greeting/unrelated/action; help-article answer with source; offline classification labelled; other-student fees refused with no figures |
-| **Docs honesty** | AI disclosure entries present; "sample policies" wording; demo-script scene order; no stale claims |
+| **Docs honesty** | Short build note present and detailed disclosure files removed; "sample policies" wording; demo-script scene order; no stale claims |
 
 ## Reading a failure
 

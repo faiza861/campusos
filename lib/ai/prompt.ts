@@ -1,6 +1,6 @@
 import { UNIVERSITY_CAMPUS } from "../branding.mjs";
 // CAMPUSOS AI Campus Assistant — structured system prompt (versioned).
-// Full prompt is disclosed in AI_USAGE.md; this file is the single source of truth.
+// This file is the single source of truth for the runtime prompt.
 // v4: grounded answers must never carry a refusal label (server also
 // strips one if the model adds it — lib/ai/clean.mjs). v3 (v7): strictly grounded in the SAMPLE policies (demonstration data,
 // not official university records) — cite supplied passages, refuse

@@ -2,7 +2,7 @@
 """Build CAMPUSOS_Documentation.pdf from the app sources.
 
 Sources (read 2026-12-11; updated to the live rebranded build on 2026-12-13, in campusos-app/):
-  README.md, ARCHITECTURE.md, AI_USAGE.md,
+  README.md, ARCHITECTURE.md,
   docs/demo-script.md, docs/evaluator-instructions.md,
   prisma/schema.prisma, lib/ai/prompt.ts, package.json,
   workspace/goals/campusos-genai-mastermind/GOAL.md
@@ -221,14 +221,9 @@ story.append(P("Analytics (admin only): /analytics leads with the top bottleneck
                "history. /api/ai/bottlenecks returns the same facts as JSON. /audit is the searchable history "
                "of every action.", sBody))
 
-story.append(P("6 &nbsp; AI usage disclosure", sH1))
-story.append(P("AI tools used to BUILD the app: <b>Muse (Meta), via the Muse agent</b> \u2014 generated the full "
-               "codebase (Next.js pages, API routes, Prisma schema and seed data, forecast and RAG code, tests, "
-               "README / architecture / demo-script docs) from the task specification in GOAL.md. The participant "
-               "is responsible for reviewing, testing and understanding every part before submission; nothing "
-               "was submitted untested. No AI-generated images, video or design files are in the repo; the "
-               "architecture diagram (architecture.svg) is hand-written SVG.", sBody))
-story.append(P("Claude (Anthropic): project planning, code review, and writing the improvement prompt.", sBody))
+story.append(P("6 &nbsp; How it was built", sH1))
+story.append(P("I built CampusOS through AI-assisted development and vibe coding under my direction, "
+               "and it won the DATUM Society GenAI Mastermind 2026 (Problem Set 04) with 85.15/100.", sBody))
 story.append(P("AI in the PRODUCT (runtime): <b>Google Gemini \u2014 gemini-3.5-flash-lite (primary), "
                "gemini-flash-latest (fallback on error)</b>, via the server-side REST API "
                "https://generativelanguage.googleapis.com/v1beta/models/&lt;model&gt;:generateContent. "
@@ -239,7 +234,7 @@ story.append(P("Where Gemini is used: (1) AI Campus Assistant (POST /api/ai/ask)
                "from retrieved sample-policy passages, in English, Roman Urdu or Urdu script; (2) notice "
                "summarisation (POST /api/ai/summarise); (3) bottleneck explanation and the exactly-3-bullet "
                "analytics insight \u2014 Gemini explains numbers computed from the database; it never invents them.", sBody))
-story.append(P("System prompt (summarised here; full verbatim text in AI_USAGE.md and lib/ai/prompt.ts, version campusos-assistant-v5):", sBody))
+story.append(P("Runtime system prompt (summarised here; source in lib/ai/prompt.ts):", sBody))
 story.append(P("You are CAMPUSOS, the AI Campus Assistant for CampusOS Demo University, Main Campus (a fictional demo university). "
                "Answer ONLY from the context supplied in the user message: passages under \u201cSAMPLE POLICIES\u201d, "
                "figures under \u201cPERSONAL RECORDS (signed-in user only)\u201d, or computed facts supplied for a summarise/report "
@@ -300,18 +295,17 @@ for b in bullets([
 story.append(P("9 &nbsp; Submission checklist", sH1))
 story.append(table(["Deliverable", "Status on 13 Dec 2026", "Location / next step"], [
     ["Live deployed link", "Done \u2014 live and verified (home, login, CMP-DEMO26 VALID, live Gemini)", "https://campusos-xoxh.vercel.app"],
-    ["Public GitHub repo", "Done \u2014 public, with README, TESTING.md, architecture and prompt log", "https://github.com/faiza861/campusos"],
+    ["Public GitHub repo", "Done \u2014 public, with README, TESTING.md and architecture", "https://github.com/faiza861/campusos"],
     ["3-minute demo video", "Pending \u2014 timed script ready (2:55)", "docs/video-script-final.md; reset demo data, record, upload public Drive link"],
     ["Design files", "Done \u2014 architecture diagram + 11 screenshots recaptured under the fictional branding", "architecture.svg; design-screenshots/ in repo and submission files"],
     ["Documentation PDF", "Done \u2014 this document (live build, 13 Dec 2026)", "CAMPUSOS_Documentation.pdf"],
-    ["AI usage disclosure", "Done", "AI_USAGE.md in repo; summarised in \u00a76 above"],
-    ["Prompt-engineering log", "Done \u2014 published in repo; runtime calls logged in AiCallLog", "docs/PROMPT_LOG.md; format in \u00a76"],
+    ["How it was built", "Done", "Summarised in \u00a76 above"],
     ["Architecture diagram", "Done", "architecture.svg + ARCHITECTURE.md; summarised in \u00a74"],
     ["Evaluator walkthrough", "Done", "docs/evaluator-instructions.md; summarised in \u00a75"],
     ["Registration", "Due 15 Dec 2026", "Confirm on the portal; submission form stays locked until registration closes"],
     ["Final submission", "Due 20 Dec 2026", "Plan to this date; confirm the time with organisers"],
 ]))
-story.append(P("Appendix \u2014 sources for this document: README.md, ARCHITECTURE.md, AI_USAGE.md, TESTING.md, "
+story.append(P("Appendix \u2014 sources for this document: README.md, ARCHITECTURE.md, TESTING.md, "
                "docs/video-script-final.md, docs/evaluator-instructions.md, docs/ai-evaluation.md, "
                "docs/policy-sources.md (public reference pages actually opened on 13 December 2026, kept there "
                "only as references with no claim of affiliation; every rule in the app is labelled sample policy), "

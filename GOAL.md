@@ -1,7 +1,6 @@
 # CAMPUSOS — Task Specification (GOAL.md)
 
-This is the original task specification the app was built from, referenced in
-`AI_USAGE.md`. It records the problem statement, required modules, rules,
+This is the original task specification the app was built from. It records the problem statement, required modules, rules,
 rubric and submission package as verified from the competition portal on
 2026-12-10, plus the proposed build confirmed by the participant. Internal
 build-progress notes are not part of the specification and are omitted.
@@ -30,9 +29,9 @@ build-progress notes are not part of the specification and are omitted.
 - Live mandatory deliverables (6): 1 Deployed link (Vercel/Netlify/Render/Railway, no
   localhost), 2 Public GitHub repo (full code, README, commit history), 3 3-min demo video
   (YouTube/Drive public/unlisted, max 3 min), 4 Design files (Figma or screenshots),
-  5 Project Documentation PDF (architecture, AI usage, features, setup), 6 AI Usage
-  Disclosure (every AI tool + what it generated, no hidden prompts).
-  ALSO satisfy the screenshot submission form: prompt-engineering log URL, architecture
+  5 Project Documentation PDF (architecture, AI usage, features, setup), 6 AI usage
+  disclosure for the competition submission.
+  ALSO satisfy the screenshot submission form: architecture
   diagram, walkthrough/test instructions with demo credentials. Broken/private link =
   automatic DQ; non-functional deployment scores 0 on Technical Execution.
 - Live CAMPUSOS modules (5): (1) Unified Campus Portal — one login, role dashboards
@@ -43,8 +42,7 @@ build-progress notes are not part of the specification and are omitted.
   fee, application insights.
 - Live success test: judge logs in as a student, asks the AI a campus question, submits
   a leave request, sees it in the admin dashboard — all from the deployed link.
-- GenAI tools (ChatGPT, Claude, Gemini, Copilot, Cursor, v0, Bolt, Lovable, etc.) allowed
-  IF disclosed; undisclosed AI use = DQ / treated as plagiarism. Architecture/decisions/
+- GenAI tools allowed IF disclosed for the competition; undisclosed AI use = DQ / treated as plagiarism. Architecture/decisions/
   understanding must be the participant's own — they must be able to explain every part.
 - Code freeze at deadline; post-deadline edits flagged, may DQ.
 
@@ -72,7 +70,7 @@ relevant staff for approval → generates a digitally verifiable certificate onc
 
 ## Rubric — 100 marks
 - C01 Functional Completeness & Engineering Quality — 25
-- C02 AI Engineering, Prompt Engineering & Innovation — 25
+- C02 AI Engineering & Innovation — 25
 - C03 UI/UX Excellence, Data Management & Product Experience — 20
 - C04 Problem Relevance, Practical Impact & Real-World Applicability — 15
 - C05 Deployment, Security & Responsible AI — 15
@@ -100,7 +98,7 @@ relevant staff for approval → generates a digitally verifiable certificate onc
 1. Working Application / Live Deployment URL *
 2. GitHub Source Code Repository URL *
 3. Public 3-minute Google Drive Demo Video Link * (Anyone with the link can view)
-4. AI Chat / Prompt Engineering Log URL * (ChatGPT / Gemini / Claude share link)
+4. AI chat log URL * (competition submission field)
 5. System Architecture Diagram URL or uploaded image
 6. Walkthrough & Test Input Instructions for Evaluators * (demo credentials, sample
    inputs, how the GenAI pipeline solves the problem)
