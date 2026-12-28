@@ -174,10 +174,10 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
     const [total, lastWeek, byAction, latest] = await Promise.all([
       prisma.auditLog.count(),
       prisma.auditLog.count({ where: { createdAt: { gte: weekAgo } } }),
-      prisma.auditLog.groupBy({ by: ["action"], _count: { _all: true }, orderBy: { _count: { action: "desc" } }, take: 4 }),
+      prisma.auditLog.groupBy({ by: ["action"], _count: { _all: true } }),
       prisma.auditLog.findFirst({ orderBy: { createdAt: "desc" }, select: { action: true, createdAt: true } }),
     ]);
-    const top = byAction.map((r) => `${r.action.replace(/_/g, " ").toLowerCase()} x${r._count._all}`).join(", ");
+    const top = [...byAction].sort((a, b) => b._count._all - a._count._all).slice(0, 4).map((r) => `${r.action.replace(/_/g, " ").toLowerCase()} x${r._count._all}`).join(", ");
     return wrap(`Audit log: ${total} recorded actions in total, ${lastWeek} in the last 7 days${top ? `; most common: ${top}` : ""}.${latest ? ` Latest action: ${latest.action.replace(/_/g, " ").toLowerCase()} on ${latest.createdAt.toISOString().slice(0, 10)}.` : ""} Open the Audit Log screen for actor, action and time details.`);
   }
   const feeTopic = /\b(fee|fees|overdue|dues|balance|outstanding|baqi)\b/.test(q) || /(فیس|بقایا)/.test(q);
