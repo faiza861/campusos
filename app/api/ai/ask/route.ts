@@ -4,7 +4,9 @@ import { getSessionUser, sha256 } from "@/lib/auth";
 import { PROMPT_VERSION, containsInjection } from "@/lib/ai/prompt";
 import { retrieveKbSmart, kbFallbackAnswer, notInRecordsAnswer, confidenceFor, detectLanguage, topicsForRole } from "@/lib/ai/retrieve";
 // @ts-ignore - plain .mjs role-scoped articles
-import { rolePolicyOverview } from "@/lib/ai/role-articles.mjs";
+import { rolePolicyOverview, roleArticlesFor } from "@/lib/ai/role-articles.mjs";
+// @ts-ignore - plain .mjs topic registry, unit-tested directly
+import { detectTopicQuestion } from "@/lib/ai/topic-registry.mjs";
 import { personalForIntent, personalAnswer } from "@/lib/ai/personal";
 // @ts-ignore - plain .mjs, unit-tested directly
 import { isStaffWorkQuestion, isBookLabQuestion, bookLabSteps, STAFF_HOWTO_ARTICLES } from "@/lib/ai/work-question.mjs";
@@ -85,6 +87,7 @@ export async function POST(req: Request) {
   let confidence: string;
   let coverage: number | null = null;
   let retrievalMethod: string = "keyword";
+  let didYouMean: { id: string; label: string; question: string }[] = [];
   let explanationPassages: { title: string; source: string; passage: string; score: number | null; similarity: number | null }[] = [];
 
   // Action requests ("approve/delete/pay/change … for me", EN/Urdu/Roman
@@ -130,7 +133,7 @@ export async function POST(req: Request) {
   // every suggested question are answered here from role-scoped data or the
   // exact sample-policy article, whatever Gemini would classify them as.
   const stripConfidence = (t: string) => t.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "").trimEnd();
-  const deterministic = async (answerText: string, modeName: string, confIn: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = [], opts: { label?: string; model?: string; fallbackUsed?: boolean } = {}) => {
+  const deterministic = async (answerText: string, modeName: string, confIn: string, intentName: string, srcs: string[] = [], passages: typeof explanationPassages = [], opts: { label?: string; model?: string; fallbackUsed?: boolean; didYouMean?: { id: string; label: string; question: string }[] } = {}) => {
     // Confidence recalibration (Stage A2, dev-set measured): personal-record
     // answers are exact computations, but the ROUTE to them can be wrong
     // (e.g. another student's record requested, own record answered), and
@@ -145,6 +148,7 @@ export async function POST(req: Request) {
       answer: injectionNote + stripConfidence(answerText), mode: modeName, model: opts.model || modeName,
       promptVersion: PROMPT_VERSION, sources: srcs, confidence: conf, language, coverage: null, latencyMs,
       offlineLabel: opts.label || (modeName === "personal-records" ? "Answered from your record" : "Answered from sample policies"),
+      didYouMean: opts.didYouMean || [],
       injectionFlagged: injection, retrievalMethod: "deterministic", intent: intentName,
       classification: { intent: intentName, confidence: 1, source: "deterministic" },
       explanation: { passages, mode: modeName, answeredBy: opts.label || (modeName === "personal-records" ? "Your CAMPUSOS record" : "Sample policies (exact passage below)"), retrievalMethod: "deterministic" },
@@ -219,6 +223,44 @@ export async function POST(req: Request) {
     (q.trim().split(/\s+/).length <= 2 && !/[aeiou]/i.test(q) && !/[؀-ۿ]/.test(q));
   if (vague && !history.length)
     return deterministic(clarifyingQuestion(language, user.role), "clarify", "Low", "clarify");
+  // Topic-only / vague questions ("What about bookings", "bookings?",
+  // "kya bookings hain", a single keyword): routed from the same topic
+  // registry that generates the fallback topic list, so every promised
+  // topic answers. Data topics use the existing role-scoped records;
+  // policy topics answer from the exact sample-policy article (Gemini
+  // may only rewrite that article, validated, as in deterministicPolicy).
+  const topic: any = detectTopicQuestion(user.role, q);
+  if (topic) {
+    if (topic.kind === "bookings" && user.role === "STUDENT") {
+      const article = await prisma.kbArticle.findFirst({ where: { title: topic.article } });
+      const own = await prisma.booking.count({ where: { userId: user.id, status: "CONFIRMED" } });
+      if (article) {
+        const formatted = await formatPolicyAnswer(article, language, hasKey ? callGemini : null);
+        return deterministic(
+          `${formatted.answer}\n\nYou have ${own} confirmed booking${own === 1 ? "" : "s"} in your name. Room and lab bookings are made by faculty and admin staff; you can view your classes under Notices & Timetable.`,
+          formatted.online ? "gemini" : "kb-fallback", "High", "topic", [article.title],
+          [{ title: article.title, source: policySourceLabel(article.title, article.source), passage: article.body, score: null, similarity: null }],
+          { label: formatted.label, model: formatted.online ? (formatted.model ?? "gemini") : "kb-fallback", fallbackUsed: !formatted.online });
+      }
+    } else if (topic.kind === "bookings" || topic.kind === "data") {
+      const work = await personalAnswer(user, topic.kind === "bookings" ? "bookings summary" : topic.dataQuestion);
+      if (work)
+        return deterministic(work.text, "personal-records", "High", "topic",
+          work.kind === "personal" ? ["Your CAMPUSOS record"] : [],
+          work.kind === "personal" ? [{ title: "Your CAMPUSOS record", source: "Computed from the database for the signed-in user", passage: stripConfidence(work.text), score: null, similarity: null }] : []);
+    } else if (topic.kind === "overview") {
+      const article = roleArticlesFor(user.role)[0];
+      if (article)
+        return deterministicPolicy(article, "High",
+          [{ title: article.title, source: article.source, passage: article.body, score: null, similarity: null }]);
+    } else if (topic.kind === "policy") {
+      const article = roleArticlesFor(user.role).find((a: any) => a.title === topic.article)
+        || await prisma.kbArticle.findFirst({ where: { title: topic.article } });
+      if (article)
+        return deterministicPolicy(article, "High",
+          [{ title: article.title, source: policySourceLabel(article.title, article.source), passage: article.body, score: null, similarity: null }]);
+    }
+  }
   const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
   const isSuggestion = ((ASSISTANT_SUGGESTIONS as Record<string, string[]>)[user.role] || []).some((sug: string) => norm(sug) === norm(q));
   if (isBookLabQuestion(q))
@@ -268,13 +310,13 @@ export async function POST(req: Request) {
   const intent: string = classification.intent;
   const classificationNote = "";
 
-  const early = async (answerText: string, modeName: string, conf: string) => {
+  const early = async (answerText: string, modeName: string, conf: string, didYouMean: { id: string; label: string; question: string }[] = []) => {
     const latencyMs = Date.now() - start;
     await prisma.aiCallLog.create({ data: { model: modeName, promptVersion: PROMPT_VERSION, latencyMs, fallbackUsed: classification!.source !== "gemini", questionHash: sha256(q) } });
     return NextResponse.json({
       answer: injectionNote + answerText.replace(/\n+Confidence:\s*(High|Medium|Low)\.?\s*$/i, "") + classificationNote, mode: modeName, model: modeName,
       promptVersion: PROMPT_VERSION, sources: [], confidence: conf, language, coverage: null, latencyMs,
-      offlineLabel: null,
+      offlineLabel: null, didYouMean,
       injectionFlagged: injection, retrievalMethod: "classification", intent,
       classification, explanation: { passages: [], mode: modeName, answeredBy: "Answered from your record or sample policies", retrievalMethod: "classification" },
     }, { headers: rateLimitHeaders(rl) });
@@ -282,7 +324,7 @@ export async function POST(req: Request) {
   if (classification.confidence < CLARIFY_BELOW)
     return early(clarifyingQuestion(language, user.role), "clarify", "Low");
   if (intent === "greeting") return early(greetingAnswer(language, user.name.split(" ")[0], user.role), "greeting", "High");
-  if (intent === "unrelated") { const nr = notInRecordsAnswer(language, user.role); return early(nr.answer, "not-in-records", nr.confidence); }
+  if (intent === "unrelated") { const nr = notInRecordsAnswer(language, user.role, q); return early(nr.answer, "not-in-records", nr.confidence, nr.didYouMean); }
   if (intent === "action_request") {
     const det = detectActionRequest(q, user.role, language);
     return early(det ? det.answer : "I cannot approve, change, delete or pay anything — I only answer questions. Nothing has been changed. Please use the relevant screen (My Requests) or office.", "action-refused", "High");
@@ -315,7 +357,8 @@ export async function POST(req: Request) {
     }));
     coverage = Math.round(retrieval.coverage * 100) / 100;
     if (retrieval.belowThreshold) {
-      const nr = notInRecordsAnswer(language, user.role);
+      const nr = notInRecordsAnswer(language, user.role, q);
+      didYouMean = nr.didYouMean;
       answer = nr.answer;
       confidence = nr.confidence;
       sources = [];
@@ -379,6 +422,7 @@ export async function POST(req: Request) {
     sources,
     confidence,
     language,
+    didYouMean,
     coverage,
     latencyMs,
     offlineLabel:

@@ -194,3 +194,13 @@
   .chip, .sendBtn, .composer, .whySummary::before { transition: none; }
   .chip:hover:not(:disabled), .sendBtn:hover:not(:disabled) { transform: none; }
 }
+
+/* ---- Did-you-mean chips: wrap, never overflow on mobile ---- */
+.didYouMean { margin-top: .8rem; min-width: 0; }
+.didYouMeanLabel { color: var(--muted); font-size: .82rem; font-weight: 600; }
+.chipRowWrap { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; max-width: 100%; }
+.chipRowWrap .chip { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .chipRow { flex-wrap: wrap; overflow-x: visible; }
+  .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+}

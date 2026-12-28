@@ -145,6 +145,41 @@ async function staffPersonal(user: SessionUser, q: string): Promise<PersonalResu
     kind: "personal",
     text: `From your records\n\n${text}\n\nSource: your CAMPUSOS record\n\nConfidence: High`,
   });
+  // Bookings summary (topic questions): same role scope as GET /api/bookings
+  // — Admin sees every booking, faculty only their own, other staff roles
+  // have no bookings access. Counts come from the booking records only.
+  if (/\b(bookings?|reservation)\b/.test(q) || /بکنگ/.test(q)) {
+    if (!["ADMIN", "FACULTY"].includes(user.role))
+      return wrap("Bookings are not part of your role, so I cannot show booking records here. Faculty and Admin manage room and lab bookings.");
+    const where = user.role === "ADMIN" ? {} : { userId: user.id };
+    const todayPkt = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const [byStatus, upcoming, today] = await Promise.all([
+      prisma.booking.groupBy({ by: ["status"], where, _count: { _all: true } }),
+      prisma.booking.findMany({ where: { ...where, status: "CONFIRMED", date: { gte: todayPkt } }, orderBy: [{ date: "asc" }, { startTime: "asc" }], take: 3, select: { resource: true, date: true, startTime: true, endTime: true } }),
+      prisma.booking.count({ where: { ...where, status: "CONFIRMED", date: todayPkt } }),
+    ]);
+    const counts = Object.fromEntries(byStatus.map((r) => [r.status, r._count._all]));
+    const total = byStatus.reduce((sum, r) => sum + r._count._all, 0);
+    const scope = user.role === "ADMIN" ? "Bookings (all records)" : "Your bookings";
+    const next = upcoming.length
+      ? ` Next upcoming: ${upcoming.map((b) => `${b.resource} on ${b.date} ${b.startTime}-${b.endTime}`).join("; ")}.`
+      : " No upcoming confirmed bookings.";
+    return wrap(`${scope}: ${total} total — ${counts.CONFIRMED || 0} confirmed, ${counts.PENDING || 0} pending${counts.CANCELLED ? `, ${counts.CANCELLED} cancelled` : ""}. ${today} confirmed booking${today === 1 ? "" : "s"} today (Pakistan time).${next} See the Bookings screen for the full list.`);
+  }
+  // Audit log summary: Admin only, aggregate counts (no record contents).
+  if (/\b(audit|activity log)\b/.test(q) || /آڈٹ/.test(q)) {
+    if (user.role !== "ADMIN")
+      return wrap("The audit log is Admin only, so I cannot show it here.");
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [total, lastWeek, byAction, latest] = await Promise.all([
+      prisma.auditLog.count(),
+      prisma.auditLog.count({ where: { createdAt: { gte: weekAgo } } }),
+      prisma.auditLog.groupBy({ by: ["action"], _count: { _all: true } }),
+      prisma.auditLog.findFirst({ orderBy: { createdAt: "desc" }, select: { action: true, createdAt: true } }),
+    ]);
+    const top = [...byAction].sort((a, b) => b._count._all - a._count._all).slice(0, 4).map((r) => `${r.action.replace(/_/g, " ").toLowerCase()} x${r._count._all}`).join(", ");
+    return wrap(`Audit log: ${total} recorded actions in total, ${lastWeek} in the last 7 days${top ? `; most common: ${top}` : ""}.${latest ? ` Latest action: ${latest.action.replace(/_/g, " ").toLowerCase()} on ${latest.createdAt.toISOString().slice(0, 10)}.` : ""} Open the Audit Log screen for actor, action and time details.`);
+  }
   const feeTopic = /\b(fee|fees|overdue|dues|balance|outstanding|baqi)\b/.test(q) || /(فیس|بقایا)/.test(q);
   // Fees: only the student, Accounts and Admin may see fee data.
   if (feeTopic && !["ADMIN", "ACCOUNTS_OFFICER"].includes(user.role))

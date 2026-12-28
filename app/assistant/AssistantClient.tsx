@@ -8,6 +8,7 @@ type Passage = { title: string; source: string; passage: string; score: number |
 type Msg = {
   q: string; a: string; mode: string; sources: string[]; confidence?: string; language?: string; offlineLabel?: string | null;
   time?: string;
+  didYouMean?: { id: string; label: string; question: string }[];
   explanation?: { passages: Passage[]; mode: string; answeredBy: string; retrievalMethod: string };
 };
 
@@ -114,6 +115,7 @@ export default function AssistantClient({ suggestions, roleLabel }: { suggestion
           language: d.language,
           offlineLabel: d.offlineLabel,
           time,
+          didYouMean: d.didYouMean || [],
           explanation: d.explanation,
         },
       ]);
@@ -155,6 +157,20 @@ export default function AssistantClient({ suggestions, roleLabel }: { suggestion
                 {m.time && <span className={styles.time}>{m.time}</span>}
               </div>
               <AnswerBody text={m.a} />
+              {m.didYouMean && m.didYouMean.length > 0 && (
+                <div className={styles.didYouMean}>
+                  <span dir="auto" className={styles.didYouMeanLabel}>
+                    {m.language === "urdu" ? "کیا آپ کا مطلب یہ تھا؟" : m.language === "roman-urdu" ? "Kya aap ka matlab ye tha?" : "Did you mean:"}
+                  </span>
+                  <div className={styles.chipRowWrap}>
+                    {m.didYouMean.map((d) => (
+                      <button key={d.id} dir="auto" type="button" className={styles.chip} disabled={loading} onClick={() => ask(d.question)}>
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {m.mode === "error" && (
                 <button type="button" className={`btn-secondary ${styles.retry}`} disabled={loading} onClick={() => ask(m.q)}>
                   Retry this question
